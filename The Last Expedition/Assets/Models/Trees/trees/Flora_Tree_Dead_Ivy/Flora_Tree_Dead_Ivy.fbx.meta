@@ -3,7 +3,52 @@ guid: 70dd4a3afb32392408838a3476b2a808
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Flora_Tree_Dead_Ivy_Material_dry1
+    second: {fileID: 2100000, guid: f1a37d60f80e35f43af4553fcd675f44, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Flora_Tree_Dead_Ivy_Material_dry2
+    second: {fileID: 2100000, guid: d7a66485f669ae54cadb44253a6e5441, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Flora_Tree_Dead_Ivy_Material_dry3
+    second: {fileID: 2100000, guid: 578b46f4788ef3a4c91332945eb3a644, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Flora_Tree_Dead_Ivy_Material_dry4
+    second: {fileID: 2100000, guid: 728a672895a1181408d86e14c1f5ca87, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Flora_Tree_Dead_Ivy_Material_leaf1
+    second: {fileID: 2100000, guid: 53f238cc4ba910c4e8f1d8206a1d65d6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Flora_Tree_Dead_Ivy_Material_leaf2
+    second: {fileID: 2100000, guid: 50d8143cf1f2bb144a2996849df66aa3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Flora_Tree_Dead_Ivy_Material_leaf3
+    second: {fileID: 2100000, guid: 5d576528dba9591489da9da3bd9845b4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Flora_Tree_Dead_Ivy_Material_leaf4
+    second: {fileID: 2100000, guid: 00b23bf55b9e8ad438be1a62e74879ff, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Flora_Tree_Dead_Ivy_Material_lvy
+    second: {fileID: 2100000, guid: 80bc994e011c0a6439dfcb7970e21907, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -53,7 +98,7 @@ ModelImporter:
     useFileUnits: 1
     keepQuads: 0
     weldVertices: 1
-    bakeAxisConversion: 0
+    bakeAxisConversion: 1
     preserveHierarchy: 0
     skinWeightsMode: 0
     maxBonesPerVertex: 4

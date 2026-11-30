@@ -3,7 +3,32 @@ guid: b05e6d786e9625f45912821f2cb50fab
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Flora_Tree_Horizontal_Material_leaf1_001
+    second: {fileID: 2100000, guid: aeb70dd47028c2940977d8237d30b9c1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Flora_Tree_Horizontal_Material_leaf2_001
+    second: {fileID: 2100000, guid: 2232294f7c261a847999846488e27c56, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Flora_Tree_Horizontal_Material_leaf3_001
+    second: {fileID: 2100000, guid: 1363e7e3226669d4da97a58f8e5cd5f1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Flora_Tree_Horizontal_Material_leaf4_001
+    second: {fileID: 2100000, guid: d0b80da3172284943a1ae615bf40cd18, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Flora_Tree_Horizontal_Material_trank
+    second: {fileID: 2100000, guid: 67c77f36ecb96c04ea07cc3ecfa1e5c9, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -53,7 +78,7 @@ ModelImporter:
     useFileUnits: 1
     keepQuads: 0
     weldVertices: 1
-    bakeAxisConversion: 0
+    bakeAxisConversion: 1
     preserveHierarchy: 0
     skinWeightsMode: 0
     maxBonesPerVertex: 4
