@@ -23,6 +23,55 @@ public class LiftableObject : MonoBehaviour, IInteractable
     [Tooltip("Layers treated as walls/obstacles that block the player from orbiting into them.")]
     public LayerMask orbitObstacleMask = ~0;
 
+    [Header("Hold In Hand (like the axe)")]
+    [Tooltip("On = F brings the object into your hand in front of the camera (like the axe), G throws it from there. Off = it floats in front of you (old ray-lift).")]
+    public bool holdInHand = false;
+    [Tooltip("Where it sits in view, relative to the camera (x right, y up, z forward).")]
+    public Vector3 handPosition = new Vector3(0.22f, -0.22f, 0.5f);
+    [Tooltip("Where it sits while the axe is also equipped (left hand).")]
+    public Vector3 handPositionWithAxe = new Vector3(-0.24f, -0.22f, 0.5f);
+    [Tooltip("Angle in hand (degrees, relative to the camera).")]
+    public Vector3 handEuler = new Vector3(10f, 20f, 0f);
+    [Tooltip("Shrink it in hand so its biggest side is at most this many metres (0 = keep its size). Back to normal size when thrown/dropped.")]
+    public float maxSizeInHand = 0.3f;
+    [Tooltip("Scale in hand: 1 = normal, 2 = twice as big, 0.5 = half. Applied on top of Max Size In Hand. Changes live while held.")]
+    [Min(0.01f)] public float handScale = 1f;
+    [Tooltip("On = the character's hand grabs it with the grip below instead of the default on Firstperson Arm IK.")]
+    public bool useOwnGrip = false;
+    [Tooltip("Wrist position relative to the object's centre (metres, in its rotation). Right hand; left hand mirrors X.")]
+    public Vector3 gripPositionOffset = new Vector3(0.03f, -0.07f, -0.08f);
+    [Tooltip("Hand rotation relative to the object (degrees). Right hand; left hand mirrors it.")]
+    public Vector3 gripRotationOffset = new Vector3(0f, 0f, 90f);
+    [Tooltip("While charging a throw (holding G) the object is pulled back by this much at full charge (camera space).")]
+    public Vector3 chargePullBack = new Vector3(0.06f, 0.08f, -0.18f);
+    [Tooltip("Extra angle at full charge (degrees).")]
+    public Vector3 chargePullBackEuler = new Vector3(-25f, 0f, 0f);
+    [Header("Hand Sway (rock lags and swings when the camera turns)")]
+    [Tooltip("Degrees the object tilts per (degree/second) of camera turn. 0 = no sway.")]
+    public float swayRotation = 0.03f;
+    [Tooltip("Metres the object lags per (degree/second) of camera turn.")]
+    public float swayPosition = 0.0002f;
+    [Tooltip("How much turning left/right also rolls the object.")]
+    public float swayRoll = 0.6f;
+    [Tooltip("Max sway angle (degrees).")]
+    public float maxSwayAngle = 15f;
+    [Tooltip("Max lag distance (metres).")]
+    public float maxSwayDistance = 0.06f;
+    [Tooltip("Spring strength pulling it back to the hand. Higher = snappier.")]
+    public float swaySpring = 120f;
+    [Tooltip("Spring damping. Low = it swings back and forth (overshoots) longer, high = no swinging.")]
+    public float swayDamping = 9f;
+    [Tooltip("Seconds it takes to fly from the ground into your hand.")]
+    public float pickUpDuration = 0.25f;
+    [Tooltip("Draw it with the axe's overlay camera (ViewModel layer) so it never pokes into walls.")]
+    public bool drawOnViewModelLayer = true;
+    [Tooltip("Use continuous collision for this long after a throw / drop so a fast object can't pass through thin ground or walls.")]
+    public float continuousCollisionTime = 3f;
+    [Tooltip("Layers the release point is checked against, so it is never let go inside the ground or a wall.")]
+    public LayerMask releaseBlockMask = ~0;
+    [Tooltip("Seconds after a throw before it can bump into the player again.")]
+    public float ignorePlayerAfterThrow = 0.4f;
+
     private Rigidbody rb;
     private bool isHeld = false;
     private bool isBeingPushed = false;
@@ -37,7 +86,30 @@ public class LiftableObject : MonoBehaviour, IInteractable
     private readonly List<Collider> ignoredPlayerColliders = new List<Collider>();
     private readonly Dictionary<Transform, Quaternion> playerInitialTilts = new Dictionary<Transform, Quaternion>();
 
+    // hand-hold state
+    private bool inHand;
+    private Transform handCamera;
+    private FirstPersonViewModel handViewModel;
+    private float handT;
+    private Vector3 handStartPos;
+    private Quaternion handStartRot;
+    private Vector3 originalScale;
+    private Vector3 originalWorldScale;
+    private Transform originalParent;
+    private float fullSizeInHand; // biggest side at its real scale
+    private bool originalKinematic;
+    private readonly Dictionary<GameObject, int> originalLayers = new Dictionary<GameObject, int>();
+    private Coroutine restoreCollisionRoutine;
+
     public bool IsHeld => isHeld;
+    public bool IsInHand => inHand;
+    /// <summary>True while it sits in the LEFT hand (the axe is in the right one).</summary>
+    public bool IsInLeftHand { get; private set; }
+    /// <summary>0..1 throw charge, set by the player while G is held (pulls the object back).</summary>
+    public float ThrowCharge { get; set; }
+    float chargeSmooth;
+    Quaternion lastCamRot;
+    Vector3 swayEuler, swayEulerVel, swayPos, swayPosVel;
     public bool IsBeingPushed => isBeingPushed;
     public float Weight => weight;
 
@@ -88,12 +160,231 @@ public class LiftableObject : MonoBehaviour, IInteractable
         rb.linearVelocity = Vector3.zero;
         rb.angularVelocity = Vector3.zero;
 
+        if (restoreCollisionRoutine != null) { StopCoroutine(restoreCollisionRoutine); restoreCollisionRoutine = null; }
+        SetPlayerCollisionIgnore(null, false);
         SetPlayerCollisionIgnore(playerObj, true);
+
+        if (holdInHand) EnterHand(playerObj);
+    }
+
+    void EnterHand(GameObject playerObj)
+    {
+        Camera cam = playerObj != null ? playerObj.GetComponentInChildren<Camera>() : null;
+        if (cam == null) cam = Camera.main;
+        if (cam == null) return;
+
+        inHand = true;
+        handCamera = cam.transform;
+        handViewModel = cam.GetComponentInChildren<FirstPersonViewModel>(true);
+        handT = 0f;
+        lastCamRot = handCamera.rotation;
+        swayEuler = swayEulerVel = swayPos = swayPosVel = Vector3.zero;
+        originalScale = transform.localScale;
+        originalWorldScale = transform.lossyScale;
+        originalParent = transform.parent;
+        originalKinematic = rb.isKinematic;
+
+        rb.isKinematic = true;
+        rb.interpolation = RigidbodyInterpolation.None;
+        foreach (Collider c in itemColliders) if (c != null) c.enabled = false;
+
+        // Ride on the camera like the axe does, so it never lags behind walking / running / jumping
+        // (the camera moves late in the frame; a world-space follow would always be a frame behind).
+        transform.SetParent(handCamera, true);
+        handStartPos = transform.localPosition;
+        handStartRot = transform.localRotation;
+
+        Bounds b = RendererBounds();
+        fullSizeInHand = Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z));
+        ApplyHandScale();
+
+        int vmLayer = LayerMask.NameToLayer("ViewModel");
+        if (drawOnViewModelLayer && vmLayer >= 0)
+        {
+            originalLayers.Clear();
+            foreach (Transform t in GetComponentsInChildren<Transform>(true))
+            {
+                originalLayers[t.gameObject] = t.gameObject.layer;
+                t.gameObject.layer = vmLayer;
+            }
+        }
+    }
+
+    void ExitHand()
+    {
+        if (!inHand) return;
+        inHand = false;
+        IsInLeftHand = false;
+        ThrowCharge = 0f;
+        chargeSmooth = 0f;
+
+        // Back into the world, just in front of the camera at full size, then let physics take over.
+        transform.SetParent(originalParent, true);
+        transform.localScale = originalScale;
+        if (handCamera != null)
+        {
+            transform.position = SafeReleasePoint();
+        }
+        foreach (var kv in originalLayers) if (kv.Key != null) kv.Key.layer = kv.Value;
+        originalLayers.Clear();
+
+        foreach (Collider c in itemColliders) if (c != null) c.enabled = true;
+        // Disabling a collider can forget Physics.IgnoreCollision pairs: apply them again.
+        foreach (Collider p in ignoredPlayerColliders)
+            if (p != null) foreach (Collider c in itemColliders) if (c != null) Physics.IgnoreCollision(c, p, true);
+        rb.isKinematic = originalKinematic;
+        rb.position = transform.position;
+        rb.rotation = transform.rotation;
+        Physics.SyncTransforms(); // colliders at the new spot before the next physics step
+        if (continuousCollisionTime > 0f && !rb.isKinematic && isActiveAndEnabled)
+        {
+            if (continuousRoutine != null) StopCoroutine(continuousRoutine);
+            continuousRoutine = StartCoroutine(ContinuousCollisionForAWhile());
+        }
+        handCamera = null;
+    }
+
+    Coroutine continuousRoutine;
+    CollisionDetectionMode detectionBeforeThrow;
+
+    /// <summary>Fast thrown objects use continuous collision (no tunnelling through the ground), then go back to normal.</summary>
+    System.Collections.IEnumerator ContinuousCollisionForAWhile()
+    {
+        if (continuousRoutine == null) detectionBeforeThrow = rb.collisionDetectionMode;
+        rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        float t = 0f;
+        while (t < continuousCollisionTime || (rb != null && rb.linearVelocity.sqrMagnitude > 4f))
+        {
+            if (isHeld) break;
+            t += Time.deltaTime;
+            yield return null;
+        }
+        if (rb != null && !rb.isKinematic) rb.collisionDetectionMode = detectionBeforeThrow;
+        continuousRoutine = null;
+    }
+
+    /// <summary>
+    /// Where the object is let go: a bit in front of the camera, but pulled back (and up) if that spot is inside
+    /// the ground or a wall, so it can never start below the floor.
+    /// </summary>
+    Vector3 SafeReleasePoint()
+    {
+        Vector3 from = handCamera.position;
+        Vector3 want = from + handCamera.forward * Mathf.Max(0.6f, handPosition.z + 0.2f) + handCamera.up * handPosition.y * 0.5f;
+
+        // Object size at full scale (pivot may be at the bottom: keep the whole object above the hit).
+        Bounds b = RendererBounds();
+        float radius = Mathf.Max(0.05f, Mathf.Max(b.extents.x, Mathf.Max(b.extents.y, b.extents.z)));
+        Vector3 pivotToCenter = b.center - transform.position;
+
+        Vector3 dir = want - from;
+        float dist = dir.magnitude;
+        foreach (RaycastHit h in SortedHits(Physics.SphereCastAll(from, radius * 0.9f, dir / Mathf.Max(0.0001f, dist), dist, releaseBlockMask, QueryTriggerInteraction.Ignore)))
+        {
+            if (IsPlayerOrSelf(h.collider)) continue;
+            // Stop just before the surface.
+            Vector3 center = from + dir / Mathf.Max(0.0001f, dist) * Mathf.Max(0f, h.distance - 0.02f);
+            return center - pivotToCenter;
+        }
+        // Also make sure the spot isn't below the ground straight underneath it.
+        Vector3 wantCenter = want + pivotToCenter;
+        if (Physics.Raycast(wantCenter + Vector3.up * 2f, Vector3.down, out RaycastHit g, 2f + radius, releaseBlockMask, QueryTriggerInteraction.Ignore)
+            && !IsPlayerOrSelf(g.collider) && wantCenter.y - radius < g.point.y)
+        {
+            wantCenter.y = g.point.y + radius + 0.02f;
+        }
+        return wantCenter - pivotToCenter;
+    }
+
+    static RaycastHit[] SortedHits(RaycastHit[] hits)
+    {
+        System.Array.Sort(hits, (a, c) => a.distance.CompareTo(c.distance));
+        return hits;
+    }
+
+    bool IsPlayerOrSelf(Collider c)
+    {
+        if (c == null) return true;
+        if (c.transform.IsChildOf(transform)) return true;
+        if (ignoredPlayerColliders.Contains(c)) return true;
+        return handCamera != null && handCamera.root != null && c.transform.IsChildOf(handCamera.root) && c.attachedRigidbody != rb;
+    }
+
+    void LateUpdate()
+    {
+        if (!inHand || handCamera == null) return;
+
+        bool axeOut = handViewModel != null && handViewModel.IsEquipped;
+        IsInLeftHand = axeOut;
+        chargeSmooth = Mathf.Lerp(chargeSmooth, ThrowCharge, 1f - Mathf.Exp(-12f * Time.deltaTime));
+        Vector3 pull = chargePullBack * chargeSmooth;
+        if (axeOut) pull.x = -pull.x;
+        UpdateSway(Time.deltaTime);
+        // Local to the camera (the object is parented to it while in hand).
+        Vector3 targetPos = (axeOut ? handPositionWithAxe : handPosition) + pull + swayPos;
+        Quaternion targetRot = Quaternion.Euler(swayEuler) * Quaternion.Euler(chargePullBackEuler * chargeSmooth) * Quaternion.Euler(handEuler);
+
+        if (handT < 1f)
+        {
+            handT = Mathf.Min(1f, handT + Time.deltaTime / Mathf.Max(0.01f, pickUpDuration));
+            float k = handT * handT * (3f - 2f * handT);
+            targetPos = Vector3.Lerp(handStartPos, targetPos, k);
+            targetRot = Quaternion.Slerp(handStartRot, targetRot, k);
+        }
+        if (transform.parent != handCamera) transform.SetParent(handCamera, true);
+        transform.SetLocalPositionAndRotation(targetPos, targetRot);
+        ApplyHandScale(); // follows Max Size In Hand / Hand Scale live
+    }
+
+    /// <summary>Camera turn speed drives a spring: the object lags behind the turn, then swings back into place.</summary>
+    void UpdateSway(float dt)
+    {
+        if (dt <= 0f) return;
+        Quaternion delta = Quaternion.Inverse(lastCamRot) * handCamera.rotation; // turn this frame, in camera space
+        lastCamRot = handCamera.rotation;
+        Vector3 d = delta.eulerAngles;
+        float pitchVel = Mathf.DeltaAngle(0f, d.x) / dt; // + = looking down
+        float yawVel = Mathf.DeltaAngle(0f, d.y) / dt;   // + = turning right
+
+        Vector3 targetEuler = new Vector3(-pitchVel, -yawVel, yawVel * swayRoll) * swayRotation;
+        targetEuler = Vector3.ClampMagnitude(targetEuler, maxSwayAngle);
+        Vector3 targetPos = new Vector3(-yawVel, pitchVel, 0f) * swayPosition;
+        targetPos = Vector3.ClampMagnitude(targetPos, maxSwayDistance);
+
+        Spring(ref swayEuler, ref swayEulerVel, targetEuler, dt);
+        Spring(ref swayPos, ref swayPosVel, targetPos, dt);
+    }
+
+    void Spring(ref Vector3 value, ref Vector3 velocity, Vector3 target, float dt)
+    {
+        dt = Mathf.Min(dt, 0.05f); // stay stable on frame spikes
+        velocity += (target - value) * swaySpring * dt;
+        velocity *= Mathf.Exp(-swayDamping * dt);
+        value += velocity * dt;
+    }
+
+    void ApplyHandScale()
+    {
+        float k = maxSizeInHand > 0f && fullSizeInHand > maxSizeInHand ? maxSizeInHand / fullSizeInHand : 1f;
+        Vector3 world = originalWorldScale * k * Mathf.Max(0.01f, handScale);
+        Vector3 parent = transform.parent != null ? transform.parent.lossyScale : Vector3.one;
+        transform.localScale = new Vector3(world.x / NonZero(parent.x), world.y / NonZero(parent.y), world.z / NonZero(parent.z));
+    }
+
+    static float NonZero(float v) => Mathf.Abs(v) < 1e-5f ? 1e-5f : v;
+
+    Bounds RendererBounds()
+    {
+        Renderer[] rs = GetComponentsInChildren<Renderer>();
+        if (rs.Length == 0) return new Bounds(transform.position, Vector3.zero);
+        Bounds b = rs[0].bounds;
+        for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+        return b;
     }
 
     public void MoveTowardHoldPoint(Vector3 holdWorldPos)
     {
-        if (!isHeld) return;
+        if (!isHeld || inHand) return;
 
         float weightScale = GetWeightScale();
         float effectiveSpeed = baseFollowSpeed * weightScale;
@@ -107,12 +398,25 @@ public class LiftableObject : MonoBehaviour, IInteractable
         if (!isHeld) return;
 
         isHeld = false;
+        bool wasInHand = inHand;
+        ExitHand();
         rb.useGravity = originalUseGravity;
         rb.interpolation = originalInterpolation;
         rb.linearDamping = originalDrag;
         rb.angularDamping = originalAngularDrag;
 
+        // Out of the hand it starts right in front of the player: don't let it bump them for a moment.
+        if (wasInHand && ignorePlayerAfterThrow > 0f && isActiveAndEnabled)
+            restoreCollisionRoutine = StartCoroutine(RestorePlayerCollisionLater());
+        else
+            SetPlayerCollisionIgnore(null, false);
+    }
+
+    System.Collections.IEnumerator RestorePlayerCollisionLater()
+    {
+        yield return new WaitForSeconds(ignorePlayerAfterThrow);
         SetPlayerCollisionIgnore(null, false);
+        restoreCollisionRoutine = null;
     }
 
     public void Throw(Vector3 direction, float chargedForce)

@@ -1,0 +1,93 @@
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+/// <summary>
+/// Select a model (in the Project window or the scene) and use
+///   Tools > The Last Expedition > World Objects > Make Rock Prefab From Selection
+///   Tools > The Last Expedition > World Objects > Make Tree Prefab From Selection
+/// It builds a ready-to-paint prefab in Assets/Prefabs/WorldObjects:
+///   Rock = model + convex colliders + Rigidbody + LiftableObject + RockObject (grab with F, throw with G)
+///   Tree = model + trunk collider + TreeObject (chop with the axe)
+/// Then drag the prefab into the Object Painter.
+/// </summary>
+public static class WorldObjectPrefabMaker
+{
+    const string Folder = "Assets/Prefabs/WorldObjects";
+
+    [MenuItem("Tools/The Last Expedition/World Objects/Make Rock Prefab From Selection")]
+    static void MakeRock() => Make<RockObject>("Rock");
+
+    [MenuItem("Tools/The Last Expedition/World Objects/Make Tree Prefab From Selection")]
+    static void MakeTree() => Make<TreeObject>("Tree");
+
+    [MenuItem("Tools/The Last Expedition/World Objects/Make Rock Prefab From Selection", true)]
+    [MenuItem("Tools/The Last Expedition/World Objects/Make Tree Prefab From Selection", true)]
+    static bool HasSelection() => Selection.activeGameObject != null;
+
+    static void Make<T>(string kind) where T : WorldObject
+    {
+        GameObject source = Selection.activeGameObject;
+        bool isAsset = AssetDatabase.Contains(source);
+        GameObject modelAsset = isAsset ? source : PrefabUtility.GetCorrespondingObjectFromOriginalSource(source);
+
+        var root = new GameObject(source.name);
+        GameObject model = modelAsset != null && AssetDatabase.Contains(modelAsset)
+            ? (GameObject)PrefabUtility.InstantiatePrefab(modelAsset)
+            : Object.Instantiate(source);
+        model.name = "Model";
+        model.transform.SetParent(root.transform, false);
+        model.transform.localPosition = Vector3.zero;
+        if (!isAsset) model.transform.localScale = source.transform.lossyScale; // keep the size it had in the scene
+
+        // Old colliders/physics on the model would fight the new setup.
+        foreach (var c in model.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
+        foreach (var r in model.GetComponentsInChildren<Rigidbody>()) Object.DestroyImmediate(r);
+        foreach (var w in model.GetComponentsInChildren<WorldObject>()) Object.DestroyImmediate(w);
+        // Any other scripts (e.g. a FirstPersonViewModel left on an old test prefab) would move/hide the model in Play mode.
+        foreach (var m in model.GetComponentsInChildren<MonoBehaviour>(true)) Object.DestroyImmediate(m);
+
+        // Sit the model on the root's origin (bottom centre), so painting puts it on the ground.
+        Bounds b = WorldBounds(model);
+        model.transform.position -= new Vector3(b.center.x, b.min.y, b.center.z);
+
+        if (typeof(T) == typeof(RockObject))
+        {
+            foreach (MeshFilter mf in model.GetComponentsInChildren<MeshFilter>())
+            {
+                var mc = mf.gameObject.AddComponent<MeshCollider>();
+                mc.sharedMesh = mf.sharedMesh;
+                mc.convex = true; // required for a Rigidbody
+            }
+        }
+        else
+        {
+            b = WorldBounds(model);
+            var cap = root.AddComponent<CapsuleCollider>();
+            cap.radius = Mathf.Max(0.1f, Mathf.Min(b.size.x, b.size.z) * 0.12f); // trunk, not the leaves
+            cap.height = b.size.y;
+            cap.center = new Vector3(0f, b.size.y * 0.5f, 0f);
+        }
+
+        var obj = root.AddComponent<T>(); // RockObject also adds Rigidbody + LiftableObject
+        obj.displayName = source.name;
+
+        Directory.CreateDirectory(Folder);
+        string path = AssetDatabase.GenerateUniqueAssetPath($"{Folder}/{source.name}_{kind}.prefab");
+        GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
+        Object.DestroyImmediate(root);
+
+        EditorGUIUtility.PingObject(prefab);
+        Selection.activeObject = prefab;
+        Debug.Log($"WorldObjectPrefabMaker: made {path}. Tune it in the Inspector, then paint it with Tools > The Last Expedition > Object Painter.");
+    }
+
+    static Bounds WorldBounds(GameObject go)
+    {
+        Renderer[] rs = go.GetComponentsInChildren<Renderer>();
+        if (rs.Length == 0) return new Bounds(go.transform.position, Vector3.zero);
+        Bounds b = rs[0].bounds;
+        for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+        return b;
+    }
+}

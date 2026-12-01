@@ -58,6 +58,8 @@ public class Cube_Player_Movement : MonoBehaviour
     public float maxThrowForce = 22f;
 
     [Header("Throw Charge Visual Bar")]
+    [Tooltip("Show the charge bar at the bottom of the screen while holding G. Off = no UI (the object pulls back in your hand instead).")]
+    public bool showThrowChargeBar = false;
     public float visualBarLength = 260f;
     public float visualBarHeight = 22f;
     public float barBottomMargin = 70f;
@@ -635,6 +637,7 @@ public class Cube_Player_Movement : MonoBehaviour
             chargeNormalized = Mathf.Clamp01(chargeNormalized + chargeRate * Time.deltaTime);
             UpdateThrowChargeUI(chargeNormalized);
         }
+        heldObject.ThrowCharge = isChargingThrow ? chargeNormalized : 0f; // wind-up pose in the hand
 
         if (GameInput.GetKeyUp(chargeThrowKey))
         {
@@ -749,6 +752,7 @@ public class Cube_Player_Movement : MonoBehaviour
 
     void ShowThrowChargeUI()
     {
+        if (!showThrowChargeBar) { HideThrowChargeUI(); return; }
         EnsureThrowChargeUI();
         if (chargeHudRoot != null)
         {

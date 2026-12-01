@@ -1,0 +1,121 @@
+using UnityEngine;
+
+/// <summary>
+/// BRANCH: a rock. Look at it and press F to grab it, hold G to charge a throw, release G to throw.
+/// (The grab / hold / throw itself is the existing LiftableObject + Cube_Player_Movement system;
+/// this script feeds it the rock's settings and adds what happens when the rock hits something.)
+///
+/// Heavier than the LiftableObject "Max Ray Lift Weight" (12 by default) = too heavy to carry,
+/// it can only be pushed/pulled (right click), like a boulder.
+/// </summary>
+[RequireComponent(typeof(Rigidbody))]
+[RequireComponent(typeof(LiftableObject))]
+public class RockObject : WorldObject
+{
+    [Header("Rock: Grab & Throw")]
+    [Tooltip("Weight in kg. Light rocks fly further. Above 12 it can't be carried, only pushed.")]
+    public float weight = 2f;
+    [Tooltip("How snappily the rock follows your hand while held (only when Hold In Hand is off).")]
+    public float holdFollowSpeed = 14f;
+
+    [Header("Rock: Physics")]
+    [Range(0f, 1f)] public float bounciness = 0.1f;
+    [Range(0f, 1f)] public float friction = 0.7f;
+    [Tooltip("Painted rocks start asleep so hundreds of them don't jiggle at the start.")]
+    public bool sleepOnStart = true;
+
+    [Header("Rock: Impact (when it hits something)")]
+    [Tooltip("Slower than this (m/s) = no impact (no sound, no damage).")]
+    public float minImpactSpeed = 5f;
+    [Tooltip("Hits dealt to a WorldObject it smashes into (a tree, another rock...).")]
+    public int impactHits = 1;
+    [Tooltip("Extra push given to rigidbodies it hits.")]
+    public float impactPush = 1f;
+    public AudioClip impactSound;
+    public GameObject impactEffect;
+    [Tooltip("Breaks itself (if Breakable) when it hits something at this speed or faster. 0 = never.")]
+    public float selfBreakSpeed = 0f;
+
+    Rigidbody rb;
+    LiftableObject liftable;
+
+    public bool IsHeld => liftable != null && liftable.IsHeld;
+
+    void Reset()
+    {
+        displayName = "Rock";
+        breakable = false;
+        hitsToBreak = 4;
+        paintSpacing = 0.6f;
+        paintRandomTilt = 25f;
+        paintSinkDepth = 0.02f;
+        hitShakeAngle = 0f;
+        if (TryGetComponent(out LiftableObject l)) l.holdInHand = true; // hand position, sway, grip: edit them on Liftable Object
+    }
+
+    protected virtual void Awake()
+    {
+        rb = GetComponent<Rigidbody>();
+        liftable = GetComponent<LiftableObject>();
+        ApplySettings();
+
+        var mat = new PhysicsMaterial(displayName + " (rock)")
+        {
+            bounciness = bounciness,
+            dynamicFriction = friction,
+            staticFriction = friction,
+            bounceCombine = PhysicsMaterialCombine.Average,
+            frictionCombine = PhysicsMaterialCombine.Average,
+        };
+        foreach (Collider c in GetComponentsInChildren<Collider>())
+        {
+            if (!c.isTrigger) c.sharedMaterial = mat;
+        }
+    }
+
+    void Start()
+    {
+        if (sleepOnStart) rb.Sleep();
+    }
+
+    void OnValidate()
+    {
+        weight = Mathf.Max(0.1f, weight);
+        if (rb == null) rb = GetComponent<Rigidbody>();
+        if (liftable == null) liftable = GetComponent<LiftableObject>();
+        ApplySettings();
+    }
+
+    /// <summary>Pushes this rock's numbers into the Rigidbody and the LiftableObject.</summary>
+    void ApplySettings()
+    {
+        if (liftable != null)
+        {
+            liftable.weight = weight;
+            liftable.baseFollowSpeed = holdFollowSpeed;
+        }
+        if (rb != null) rb.mass = weight;
+    }
+
+    void OnCollisionEnter(Collision collision)
+    {
+        if (IsHeld) return;
+        float speed = collision.relativeVelocity.magnitude;
+        if (speed < minImpactSpeed) return;
+
+        ContactPoint contact = collision.GetContact(0);
+        Vector3 dir = -collision.relativeVelocity.normalized;
+        PlaySound(impactSound, contact.point);
+        SpawnEffect(impactEffect, contact.point, dir);
+
+        WorldObject target = collision.collider.GetComponentInParent<WorldObject>();
+        if (target != null && target != this && impactHits > 0) target.Hit(contact.point, dir, impactHits);
+
+        if (collision.rigidbody != null && !collision.rigidbody.isKinematic && impactPush > 0f)
+        {
+            collision.rigidbody.AddForceAtPosition(dir * impactPush * weight, contact.point, ForceMode.Impulse);
+        }
+
+        if (breakable && selfBreakSpeed > 0f && speed >= selfBreakSpeed) Break(contact.point, dir);
+    }
+}
