@@ -4,6 +4,10 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody))]
 public class LiftableObject : MonoBehaviour, IInteractable
 {
+    [Header("Object")]
+    [Tooltip("Name of this object (shown in the Inspector; kept the same as the Display Name on its object script).")]
+    public string objectName = "Object";
+
     [Header("Weight & Ray Lift Limit")]
     public float weight = 2f;
     public float maxRayLiftWeight = 12f;

@@ -17,6 +17,7 @@ public class LiftableObjectEditor : Editor
     public override void OnInspectorGUI()
     {
         serializedObject.Update();
+        if (targets.Length == 1 && ObjectScriptGUI.Draw(((LiftableObject)target).gameObject)) return;
         bool driven = ((LiftableObject)target).GetComponent<RockObject>() != null;
         if (driven)
         {
@@ -30,6 +31,7 @@ public class LiftableObjectEditor : Editor
         while (p.NextVisible(enter))
         {
             enter = false;
+            if (p.name == "objectName" && targets.Length == 1) continue; // shown as Object Name above
             using (new EditorGUI.DisabledScope(p.name == "m_Script" || (driven && DrivenByRock.Contains(p.name))))
             {
                 EditorGUILayout.PropertyField(p, true);

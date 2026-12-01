@@ -21,6 +21,10 @@ public static class WorldObjectPrefabMaker
     [MenuItem("Tools/The Last Expedition/World Objects/Make Tree Prefab From Selection")]
     static void MakeTree() => Make<TreeObject>("Tree");
 
+    [MenuItem("Tools/The Last Expedition/World Objects/Make Torch Prefab From Selection")]
+    static void MakeTorch() => Make<TorchObject>("Torch");
+
+    [MenuItem("Tools/The Last Expedition/World Objects/Make Torch Prefab From Selection", true)]
     [MenuItem("Tools/The Last Expedition/World Objects/Make Rock Prefab From Selection", true)]
     [MenuItem("Tools/The Last Expedition/World Objects/Make Tree Prefab From Selection", true)]
     static bool HasSelection() => Selection.activeGameObject != null;
@@ -51,7 +55,7 @@ public static class WorldObjectPrefabMaker
         Bounds b = WorldBounds(model);
         model.transform.position -= new Vector3(b.center.x, b.min.y, b.center.z);
 
-        if (typeof(T) == typeof(RockObject))
+        if (typeof(T) != typeof(TreeObject)) // grabbable things: convex colliders for the Rigidbody
         {
             foreach (MeshFilter mf in model.GetComponentsInChildren<MeshFilter>())
             {
@@ -71,6 +75,7 @@ public static class WorldObjectPrefabMaker
 
         var obj = root.AddComponent<T>(); // RockObject also adds Rigidbody + LiftableObject
         obj.displayName = source.name;
+        if (root.TryGetComponent(out LiftableObject liftable)) liftable.objectName = source.name;
 
         Directory.CreateDirectory(Folder);
         string path = AssetDatabase.GenerateUniqueAssetPath($"{Folder}/{source.name}_{kind}.prefab");
