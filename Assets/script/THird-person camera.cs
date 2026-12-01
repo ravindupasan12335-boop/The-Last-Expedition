@@ -145,7 +145,7 @@ public class ThirdPerson_Camera : MonoBehaviour
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
-        else if (lockCursor && !InventoryUI.AnyOpen && GameInput.GetMouseButtonDown(0) && Cursor.lockState != CursorLockMode.Locked)
+        else if (lockCursor && !InventoryUI.AnyOpen && GameInput.GetMouseButtonDown(0) && Cursor.lockState != CursorLockMode.Locked && ClickIsInsideGameView())
         {
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
@@ -305,5 +305,17 @@ public class ThirdPerson_Camera : MonoBehaviour
         }
 
         return targetPos;
+    }
+
+    /// <summary>
+    /// Only re-lock the cursor for clicks on the game picture itself. In the Editor a click on the Inspector or
+    /// Hierarchy during Play would otherwise lock the mouse and steal it from the editor.
+    /// </summary>
+    static bool ClickIsInsideGameView()
+    {
+        var mouse = UnityEngine.InputSystem.Mouse.current;
+        if (mouse == null) return true;
+        Vector2 p = mouse.position.ReadValue();
+        return p.x >= 0f && p.y >= 0f && p.x <= Screen.width && p.y <= Screen.height;
     }
 }

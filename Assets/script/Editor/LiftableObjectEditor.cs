@@ -23,6 +23,7 @@ public class LiftableObjectEditor : Editor
     public override void OnInspectorGUI()
     {
         serializedObject.Update();
+        if (targets.Length == 1) PlayModeValueKeeper.DrawButtons((LiftableObject)target);
         if (targets.Length == 1 && ObjectScriptGUI.Draw(((LiftableObject)target).gameObject)) return;
         bool driven = ((LiftableObject)target).GetComponent<RockObject>() != null;
         bool fireaxe = ((LiftableObject)target).GetComponent<FireaxeObject>() != null;

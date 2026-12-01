@@ -31,6 +31,7 @@ public class WorldObjectEditor : Editor
     public override void OnInspectorGUI()
     {
         serializedObject.Update();
+        if (targets.Length == 1) PlayModeValueKeeper.DrawButtons((WorldObject)target);
         if (targets.Length == 1 && ObjectScriptGUI.Draw(((WorldObject)target).gameObject)) return;
 
         // 1) This type's own settings first.

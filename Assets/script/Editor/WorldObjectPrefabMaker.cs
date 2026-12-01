@@ -42,6 +42,14 @@ public static class WorldObjectPrefabMaker
     [MenuItem("Tools/The Last Expedition/World Objects/Make Machete Prefab From Selection")]
     static void MakeMachete() => Make<MacheteObject>("Machete");
 
+    [MenuItem("Tools/The Last Expedition/World Objects/Make Tool Prefab From Selection (hand tool)")]
+    static void MakeTool() => Make<ToolObject>("Tool");
+
+    [MenuItem("Tools/The Last Expedition/World Objects/Make Inventory Item Prefab From Selection (nuts, bolts, tape)")]
+    static void MakeInventoryItem() => Make<InventoryItemObject>("Item");
+
+    [MenuItem("Tools/The Last Expedition/World Objects/Make Tool Prefab From Selection (hand tool)", true)]
+    [MenuItem("Tools/The Last Expedition/World Objects/Make Inventory Item Prefab From Selection (nuts, bolts, tape)", true)]
     [MenuItem("Tools/The Last Expedition/World Objects/Make Machete Prefab From Selection", true)]
     [MenuItem("Tools/The Last Expedition/World Objects/Make Fire Axe Prefab From Selection", true)]
     [MenuItem("Tools/The Last Expedition/World Objects/Make Torch Prefab From Selection", true)]
@@ -49,7 +57,8 @@ public static class WorldObjectPrefabMaker
     [MenuItem("Tools/The Last Expedition/World Objects/Make Tree Prefab From Selection", true)]
     static bool HasSelection() => Selection.activeGameObject != null;
 
-    static void Make<T>(string kind) where T : WorldObject
+    /// <summary>Builds a prefab of the selected model with a T object script. Returns the prefab.</summary>
+    internal static GameObject Make<T>(string kind) where T : WorldObject
     {
         GameObject source = Selection.activeGameObject;
         bool isAsset = AssetDatabase.Contains(source);
@@ -114,6 +123,7 @@ public static class WorldObjectPrefabMaker
         EditorGUIUtility.PingObject(prefab);
         Selection.activeObject = prefab;
         Debug.Log($"WorldObjectPrefabMaker: made {path}. Tune it in the Inspector, then paint it with Tools > The Last Expedition > Object Painter.");
+        return prefab;
     }
 
     static Bounds WorldBounds(GameObject go)
