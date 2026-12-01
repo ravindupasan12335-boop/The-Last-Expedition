@@ -107,6 +107,10 @@ public class LiftableObject : MonoBehaviour, IInteractable
 
     public bool IsHeld => isHeld;
     public bool IsInHand => inHand;
+    /// <summary>Called just before it is picked up (e.g. a stuck spear frees itself).</summary>
+    public event System.Action PickedUp;
+    /// <summary>Called right after it is thrown, with the throw direction and the force used.</summary>
+    public event System.Action<Vector3, float> Thrown;
     /// <summary>True while it sits in the LEFT hand (the axe is in the right one).</summary>
     public bool IsInLeftHand { get; private set; }
     /// <summary>0..1 throw charge, set by the player while G is held (pulls the object back).</summary>
@@ -155,6 +159,7 @@ public class LiftableObject : MonoBehaviour, IInteractable
     {
         if (isHeld || isBeingPushed || !CanBeLiftedByRay()) return;
 
+        PickedUp?.Invoke();
         isHeld = true;
         rb.mass = Mathf.Max(0.1f, weight);
         rb.useGravity = false;
@@ -431,6 +436,7 @@ public class LiftableObject : MonoBehaviour, IInteractable
         float weightScale = GetWeightScale();
         float finalForce = chargedForce * weightScale;
         rb.AddForce(direction.normalized * finalForce, ForceMode.Impulse);
+        Thrown?.Invoke(direction.normalized, finalForce);
     }
 
     public void BeginPushPull(GameObject playerObj)
