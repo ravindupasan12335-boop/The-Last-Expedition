@@ -126,6 +126,11 @@ public class Cube_Player_Movement : MonoBehaviour
     private float throwChargeStartTime;
     private LiftableObject pushedObject = null;
     private FirstPersonViewModel viewModel = null;
+    private PlayerInventory inventory = null;
+
+    [Header("Inventory")]
+    [Tooltip("4-slot hotbar (keys 1-4) for hand items. Adds a PlayerInventory to this object if there is none.")]
+    public bool useInventory = true;
 
     public bool IsPushingOrPullingObject => pushedObject != null && pushedObject.IsBeingPushed;
     public Transform PushedObjectTransform => pushedObject != null ? pushedObject.transform : null;
@@ -168,6 +173,12 @@ public class Cube_Player_Movement : MonoBehaviour
 
     void Start()
     {
+        if (useInventory)
+        {
+            inventory = GetComponent<PlayerInventory>();
+            if (inventory == null) inventory = gameObject.AddComponent<PlayerInventory>();
+        }
+
         rb = GetComponent<Rigidbody>();
         if (rb == null)
         {
@@ -383,9 +394,11 @@ public class Cube_Player_Movement : MonoBehaviour
             HandleInteractKeyDown();
         }
 
-        if (GameInput.GetKeyDown(putDownItemKey) && !(putDownItemKey == chargeThrowKey && heldObject != null))
+        if (GameInput.GetKeyDown(putDownItemKey) && !(putDownItemKey == CurrentChargeKey && heldObject != null))
         {
-            DropRightHandItem();
+            // A spear throws with the right mouse, so G just drops it.
+            if (heldObject != null && heldObject.holdInHand && !isChargingThrow) ReleaseHeldObject();
+            else DropRightHandItem();
         }
 
         HandleRightClickPushPullOrCancel();
@@ -488,9 +501,30 @@ public class Cube_Player_Movement : MonoBehaviour
         if (hasCrouchSpeedParam) roboAnimator.SetFloat(resolvedCrouchSpeedParam, isMoving ? 1f : 0f, animatorDampTime, dt);
     }
 
+    SpearObject cachedSpear;
+    LiftableObject cachedSpearOwner;
+
+    /// <summary>The spear in hand, or null.</summary>
+    SpearObject HeldSpear
+    {
+        get
+        {
+            if (heldObject != cachedSpearOwner)
+            {
+                cachedSpearOwner = heldObject;
+                cachedSpear = heldObject != null ? heldObject.GetComponent<SpearObject>() : null;
+            }
+            return cachedSpear;
+        }
+    }
+
+    /// <summary>Throw key for what is in hand: the spear uses its own (right mouse), everything else Charge Throw Key.</summary>
+    KeyCode CurrentChargeKey => HeldSpear != null ? HeldSpear.throwChargeKey : chargeThrowKey;
+
     void HandleRightClickPushPullOrCancel()
     {
         if (!GameInput.GetMouseButtonDown(1)) return;
+        if (CurrentChargeKey == KeyCode.Mouse1) return; // right mouse is the spear's stab / throw
 
         if (isChargingThrow)
         {
@@ -632,7 +666,17 @@ public class Cube_Player_Movement : MonoBehaviour
             return;
         }
 
-        if (GameInput.GetKeyDown(chargeThrowKey))
+        KeyCode chargeKey = CurrentChargeKey;
+        SpearObject spear = HeldSpear;
+
+        // Spear: left click = stab (not while charging a throw, and not when the axe swings with left click).
+        if (spear != null && !isChargingThrow && Cursor.lockState == CursorLockMode.Locked &&
+            GameInput.GetKeyDown(spear.stabKey) && !(ViewModel != null && ViewModel.IsEquipped))
+        {
+            spear.TryStab(transform);
+        }
+
+        if (GameInput.GetKeyDown(chargeKey) && !(spear != null && spear.IsStabbing))
         {
             isChargingThrow = true;
             throwChargeStartTime = Time.time;
@@ -641,7 +685,7 @@ public class Cube_Player_Movement : MonoBehaviour
             ShowThrowChargeUI();
         }
 
-        if (isChargingThrow && GameInput.GetKey(chargeThrowKey))
+        if (isChargingThrow && GameInput.GetKey(chargeKey))
         {
             float chargeRate = 1f / Mathf.Max(0.1f, secondsToMaxCharge);
             chargeNormalized = Mathf.Clamp01(chargeNormalized + chargeRate * Time.deltaTime);
@@ -649,9 +693,18 @@ public class Cube_Player_Movement : MonoBehaviour
         }
         heldObject.ThrowCharge = isChargingThrow ? chargeNormalized : 0f; // wind-up pose in the hand
 
-        if (GameInput.GetKeyUp(chargeThrowKey))
+        if (GameInput.GetKeyUp(chargeKey))
         {
-            if (isChargingThrow && !throwCancelled && tapToDrop && Time.time - throwChargeStartTime < tapMaxSeconds)
+            float releasePower = Mathf.Lerp(minThrowForce, maxThrowForce, chargeNormalized);
+            if (spear != null && isChargingThrow && !throwCancelled && releasePower < spear.minForceToThrow)
+            {
+                // Quick click (not charged enough to throw): keep the spear in hand.
+                isChargingThrow = false;
+                chargeNormalized = 0f;
+                heldObject.ThrowCharge = 0f;
+                HideThrowChargeUI();
+            }
+            else if (isChargingThrow && !throwCancelled && tapToDrop && Time.time - throwChargeStartTime < tapMaxSeconds)
             {
                 ReleaseHeldObject(); // just a tap: let it fall
             }
@@ -825,9 +878,16 @@ public class Cube_Player_Movement : MonoBehaviour
 
         if (heldObject != null)
         {
-            if (heldObject.holdInHand && !interactKeyDropsHandItem) return; // like the axe: G lets go, F does nothing
-            ReleaseHeldObject();
-            return;
+            if (heldObject.holdInHand && !interactKeyDropsHandItem)
+            {
+                // like the axe: G lets go. With the inventory, F picks up another item (the held one is put away).
+                if (inventory == null) return;
+            }
+            else
+            {
+                ReleaseHeldObject();
+                return;
+            }
         }
 
         Camera cam = GetActiveCamera();
@@ -903,8 +963,58 @@ public class Cube_Player_Movement : MonoBehaviour
             Debug.LogWarning("Cube_Player_Movement: no FirstPersonViewModel under the camera. Run Tools > The Last Expedition > Setup First-Person Axe.", this);
             return;
         }
+        if (inventory != null)
+        {
+            if (heldObject != null && !heldObject.holdInHand) ReleaseHeldObject();
+            inventory.TryPickUpAxe(item);
+            return;
+        }
         if (ViewModel.IsEquipped) return; // hands full: put down (G) first
         ViewModel.Equip(item);
+    }
+
+    // ---- used by PlayerInventory ----
+
+    /// <summary>Picks a hand item up into the (empty) hand.</summary>
+    public void TakeIntoHand(LiftableObject obj)
+    {
+        if (obj == null || heldObject != null) return;
+        if (obj.CanBeLiftedByRay())
+        {
+            obj.PickUp(gameObject);
+            heldObject = obj;
+        }
+    }
+
+    /// <summary>Hides the item in hand: it stays held (on the camera) but disappears and the hand is free.</summary>
+    public void StowHeldObject(LiftableObject obj)
+    {
+        if (obj == null) return;
+        if (heldObject == obj)
+        {
+            heldObject = null;
+            isChargingThrow = false;
+            throwCancelled = false;
+            chargeNormalized = 0f;
+            obj.ThrowCharge = 0f;
+            HideThrowChargeUI();
+        }
+        obj.gameObject.SetActive(false);
+    }
+
+    /// <summary>Shows a stowed item in hand again.</summary>
+    public void TakeOutStowed(LiftableObject obj)
+    {
+        if (obj == null) return;
+        if (heldObject != null && heldObject != obj) return;
+        obj.gameObject.SetActive(true);
+        heldObject = obj;
+    }
+
+    /// <summary>Lets go of a box carried in front (not a hand item).</summary>
+    public void ReleaseNonHandObject()
+    {
+        if (heldObject != null && !heldObject.holdInHand) ReleaseHeldObject();
     }
 
     public void DropRightHandItem()
@@ -928,9 +1038,18 @@ public class Cube_Player_Movement : MonoBehaviour
             return;
         }
 
+        if (inventory != null && obj.holdInHand)
+        {
+            if (heldObject != null && !heldObject.holdInHand) ReleaseHeldObject();
+            inventory.TryPickUp(obj);
+            return;
+        }
+
         if (heldObject != null)
         {
-            ReleaseHeldObject();
+            // A box needs both hands: put the hand item away (it stays in the inventory) instead of dropping it.
+            if (inventory != null && heldObject.holdInHand) inventory.PutAwayActive();
+            else ReleaseHeldObject();
         }
 
         // One item at a time: the right hand already holds the axe.

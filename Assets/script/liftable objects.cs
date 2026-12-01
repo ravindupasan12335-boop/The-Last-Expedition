@@ -115,6 +115,9 @@ public class LiftableObject : MonoBehaviour, IInteractable
     public bool IsInLeftHand { get; private set; }
     /// <summary>0..1 throw charge, set by the player while G is held (pulls the object back).</summary>
     public float ThrowCharge { get; set; }
+    /// <summary>Extra hand pose (camera space) for attacks, e.g. the spear stab. Set every frame by the attack script.</summary>
+    public Vector3 AttackOffset { get; set; }
+    public Vector3 AttackEuler { get; set; }
     float chargeSmooth;
     Quaternion lastCamRot;
     Vector3 swayEuler, swayEulerVel, swayPos, swayPosVel;
@@ -330,8 +333,8 @@ public class LiftableObject : MonoBehaviour, IInteractable
         if (axeOut) pull.x = -pull.x;
         UpdateSway(Time.deltaTime);
         // Local to the camera (the object is parented to it while in hand).
-        Vector3 targetPos = (axeOut ? handPositionWithAxe : handPosition) + pull + swayPos;
-        Quaternion targetRot = Quaternion.Euler(swayEuler) * Quaternion.Euler(chargePullBackEuler * chargeSmooth) * Quaternion.Euler(handEuler);
+        Vector3 targetPos = (axeOut ? handPositionWithAxe : handPosition) + pull + swayPos + AttackOffset;
+        Quaternion targetRot = Quaternion.Euler(AttackEuler) * Quaternion.Euler(swayEuler) * Quaternion.Euler(chargePullBackEuler * chargeSmooth) * Quaternion.Euler(handEuler);
 
         if (handT < 1f)
         {

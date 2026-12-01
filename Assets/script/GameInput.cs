@@ -31,8 +31,10 @@ public static class GameInput
 
     static Key ConvertKeyCode(KeyCode keyCode)
     {
-        if (keyCode >= KeyCode.Alpha0 && keyCode <= KeyCode.Alpha9)
-            return Key.Digit0 + (keyCode - KeyCode.Alpha0);
+        // Input System order is Digit1..Digit9, then Digit0 (not Digit0 first).
+        if (keyCode == KeyCode.Alpha0) return Key.Digit0;
+        if (keyCode >= KeyCode.Alpha1 && keyCode <= KeyCode.Alpha9)
+            return Key.Digit1 + (keyCode - KeyCode.Alpha1);
         if (keyCode >= KeyCode.Keypad0 && keyCode <= KeyCode.Keypad9)
             return Key.Numpad0 + (keyCode - KeyCode.Keypad0);
 

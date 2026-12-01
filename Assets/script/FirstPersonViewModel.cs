@@ -89,6 +89,8 @@ public class FirstPersonViewModel : MonoBehaviour
     Camera cam;
 
     public bool IsEquipped { get; private set; }
+    /// <summary>Carried in the inventory but put away (hidden). See PlayerInventory.</summary>
+    public bool IsStowed { get; private set; }
     public bool IsSwinging => swingT >= 0f;
     /// <summary>0..1 through the current swing (0 when not swinging).</summary>
     public float SwingProgress => IsSwinging ? Mathf.Clamp01(swingT) : 0f;
@@ -114,6 +116,24 @@ public class FirstPersonViewModel : MonoBehaviour
     {
         if (IsEquipped) return;
         if (worldItem != null) Destroy(worldItem.gameObject);
+        IsStowed = false;
+        SetVisible(true);
+        equipT = 0f;
+    }
+
+    /// <summary>Puts the item away into the inventory: it disappears from view but is still carried.</summary>
+    public void Stow()
+    {
+        if (!IsEquipped) return;
+        SetVisible(false);
+        IsStowed = true;
+    }
+
+    /// <summary>Takes a stowed item back out (it rises into view).</summary>
+    public void TakeOut()
+    {
+        if (!IsStowed) return;
+        IsStowed = false;
         SetVisible(true);
         equipT = 0f;
     }
@@ -123,6 +143,7 @@ public class FirstPersonViewModel : MonoBehaviour
     {
         if (!IsEquipped) return;
         SetVisible(false);
+        IsStowed = false;
         if (worldItemPrefab == null) return;
 
         Transform from = cam != null ? cam.transform : transform;

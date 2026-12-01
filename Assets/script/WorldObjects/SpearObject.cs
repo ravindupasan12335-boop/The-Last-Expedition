@@ -1,14 +1,14 @@
 using UnityEngine;
 
 /// <summary>
-/// BRANCH: a spear. Grab it with F, hold G to charge, release G to throw.
+/// BRANCH: a spear. Grab it with F. Left mouse = stab attack. Right mouse: hold = charge, release = throw. G = drop.
 /// Thrown, it flies tip-first like an arrow with its own bullet drop (Gravity Scale) and air drag,
 /// sticks into what it hits if it lands tip-first and fast enough, and deals hits to WorldObjects (trees...).
 /// F on a stuck spear pulls it out again.
 /// Select the spear in the Scene view: a yellow line + sphere shows which end is the tip.
 /// </summary>
 [RequireComponent(typeof(Rigidbody))]
-[RequireComponent(typeof(LiftableObject))]   // grab with F, throw with G
+[RequireComponent(typeof(LiftableObject))]   // grab with F, throw with right mouse
 public class SpearObject : WorldObject       // ": WorldObject" puts it in the dropdown
 {
     [Header("Spear")]
@@ -23,10 +23,43 @@ public class SpearObject : WorldObject       // ": WorldObject" puts it in the d
     [Tooltip("Tip direction in the spear's local space (used when Auto Find Tip is off).")]
     public Vector3 tipLocalDirection = Vector3.forward;
 
+    [Header("Spear: Controls")]
+    [Tooltip("Hold to charge a throw, release to throw. (Rocks / torches still use the player's Charge Throw Key.)")]
+    public KeyCode throwChargeKey = KeyCode.Mouse1;
+    [Tooltip("Stab attack.")]
+    public KeyCode stabKey = KeyCode.Mouse0;
+
+    [Header("Spear: Stab Attack (left click)")]
+    [Tooltip("Seconds for the whole stab (pull back, thrust, return).")]
+    [Min(0.1f)] public float stabDuration = 0.4f;
+    [Tooltip("Fraction of the stab spent pulling back (0-1).")]
+    [Range(0.05f, 0.8f)] public float stabWindUpPortion = 0.25f;
+    [Tooltip("Fraction of the stab at which the thrust is fully out (after the wind-up).")]
+    [Range(0.1f, 0.95f)] public float stabThrustEndPortion = 0.45f;
+    [Tooltip("Hand pull-back before the thrust (camera space: x right, y up, z forward).")]
+    public Vector3 stabWindUpOffset = new Vector3(0.03f, 0.02f, -0.15f);
+    public Vector3 stabWindUpEuler = new Vector3(-8f, 0f, 0f);
+    [Tooltip("Hand position at full thrust (camera space).")]
+    public Vector3 stabThrustOffset = new Vector3(-0.1f, 0.05f, 0.55f);
+    public Vector3 stabThrustEuler = new Vector3(4f, -4f, 0f);
+    [Tooltip("How far in front of the camera the stab reaches (metres).")]
+    public float stabRange = 2.6f;
+    [Tooltip("Thickness of the stab hit check.")]
+    public float stabRadius = 0.15f;
+    [Tooltip("Hits dealt to a WorldObject (tree, rock...) by one stab.")]
+    public int stabHits = 1;
+    [Tooltip("Push given to rigidbodies hit by the stab.")]
+    public float stabPush = 4f;
+    public LayerMask stabMask = ~0;
+    [Tooltip("Played when stabbing.")]
+    public AudioClip stabSound;
+    [Tooltip("Played when the stab hits something.")]
+    public AudioClip stabHitSound;
+
     [Header("Spear: Flight (bullet drop)")]
-    [Tooltip("A quick tap of G (not held) just lets the spear fall like other objects instead of throwing it.")]
+    [Tooltip("A short hold (throw weaker than Min Force To Throw) keeps the spear in hand instead of throwing.")]
     public bool tapToDrop = true;
-    [Tooltip("Throws weaker than this force count as a tap (the player's Min Throw Force is 5 by default, Max 22).")]
+    [Tooltip("Releases weaker than this force don't throw (the player's Min Throw Force is 5 by default, Max 22).")]
     public float minForceToThrow = 7f;
     [Tooltip("Throw speed multiplier on top of the normal throw (1 = same as a rock).")]
     [Min(0f)] public float throwSpeedMultiplier = 1.5f;
@@ -79,8 +112,13 @@ public class SpearObject : WorldObject       // ": WorldObject" puts it in the d
     Vector3 stuckBasePos;
     Quaternion stuckBaseRot;
 
+    float stabT = -1f;
+    bool stabHitDone;
+    Transform stabOwner;
+
     public bool IsFlying => flying;
     public bool IsStuck => stuck;
+    public bool IsStabbing => stabT >= 0f;
 
     void Reset()                              // default values when the type is picked
     {
@@ -114,6 +152,7 @@ public class SpearObject : WorldObject       // ": WorldObject" puts it in the d
 
     void OnDisable()
     {
+        EndStab();
         if (liftable == null) return;
         liftable.PickedUp -= OnPickedUp;
         liftable.Thrown -= OnThrown;
@@ -174,6 +213,7 @@ public class SpearObject : WorldObject       // ": WorldObject" puts it in the d
 
     void OnThrown(Vector3 dir, float force)
     {
+        EndStab();
         stuck = false;
         if (tapToDrop && force < minForceToThrow)
         {
@@ -195,6 +235,89 @@ public class SpearObject : WorldObject       // ": WorldObject" puts it in the d
         transform.rotation = r;
         if (throwSpeedMultiplier != 1f) rb.AddForce(dir * force * (throwSpeedMultiplier - 1f), ForceMode.Impulse);
         PlaySound(throwSound, transform.position);
+    }
+
+    // ---------------------------------------------------------------- stab attack
+
+    /// <summary>Starts a stab (spear must be in hand). <paramref name="owner"/> = the player, never hit by the stab.</summary>
+    public bool TryStab(Transform owner)
+    {
+        if (IsStabbing || liftable == null || !liftable.IsInHand) return false;
+        stabOwner = owner;
+        stabT = 0f;
+        stabHitDone = false;
+        PlaySound(stabSound, transform.position);
+        return true;
+    }
+
+    void EndStab()
+    {
+        stabT = -1f;
+        if (liftable != null) { liftable.AttackOffset = Vector3.zero; liftable.AttackEuler = Vector3.zero; }
+    }
+
+    void Update()
+    {
+        if (!IsStabbing) return;
+        if (liftable == null || !liftable.IsInHand) { EndStab(); return; }
+
+        stabT += Time.deltaTime / Mathf.Max(0.1f, stabDuration);
+        float windEnd = Mathf.Clamp(stabWindUpPortion, 0.05f, 0.8f);
+        float thrustEnd = Mathf.Clamp(stabThrustEndPortion, windEnd + 0.01f, 0.95f);
+        float t = stabT;
+        Vector3 pos, euler;
+        if (t < windEnd)
+        {
+            float k = Smooth(t / windEnd);
+            pos = stabWindUpOffset * k; euler = stabWindUpEuler * k;
+        }
+        else if (t < thrustEnd)
+        {
+            float k = Smooth((t - windEnd) / (thrustEnd - windEnd));
+            pos = Vector3.Lerp(stabWindUpOffset, stabThrustOffset, k);
+            euler = Vector3.Lerp(stabWindUpEuler, stabThrustEuler, k);
+            if (!stabHitDone && k >= 0.7f) { stabHitDone = true; DoStabHit(); }
+        }
+        else if (t < 1f)
+        {
+            float k = Smooth((t - thrustEnd) / (1f - thrustEnd));
+            pos = Vector3.Lerp(stabThrustOffset, Vector3.zero, k);
+            euler = Vector3.Lerp(stabThrustEuler, Vector3.zero, k);
+        }
+        else
+        {
+            EndStab();
+            return;
+        }
+        liftable.AttackOffset = pos;
+        liftable.AttackEuler = euler;
+    }
+
+    static float Smooth(float x)
+    {
+        x = Mathf.Clamp01(x);
+        return x * x * x * (x * (x * 6f - 15f) + 10f);
+    }
+
+    void DoStabHit()
+    {
+        Transform from = transform.parent != null ? transform.parent : (Camera.main != null ? Camera.main.transform : null);
+        if (from == null) return;
+        RaycastHit[] hits = Physics.SphereCastAll(from.position, stabRadius, from.forward, stabRange, stabMask, QueryTriggerInteraction.Ignore);
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+        foreach (RaycastHit h in hits)
+        {
+            if (h.transform.IsChildOf(transform)) continue;
+            if (stabOwner != null && h.transform.IsChildOf(stabOwner)) continue;
+
+            WorldObject target = h.collider.GetComponentInParent<WorldObject>();
+            if (target != null && target != this && stabHits > 0) target.Hit(h.point, from.forward, stabHits);
+            if (h.rigidbody != null && !h.rigidbody.isKinematic && stabPush > 0f)
+                h.rigidbody.AddForceAtPosition(from.forward * stabPush, h.point, ForceMode.Impulse);
+            h.collider.SendMessageUpwards("OnSpearHit", h, SendMessageOptions.DontRequireReceiver);
+            PlaySound(stabHitSound, h.point);
+            break;
+        }
     }
 
     void LateUpdate()
