@@ -111,6 +111,7 @@ public class LiftableObject : MonoBehaviour, IInteractable
     private Transform originalParent;
     private float fullSizeInHand; // biggest side at its real scale
     private bool originalKinematic;
+    private CollisionDetectionMode originalDetection;
     private readonly Dictionary<GameObject, int> originalLayers = new Dictionary<GameObject, int>();
     private Coroutine restoreCollisionRoutine;
 
@@ -207,6 +208,9 @@ public class LiftableObject : MonoBehaviour, IInteractable
         originalParent = transform.parent;
         originalKinematic = rb.isKinematic;
 
+        originalDetection = rb.collisionDetectionMode;
+        if (originalDetection == CollisionDetectionMode.Continuous || originalDetection == CollisionDetectionMode.ContinuousDynamic)
+            rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative; // kinematic bodies can't use continuous
         rb.isKinematic = true;
         rb.interpolation = RigidbodyInterpolation.None;
         foreach (Collider c in itemColliders) if (c != null) c.enabled = false;
@@ -256,6 +260,7 @@ public class LiftableObject : MonoBehaviour, IInteractable
         foreach (Collider p in ignoredPlayerColliders)
             if (p != null) foreach (Collider c in itemColliders) if (c != null) Physics.IgnoreCollision(c, p, true);
         rb.isKinematic = originalKinematic;
+        if (!rb.isKinematic) rb.collisionDetectionMode = originalDetection;
         rb.position = transform.position;
         rb.rotation = transform.rotation;
         Physics.SyncTransforms(); // colliders at the new spot before the next physics step

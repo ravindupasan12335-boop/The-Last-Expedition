@@ -107,7 +107,7 @@ public class FireaxeObject : WorldObject
     /// <summary>0..1 through the current swing (0 when not swinging).</summary>
     public float SwingProgress => IsSwinging ? Mathf.Clamp01(swingT) : 0f;
 
-    void Reset()
+    protected virtual void Reset()
     {
         displayName = "Fire Axe";
         breakable = false;
@@ -125,13 +125,13 @@ public class FireaxeObject : WorldObject
         }
     }
 
-    void Awake()
+    protected virtual void Awake()
     {
         liftable = GetComponent<LiftableObject>();
         ApplyPose();
     }
 
-    void OnValidate()
+    protected virtual void OnValidate()
     {
         if (liftable == null) liftable = GetComponent<LiftableObject>();
         ApplyPose();
@@ -158,7 +158,7 @@ public class FireaxeObject : WorldObject
         liftable.ownArmIKWeight = armIKWeight;
     }
 
-    void Update()
+    protected virtual void Update()
     {
         bool inHand = liftable != null && liftable.IsInHand;
         if (!inHand)
@@ -265,7 +265,7 @@ public class FireaxeObject : WorldObject
         }
     }
 
-    void OnDisable()
+    protected virtual void OnDisable()
     {
         if (liftable != null) { liftable.AttackOffset = Vector3.zero; liftable.AttackEuler = Vector3.zero; }
     }

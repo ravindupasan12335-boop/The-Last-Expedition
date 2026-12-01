@@ -145,7 +145,7 @@ public class ThirdPerson_Camera : MonoBehaviour
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
         }
-        else if (lockCursor && GameInput.GetMouseButtonDown(0) && Cursor.lockState != CursorLockMode.Locked)
+        else if (lockCursor && !InventoryUI.AnyOpen && GameInput.GetMouseButtonDown(0) && Cursor.lockState != CursorLockMode.Locked)
         {
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;

@@ -19,6 +19,10 @@ public class PlayerInventory : MonoBehaviour
     [Header("Keys")]
     public KeyCode[] slotKeys = { KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Alpha3, KeyCode.Alpha4 };
 
+    [Header("Inventory window (Tab)")]
+    [Tooltip("Add the item counter (InventoryItemCounter) and the Tab inventory window (InventoryUI) automatically if they aren't in the scene.")]
+    public bool addInventoryWindow = true;
+
     [Header("Debug / HUD")]
     [Tooltip("Print every inventory change to the Console.")]
     public bool logToConsole = true;
@@ -43,10 +47,30 @@ public class PlayerInventory : MonoBehaviour
 
     public int ActiveSlot => activeSlot;
 
+    // ---------------------------------------------------------------- read-only view (for InventoryItemCounter / UI)
+
+    /// <summary>Fired whenever an item is picked up, dropped / thrown, or another slot is taken out.</summary>
+    public event System.Action Changed;
+    void NotifyChanged() => Changed?.Invoke();
+
+    /// <summary>Name in that slot ("-" when empty).</summary>
+    public string GetSlotName(int index) => index >= 0 && index < SlotCount ? slots[index].Name : "-";
+    public bool IsSlotEmpty(int index) => index < 0 || index >= SlotCount || slots[index].IsEmpty;
+    /// <summary>Is that slot's item currently in hand (not put away)?</summary>
+    public bool IsSlotInHand(int index) => index == activeSlot && activeOut && !IsSlotEmpty(index);
+    /// <summary>The world object in that slot (null for the axe or an empty slot).</summary>
+    public LiftableObject GetSlotItem(int index) => index >= 0 && index < SlotCount ? slots[index].item : null;
+
     void Awake()
     {
         for (int i = 0; i < SlotCount; i++) slots[i] = new Slot();
         player = GetComponent<Cube_Player_Movement>();
+
+        if (addInventoryWindow)
+        {
+            if (GetComponent<InventoryItemCounter>() == null) gameObject.AddComponent<InventoryItemCounter>();
+            if (FindAnyObjectByType<InventoryUI>(FindObjectsInactive.Include) == null) gameObject.AddComponent<InventoryUI>();
+        }
     }
 
     void Start()
@@ -103,6 +127,7 @@ public class PlayerInventory : MonoBehaviour
         activeSlot = target;
         activeOut = true;
         Log($"Picked up {obj.objectName} -> slot {target + 1}");
+        NotifyChanged();
         return true;
     }
 
@@ -130,6 +155,7 @@ public class PlayerInventory : MonoBehaviour
         activeSlot = target;
         activeOut = true;
         Log($"Picked up Axe -> slot {target + 1}");
+        NotifyChanged();
         return true;
     }
 
@@ -170,6 +196,7 @@ public class PlayerInventory : MonoBehaviour
             Log($"Took out {s.Name} (slot {index + 1})");
         }
         LogContents();
+        NotifyChanged();
     }
 
     // ---------------------------------------------------------------- bookkeeping
@@ -193,6 +220,7 @@ public class PlayerInventory : MonoBehaviour
                 if (i == activeSlot) activeOut = false;
                 Log($"{name} left slot {i + 1} (dropped / thrown)");
                 LogContents();
+                NotifyChanged();
             }
         }
     }

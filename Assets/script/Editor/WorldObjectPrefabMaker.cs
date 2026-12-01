@@ -39,6 +39,10 @@ public static class WorldObjectPrefabMaker
         Make<FireaxeObject>("FireAxe");
     }
 
+    [MenuItem("Tools/The Last Expedition/World Objects/Make Machete Prefab From Selection")]
+    static void MakeMachete() => Make<MacheteObject>("Machete");
+
+    [MenuItem("Tools/The Last Expedition/World Objects/Make Machete Prefab From Selection", true)]
     [MenuItem("Tools/The Last Expedition/World Objects/Make Fire Axe Prefab From Selection", true)]
     [MenuItem("Tools/The Last Expedition/World Objects/Make Torch Prefab From Selection", true)]
     [MenuItem("Tools/The Last Expedition/World Objects/Make Rock Prefab From Selection", true)]
@@ -90,6 +94,13 @@ public static class WorldObjectPrefabMaker
         }
 
         var obj = root.AddComponent<T>(); // RockObject also adds Rigidbody + LiftableObject
+        // Thin objects (blades...) can fall straight through thin ground with discrete collision.
+        if (root.TryGetComponent(out Rigidbody body))
+        {
+            Bounds tb = WorldBounds(model);
+            float thinnest = Mathf.Min(tb.size.x, Mathf.Min(tb.size.y, tb.size.z));
+            if (thinnest < 0.06f) body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        }
         // Make sure the type's defaults (its Reset(): hand pose, weight...) are applied.
         typeof(T).GetMethod("Reset", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public)?.Invoke(obj, null);
         obj.displayName = source.name;

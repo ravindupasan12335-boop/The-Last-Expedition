@@ -1045,7 +1045,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2330579785434598999, guid: 97eae13d8c53d76429aa286cded98772, type: 3}
       propertyPath: handScale
-      value: 1.16
+      value: 0.89
       objectReference: {fileID: 0}
     - target: {fileID: 2330579785434598999, guid: 97eae13d8c53d76429aa286cded98772, type: 3}
       propertyPath: handEuler.x
@@ -2142,6 +2142,8 @@ MonoBehaviour:
   crouchDip: 0.03
   airLift: 0.02
   swingDuration: 0.5
+  holdToKeepSwinging: 1
+  delayBetweenSwings: 0
   windUpPortion: 0.3
   strikeEndPortion: 0.5
   hitMoment: 0.6
@@ -2155,6 +2157,127 @@ MonoBehaviour:
   windUpOffset: {x: 0.05, y: 0.08, z: -0.05}
   strikeEuler: {x: -3.88, y: -2.43, z: -10.6}
   strikeOffset: {x: 0.02, y: -0.6, z: 0.14}
+--- !u!1001 &1463974014
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 273979478913937118, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
+      propertyPath: m_Name
+      value: machete_Machete
+      objectReference: {fileID: 0}
+    - target: {fileID: 1067529755214190867, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
+      propertyPath: handScale
+      value: 0.28
+      objectReference: {fileID: 0}
+    - target: {fileID: 1067529755214190867, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
+      propertyPath: handEuler.x
+      value: 66.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1067529755214190867, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
+      propertyPath: handEuler.y
+      value: -13.32
+      objectReference: {fileID: 0}
+    - target: {fileID: 1067529755214190867, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
+      propertyPath: handEuler.z
+      value: -15.71
+      objectReference: {fileID: 0}
+    - target: {fileID: 1067529755214190867, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
+      propertyPath: handPosition.y
+      value: -0.13
+      objectReference: {fileID: 0}
+    - target: {fileID: 1067529755214190867, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
+      propertyPath: handPosition.z
+      value: 0.17
+      objectReference: {fileID: 0}
+    - target: {fileID: 1067529755214190867, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
+      propertyPath: gripPositionOffset.x
+      value: 0.58
+      objectReference: {fileID: 0}
+    - target: {fileID: 1067529755214190867, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
+      propertyPath: gripPositionOffset.y
+      value: -0.01
+      objectReference: {fileID: 0}
+    - target: {fileID: 5828184350322246450, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -1.0500286
+      objectReference: {fileID: 0}
+    - target: {fileID: 5828184350322246450, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.251
+      objectReference: {fileID: 0}
+    - target: {fileID: 5828184350322246450, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 1.4773732
+      objectReference: {fileID: 0}
+    - target: {fileID: 5828184350322246450, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 5828184350322246450, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 5828184350322246450, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5828184350322246450, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5828184350322246450, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 90
+      objectReference: {fileID: 0}
+    - target: {fileID: 5828184350322246450, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5828184350322246450, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8956180480249953367, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
+      propertyPath: handScale
+      value: 0.28
+      objectReference: {fileID: 0}
+    - target: {fileID: 8956180480249953367, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
+      propertyPath: holdEuler.x
+      value: 66.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8956180480249953367, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
+      propertyPath: holdEuler.y
+      value: -13.32
+      objectReference: {fileID: 0}
+    - target: {fileID: 8956180480249953367, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
+      propertyPath: holdEuler.z
+      value: -15.71
+      objectReference: {fileID: 0}
+    - target: {fileID: 8956180480249953367, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
+      propertyPath: gripPosition.x
+      value: 0.58
+      objectReference: {fileID: 0}
+    - target: {fileID: 8956180480249953367, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
+      propertyPath: gripPosition.y
+      value: -0.01
+      objectReference: {fileID: 0}
+    - target: {fileID: 8956180480249953367, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
+      propertyPath: holdPosition.y
+      value: -0.13
+      objectReference: {fileID: 0}
+    - target: {fileID: 8956180480249953367, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
+      propertyPath: holdPosition.z
+      value: 0.17
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
 --- !u!1001 &1597907832
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2404,11 +2527,11 @@ MonoBehaviour:
   holdInHand: 1
   handPosition: {x: 0.18, y: -0.03, z: -0.28}
   handPositionWithAxe: {x: -0.24, y: -0.22, z: 0.5}
-  handEuler: {x: 181.5, y: 99.6, z: -0.46}
+  handEuler: {x: 181.5, y: 91.8, z: -0.46}
   maxSizeInHand: 0
   handScale: 0.63
-  useOwnGrip: 0
-  gripPositionOffset: {x: 0.03, y: -0.07, z: -0.08}
+  useOwnGrip: 1
+  gripPositionOffset: {x: 0.03, y: 0.45, z: -0.08}
   gripRotationOffset: {x: 0, y: -58.4, z: 238.5}
   useOwnArmPose: 0
   ownElbowHint: {x: 0.45, y: -0.5, z: 0.05}
@@ -2500,3 +2623,4 @@ SceneRoots:
   - {fileID: 1100591422}
   - {fileID: 442348140}
   - {fileID: 775450975}
+  - {fileID: 1463974014}
