@@ -103,7 +103,7 @@ public static class AxeAnimatorLayerSetup
         var toSwing = sm.AddAnyStateTransition(swing);
         toSwing.hasExitTime = false;
         toSwing.duration = 0.1f;
-        toSwing.canTransitionToSelf = false;
+        toSwing.canTransitionToSelf = true; // restart on every swing (holding the button = back-to-back swings)
         toSwing.AddCondition(AnimatorConditionMode.If, 0, SwingParam);
 
         var swingBack = swing.AddTransition(idle);

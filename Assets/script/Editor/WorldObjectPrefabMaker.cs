@@ -24,6 +24,22 @@ public static class WorldObjectPrefabMaker
     [MenuItem("Tools/The Last Expedition/World Objects/Make Torch Prefab From Selection")]
     static void MakeTorch() => Make<TorchObject>("Torch");
 
+    [MenuItem("Tools/The Last Expedition/World Objects/Make Fire Axe Prefab From Selection")]
+    static void MakeFireaxe() => Make<FireaxeObject>("FireAxe");
+
+    const string FireAxeModel = "Assets/3d-mesh/Weapons/fire axe/sm_fire_axe.fbx";
+
+    /// <summary>One click: builds the fire axe prefab from sm_fire_axe.fbx (no selection needed).</summary>
+    [MenuItem("Tools/The Last Expedition/World Objects/Create Fire Axe Prefab (sm_fire_axe)")]
+    static void CreateFireAxe()
+    {
+        var model = AssetDatabase.LoadAssetAtPath<GameObject>(FireAxeModel);
+        if (model == null) { Debug.LogError("WorldObjectPrefabMaker: " + FireAxeModel + " not found."); return; }
+        Selection.activeObject = model;
+        Make<FireaxeObject>("FireAxe");
+    }
+
+    [MenuItem("Tools/The Last Expedition/World Objects/Make Fire Axe Prefab From Selection", true)]
     [MenuItem("Tools/The Last Expedition/World Objects/Make Torch Prefab From Selection", true)]
     [MenuItem("Tools/The Last Expedition/World Objects/Make Rock Prefab From Selection", true)]
     [MenuItem("Tools/The Last Expedition/World Objects/Make Tree Prefab From Selection", true)]
@@ -74,6 +90,8 @@ public static class WorldObjectPrefabMaker
         }
 
         var obj = root.AddComponent<T>(); // RockObject also adds Rigidbody + LiftableObject
+        // Make sure the type's defaults (its Reset(): hand pose, weight...) are applied.
+        typeof(T).GetMethod("Reset", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public)?.Invoke(obj, null);
         obj.displayName = source.name;
         if (root.TryGetComponent(out LiftableObject liftable)) liftable.objectName = source.name;
 

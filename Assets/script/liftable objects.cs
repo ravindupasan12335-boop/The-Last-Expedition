@@ -46,6 +46,15 @@ public class LiftableObject : MonoBehaviour, IInteractable
     public Vector3 gripPositionOffset = new Vector3(0.03f, -0.07f, -0.08f);
     [Tooltip("Hand rotation relative to the object (degrees). Right hand; left hand mirrors it.")]
     public Vector3 gripRotationOffset = new Vector3(0f, 0f, 90f);
+    [Tooltip("On = the arm uses this object's own elbow / finger / weight values below instead of the shared ones on Firstperson Arm IK.")]
+    public bool useOwnArmPose = false;
+    [Tooltip("Where the elbow points while holding this object (camera space). Right hand; left hand mirrors X.")]
+    public Vector3 ownElbowHint = new Vector3(0.45f, -0.5f, 0.05f);
+    [Tooltip("Finger curl around this object (degrees per joint: base, middle, tip).")]
+    public Vector3 ownFingerCurl = new Vector3(35f, 45f, 30f);
+    public Vector3 ownThumbCurl = new Vector3(10f, 20f, 20f);
+    [Tooltip("How much the IK arm pose wins over the animation for this object (1 = IK only).")]
+    [Range(0f, 1f)] public float ownArmIKWeight = 1f;
     [Tooltip("While charging a throw (holding G) the object is pulled back by this much at full charge (camera space).")]
     public Vector3 chargePullBack = new Vector3(0.06f, 0.08f, -0.18f);
     [Tooltip("Extra angle at full charge (degrees).")]
@@ -118,6 +127,8 @@ public class LiftableObject : MonoBehaviour, IInteractable
     /// <summary>Extra hand pose (camera space) for attacks, e.g. the spear stab. Set every frame by the attack script.</summary>
     public Vector3 AttackOffset { get; set; }
     public Vector3 AttackEuler { get; set; }
+    /// <summary>True once it has finished flying into the hand after pick up.</summary>
+    public bool IsSettledInHand => inHand && handT >= 1f;
     float chargeSmooth;
     Quaternion lastCamRot;
     Vector3 swayEuler, swayEulerVel, swayPos, swayPosVel;

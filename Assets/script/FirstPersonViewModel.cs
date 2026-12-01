@@ -64,6 +64,10 @@ public class FirstPersonViewModel : MonoBehaviour
 
     [Header("Swing (left mouse)")]
     public float swingDuration = 0.5f;
+    [Tooltip("Keep swinging (and hitting) while the left mouse button is held. Let go = the current swing finishes and the arm comes back.")]
+    public bool holdToKeepSwinging = true;
+    [Tooltip("Pause between swings while holding (seconds). 0 = the next swing starts right away.")]
+    [Min(0f)] public float delayBetweenSwings = 0f;
     [Tooltip("Fraction of the swing spent winding up (0-1).")]
     [Range(0.05f, 0.9f)] public float windUpPortion = 0.3f;
     [Tooltip("Fraction of the swing at which the strike ends (must be after the wind-up).")]
@@ -92,6 +96,16 @@ public class FirstPersonViewModel : MonoBehaviour
     /// <summary>Carried in the inventory but put away (hidden). See PlayerInventory.</summary>
     public bool IsStowed { get; private set; }
     public bool IsSwinging => swingT >= 0f;
+    /// <summary>Goes up by one every time a swing starts (used to replay the swing animation on every swing).</summary>
+    public int SwingCount { get; private set; }
+    float lastSwingEnd = -10f;
+
+    /// <summary>Click = swing; holding the button = keep swinging (after Delay Between Swings).</summary>
+    bool WantsSwing()
+    {
+        if (GameInput.GetMouseButtonDown(0)) return true;
+        return holdToKeepSwinging && GameInput.GetMouseButton(0) && Time.time - lastSwingEnd >= delayBetweenSwings;
+    }
     /// <summary>0..1 through the current swing (0 when not swinging).</summary>
     public float SwingProgress => IsSwinging ? Mathf.Clamp01(swingT) : 0f;
 
@@ -164,10 +178,11 @@ public class FirstPersonViewModel : MonoBehaviour
         bool cursorLocked = Cursor.lockState == CursorLockMode.Locked;
 
         // Swing (not while still raising the item)
-        if (cursorLocked && !IsSwinging && equipT >= 1f && GameInput.GetMouseButtonDown(0))
+        if (cursorLocked && !IsSwinging && equipT >= 1f && WantsSwing())
         {
             swingT = 0f;
             hitDone = false;
+            SwingCount++;
         }
 
         // Sway: the item lags behind the mouse a little.
@@ -226,6 +241,7 @@ public class FirstPersonViewModel : MonoBehaviour
             else
             {
                 swingT = -1f;
+                lastSwingEnd = Time.time;
             }
         }
 

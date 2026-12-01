@@ -117,6 +117,7 @@ public class FirstPersonArmIK : MonoBehaviour
     bool hasCamPose;
     int axeLayer = -1;
     bool wasSwinging;
+    int lastSwingCount;
 
     static readonly HumanBodyBones[][] RightFingers =
     {
@@ -205,8 +206,11 @@ public class FirstPersonArmIK : MonoBehaviour
         SetParam(swingSpeedParameter, AnimatorControllerParameterType.Float, axeSwingSpeed);
 
         bool swinging = Swinging;
-        if (swinging && !wasSwinging) SetParam(swingTriggerParameter, AnimatorControllerParameterType.Trigger, 1f);
+        // Fire the swing animation on every new swing (also back-to-back swings while the button is held).
+        int count = viewModel != null ? viewModel.SwingCount : 0;
+        if ((swinging && !wasSwinging) || (swinging && count != lastSwingCount)) SetParam(swingTriggerParameter, AnimatorControllerParameterType.Trigger, 1f);
         wasSwinging = swinging;
+        lastSwingCount = count;
     }
 
     /// <summary>Sets a parameter only if the controller has it, so a missing/renamed parameter never spams warnings.</summary>
@@ -293,7 +297,8 @@ public class FirstPersonArmIK : MonoBehaviour
             Vector3 rot = a.left ? MirrorEuler(gripRot) : gripRot;
             hand = center + t.rotation * off; // not scaled: the object may be shrunk in hand
             handRot = t.rotation * Quaternion.Euler(rot);
-            hintCam = a.left ? MirrorPos(objectElbowHint) : objectElbowHint;
+            Vector3 elbow = held.useOwnArmPose ? held.ownElbowHint : objectElbowHint;
+            hintCam = a.left ? MirrorPos(elbow) : elbow;
         }
         else return false;
 
@@ -348,7 +353,9 @@ public class FirstPersonArmIK : MonoBehaviour
     void ApplyIK(Arm a)
     {
         Grip g = a.grip != Grip.None ? a.grip : a.lastGrip;
-        float armWeight = g == Grip.Object ? objectArmIKWeight : Mathf.Lerp(armIKWeight, armIKWeightWhileSwinging, SwingBlendSmooth);
+        LiftableObject own = g == Grip.Object ? HeldInHand : null;
+        float objWeight = own != null && own.useOwnArmPose ? own.ownArmIKWeight : objectArmIKWeight;
+        float armWeight = g == Grip.Object ? objWeight : Mathf.Lerp(armIKWeight, armIKWeightWhileSwinging, SwingBlendSmooth);
         float ik = a.hasTarget ? Smoother(a.weight) * armWeight : 0f;
         animator.SetIKPositionWeight(a.Goal, ik);
         animator.SetIKRotationWeight(a.Goal, ik);
@@ -382,8 +389,10 @@ public class FirstPersonArmIK : MonoBehaviour
         if (l) palm = -palm;                                               // the left hand is mirrored
 
         Grip g = a.grip != Grip.None ? a.grip : a.lastGrip;
-        Vector3 fc = g == Grip.Object ? objectFingerCurl : fingerCurl;
-        Vector3 tc = g == Grip.Object ? objectThumbCurl : thumbCurl;
+        LiftableObject own = g == Grip.Object ? HeldInHand : null;
+        bool ownPose = own != null && own.useOwnArmPose;
+        Vector3 fc = g == Grip.Object ? (ownPose ? own.ownFingerCurl : objectFingerCurl) : fingerCurl;
+        Vector3 tc = g == Grip.Object ? (ownPose ? own.ownThumbCurl : objectThumbCurl) : thumbCurl;
         float k = Smoother(a.weight) * fingerCurlWeight;
         foreach (HumanBodyBones[] finger in l ? LeftFingers : RightFingers) Curl(finger, palm, fc * k);
         Curl(l ? LeftThumb : RightThumb, palm, tc * k);
