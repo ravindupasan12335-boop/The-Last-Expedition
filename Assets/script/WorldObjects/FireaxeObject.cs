@@ -199,43 +199,61 @@ public class FireaxeObject : WorldObject
         if (!grounded) targetBob.y += airLift;
         bobOffset = Vector3.Lerp(bobOffset, targetBob, 1f - Mathf.Exp(-bobSmooth * dt));
 
-        // Swing pose: rest -> wind up -> strike -> back to rest (same timing as the main axe).
-        Vector3 swingEuler = Vector3.zero, swingOffset = Vector3.zero;
+        // Swing: advance time, ask the motion for this moment's pose, hit once when it says so.
+        Quaternion swingCam = Quaternion.identity;
+        Vector3 swingOffset = Vector3.zero;
         if (IsSwinging)
         {
-            float windEnd = Mathf.Clamp(windUpPortion, 0.05f, 0.9f);
-            float strikeEnd = Mathf.Clamp(strikeEndPortion, windEnd + 0.01f, 0.99f);
             swingT += dt / Mathf.Max(0.1f, swingDuration);
-            float t = swingT;
-            if (t < windEnd)
+            if (swingT >= 1f) { swingT = -1f; lastSwingEnd = Time.time; }
+            else
             {
-                float k = Smooth(t / windEnd);
-                swingEuler = windUpEuler * k; swingOffset = windUpOffset * k;
+                bool hitNow = EvaluateSwing(swingT, out swingCam, out swingOffset);
+                if (hitNow && !hitDone) { hitDone = true; DoHit(); }
             }
-            else if (t < strikeEnd)
-            {
-                float k = Smooth((t - windEnd) / (strikeEnd - windEnd));
-                swingEuler = Vector3.Lerp(windUpEuler, strikeEuler, k); swingOffset = Vector3.Lerp(windUpOffset, strikeOffset, k);
-                if (!hitDone && k >= hitMoment) { hitDone = true; DoHit(); }
-            }
-            else if (t < 1f)
-            {
-                float k = Smooth((t - strikeEnd) / (1f - strikeEnd));
-                swingEuler = Vector3.Lerp(strikeEuler, Vector3.zero, k); swingOffset = Vector3.Lerp(strikeOffset, Vector3.zero, k);
-            }
-            else { swingT = -1f; lastSwingEnd = Time.time; }
+        }
+        liftable.AttackOffset = bobOffset + swingOffset;
+        liftable.AttackEuler = swingCam.eulerAngles;
+    }
+
+    /// <summary>
+    /// The swing motion at time t (0..1): rotation in camera space, position offset in camera space.
+    /// Return true from the moment the hit should happen. Override for other motions (hammering, screwing...).
+    /// Default: the main axe's chop (rest -> wind up -> strike -> back to rest).
+    /// </summary>
+    protected virtual bool EvaluateSwing(float t, out Quaternion cameraRotation, out Vector3 offset)
+    {
+        float windEnd = Mathf.Clamp(windUpPortion, 0.05f, 0.9f);
+        float strikeEnd = Mathf.Clamp(strikeEndPortion, windEnd + 0.01f, 0.99f);
+        Vector3 swingEuler;
+        bool hit = false;
+        if (t < windEnd)
+        {
+            float k = Smooth(t / windEnd);
+            swingEuler = windUpEuler * k; offset = windUpOffset * k;
+        }
+        else if (t < strikeEnd)
+        {
+            float k = Smooth((t - windEnd) / (strikeEnd - windEnd));
+            swingEuler = Vector3.Lerp(windUpEuler, strikeEuler, k); offset = Vector3.Lerp(windUpOffset, strikeOffset, k);
+            hit = k >= hitMoment;
+        }
+        else
+        {
+            float k = Smooth((t - strikeEnd) / (1f - strikeEnd));
+            swingEuler = Vector3.Lerp(strikeEuler, Vector3.zero, k); offset = Vector3.Lerp(strikeOffset, Vector3.zero, k);
+            hit = true;
         }
 
         // Liftable Object applies AttackEuler in camera space before Hand Euler; the main axe's swing angles are in
         // the axe's own space (after its rest angle). Convert so the same numbers give the same motion.
         Quaternion hand = Quaternion.Euler(holdEuler);
-        Quaternion swingCam = hand * Quaternion.Euler(swingEuler) * Quaternion.Inverse(hand);
-        liftable.AttackOffset = bobOffset + swingOffset;
-        liftable.AttackEuler = swingCam.eulerAngles;
+        cameraRotation = hand * Quaternion.Euler(swingEuler) * Quaternion.Inverse(hand);
+        return hit;
     }
 
     // Quintic "smootherstep" (same as the main axe): no snap between swing phases.
-    static float Smooth(float x)
+    protected static float Smooth(float x)
     {
         x = Mathf.Clamp01(x);
         return x * x * x * (x * (x * 6f - 15f) + 10f);
