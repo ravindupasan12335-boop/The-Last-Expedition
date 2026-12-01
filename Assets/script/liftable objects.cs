@@ -424,7 +424,14 @@ public class LiftableObject : MonoBehaviour, IInteractable
     System.Collections.IEnumerator RestorePlayerCollisionLater()
     {
         yield return new WaitForSeconds(ignorePlayerAfterThrow);
-        SetPlayerCollisionIgnore(null, false);
+        // Still overlapping the player's body? Keep ignoring until it is clear, or physics would shove it away hard.
+        float waited = 0f;
+        while (OverlapsIgnoredPlayer() && waited < 5f && !isHeld)
+        {
+            waited += Time.fixedDeltaTime;
+            yield return new WaitForFixedUpdate();
+        }
+        if (!isHeld) SetPlayerCollisionIgnore(null, false);
         restoreCollisionRoutine = null;
     }
 
@@ -548,6 +555,23 @@ public class LiftableObject : MonoBehaviour, IInteractable
             }
             playerTransform.rotation = Quaternion.Euler(0f, lookYaw + faceYawOffset, 0f) * initialTilt;
         }
+    }
+
+    bool OverlapsIgnoredPlayer()
+    {
+        foreach (Collider p in ignoredPlayerColliders)
+        {
+            if (p == null || !p.enabled || p.isTrigger) continue;
+            foreach (Collider c in itemColliders)
+            {
+                if (c == null || !c.enabled) continue;
+                if (!c.bounds.Intersects(p.bounds)) continue;
+                if (Physics.ComputePenetration(c, c.transform.position, c.transform.rotation,
+                                               p, p.transform.position, p.transform.rotation, out _, out _))
+                    return true;
+            }
+        }
+        return false;
     }
 
     private bool IsOrbitBlocked(Transform playerTransform, Vector3 candidatePos)

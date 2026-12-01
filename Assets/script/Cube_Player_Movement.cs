@@ -37,6 +37,10 @@ public class Cube_Player_Movement : MonoBehaviour
     [Header("First-Person Item (axe): F (Interact Key) to pick up, G to put down")]
     [Tooltip("Puts the axe down. If it is the same key as the throw charge, it only drops the axe while nothing is held in the left hand.")]
     public KeyCode putDownItemKey = KeyCode.G;
+    [Tooltip("On = only one item at a time, in the right hand: while the axe is out you can't grab a rock / torch / spear (put the axe down with G first). Off = the object goes in the left hand next to the axe.")]
+    public bool rightHandOnly = true;
+    [Tooltip("Off = pressing F again does nothing while an object is in your hand (like the axe); let go with G. On = F again drops it.")]
+    public bool interactKeyDropsHandItem = false;
 
     [Header("Left-Hand Ray Lift (Crosshair Aim)")]
     public float holdDistance = 2.5f;
@@ -56,6 +60,10 @@ public class Cube_Player_Movement : MonoBehaviour
     public float secondsToMaxCharge = 5f;
     public float minThrowForce = 5f;
     public float maxThrowForce = 22f;
+    [Tooltip("A quick tap of the throw key (shorter than Tap Max Seconds) just drops the held object instead of throwing it.")]
+    public bool tapToDrop = true;
+    [Tooltip("Pressing the throw key shorter than this (seconds) counts as a tap = drop.")]
+    public float tapMaxSeconds = 0.25f;
 
     [Header("Throw Charge Visual Bar")]
     [Tooltip("Show the charge bar at the bottom of the screen while holding G. Off = no UI (the object pulls back in your hand instead).")]
@@ -115,6 +123,7 @@ public class Cube_Player_Movement : MonoBehaviour
     private bool touchingVerticalWall = false;
 
     private LiftableObject heldObject = null;
+    private float throwChargeStartTime;
     private LiftableObject pushedObject = null;
     private FirstPersonViewModel viewModel = null;
 
@@ -626,6 +635,7 @@ public class Cube_Player_Movement : MonoBehaviour
         if (GameInput.GetKeyDown(chargeThrowKey))
         {
             isChargingThrow = true;
+            throwChargeStartTime = Time.time;
             throwCancelled = false;
             chargeNormalized = 0f;
             ShowThrowChargeUI();
@@ -641,7 +651,11 @@ public class Cube_Player_Movement : MonoBehaviour
 
         if (GameInput.GetKeyUp(chargeThrowKey))
         {
-            if (isChargingThrow && !throwCancelled)
+            if (isChargingThrow && !throwCancelled && tapToDrop && Time.time - throwChargeStartTime < tapMaxSeconds)
+            {
+                ReleaseHeldObject(); // just a tap: let it fall
+            }
+            else if (isChargingThrow && !throwCancelled)
             {
                 float power = Mathf.Lerp(minThrowForce, maxThrowForce, chargeNormalized);
                 Vector3 throwDir = GetThrowDirection();
@@ -811,6 +825,7 @@ public class Cube_Player_Movement : MonoBehaviour
 
         if (heldObject != null)
         {
+            if (heldObject.holdInHand && !interactKeyDropsHandItem) return; // like the axe: G lets go, F does nothing
             ReleaseHeldObject();
             return;
         }
@@ -917,6 +932,9 @@ public class Cube_Player_Movement : MonoBehaviour
         {
             ReleaseHeldObject();
         }
+
+        // One item at a time: the right hand already holds the axe.
+        if (rightHandOnly && obj.holdInHand && ViewModel != null && ViewModel.IsEquipped) return;
 
         if (obj.CanBeLiftedByRay())
         {
