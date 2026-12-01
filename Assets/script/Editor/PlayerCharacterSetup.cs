@@ -14,7 +14,17 @@ using UnityEngine;
 /// </summary>
 public static class PlayerCharacterSetup
 {
-    const string ModelPath = "Assets/3d-mesh/Talking (1).fbx";
+    /// <summary>The character FBX, found by name so moving it to another folder doesn't break the tool.</summary>
+    public static string ModelPath
+    {
+        get
+        {
+            return AssetDatabase.FindAssets("Talking (1) t:Model", new[] { "Assets/3d-mesh" })
+                .Select(AssetDatabase.GUIDToAssetPath)
+                .FirstOrDefault(p => Path.GetFileNameWithoutExtension(p) == "Talking (1)")
+                ?? "Assets/3d-mesh/animations/Talking (1).fbx";
+        }
+    }
     const string TextureDir = "Assets/3d-mesh/Textures";
     const string MaterialDir = "Assets/3d-mesh/Materials";
     const string ControllerPath = "Assets/3d-mesh/PlayerAnimator.controller";
@@ -44,8 +54,8 @@ public static class PlayerCharacterSetup
         ConfigureTextures();
         var materials = BuildMaterials();
         ConfigureModel(materials);
-        var controller = BuildAnimatorController();
-        SetupSceneCharacter(controller);
+        SetupSceneCharacter(AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath) ?? BuildAnimatorController());
+        PlayerAnimationSetup.Setup();
     }
 
     [MenuItem("Tools/The Last Expedition/Rebuild Character Materials Only")]
@@ -337,7 +347,6 @@ public static class PlayerCharacterSetup
         Undo.RecordObject(move, "Movement");
         move.roboAnimator = anim;
         move.lowFrictionColliderMaterial = noFriction;
-        move.useProceduralLimbAnimation = false;
 
         // Body capsules: triggers, so they detect hits but don't push against the floor
         // or the main BoxCollider while the animation moves the bones.

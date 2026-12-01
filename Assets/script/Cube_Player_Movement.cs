@@ -5,119 +5,98 @@ using UnityEngine.UI;
 
 public class Cube_Player_Movement : MonoBehaviour
 {
+    [Header("Mouse Look (left/right; up/down is on the camera's ThirdPerson_Camera)")]
+    public float mouseSensitivity = 2f;
+    public bool lockCursorOnStart = true;
+
     [Header("Movement & Jump")]
     public float moveSpeed = 6f;
-    public float sprintSpeedMultiplier = 2f; // 2x walk speed when sprinting
+    public float sprintSpeedMultiplier = 2f;
     public float crouchMoveSpeed = 3f;
     public float jumpForce = 7f;
     public KeyCode crouchKey = KeyCode.C;
     public KeyCode altCrouchKey = KeyCode.LeftControl;
-    [Tooltip("Check this if W and S are swapped.")]
     public bool invertForwardBack = false;
-    [Tooltip("Check this if A and D are swapped.")]
     public bool invertLeftRight = false;
 
     [Header("Particle Effects")]
-    [Tooltip("Plays when the player lands on the ground after jumping or falling.")]
     public ParticleSystem landParticles;
 
     [Header("Mid-Air Control / Wall Slide")]
     [Range(0f, 1f)]
-    [Tooltip("0 = no mid-air steering/velocity change (keeps air momentum until landing). 1 = full instant control like ground.")]
     public float airControllability = 0.25f;
-    [Tooltip("How fast mid-air horizontal velocity blends toward target input when Air Controllability is between 0 and 1.")]
     public float airAccelerationRate = 8f;
-    [Tooltip("Prevents pushing straight into a vertical wall mid-air from pinning/stalling the player until movement keys are released.")]
     public bool preventMidAirWallStick = true;
-    [Tooltip("Optional frictionless/low-friction PhysicsMaterial applied to the player's BoxCollider to prevent snagging on walls.")]
     public PhysicsMaterial lowFrictionColliderMaterial;
-    [Tooltip("How close to a vertical wall surface (in meters) mid-air push-into-wall is projected along the wall.")]
     public float wallProbeSkin = 0.08f;
-
-    [Header("Camera Reference (Auto-Found if Empty)")]
-    public ThirdPerson_Camera thirdPersonCamera;
 
     [Header("Crosshair Interaction (Press F to Grab)")]
     public KeyCode interactKey = KeyCode.F;
     public float interactRange = 12f;
 
+    [Header("First-Person Item (axe): F (Interact Key) to pick up, G to put down")]
+    [Tooltip("Puts the axe down. If it is the same key as the throw charge, it only drops the axe while nothing is held in the left hand.")]
+    public KeyCode putDownItemKey = KeyCode.G;
+
     [Header("Left-Hand Ray Lift (Crosshair Aim)")]
     public float holdDistance = 2.5f;
     public float minHoldDistanceFromPlayer = 1.1f;
     public float shoulderPivotHeight = 1.35f;
-    [Tooltip("Minimum allowed height relative to player feet so items don't clip through the floor.")]
     public float minHoldHeightAbovePlayer = 0.25f;
-    [Tooltip("Maximum allowed height relative to player feet so items don't go too high up.")]
     public float maxHoldHeightAbovePlayer = 3.2f;
-    [Tooltip("Layers that block/shorten the held item position along the reach vector.")]
     public LayerMask holdObstacleMask = ~0;
 
     [Header("Heavy Push / Pull (Right-Click Toggle)")]
     public float pushPullEngageRange = 4.5f;
     public float pushPullHoldGap = 2.1f;
+    public float pushPullFaceYawOffset = 0f;
 
     [Header("Throw Charge Settings")]
     public KeyCode chargeThrowKey = KeyCode.G;
-    [Tooltip("How many seconds it takes to charge from 0% to 100% (e.g., 5 = 5 seconds, 10 = 10 seconds).")]
     public float secondsToMaxCharge = 5f;
     public float minThrowForce = 5f;
     public float maxThrowForce = 22f;
 
     [Header("Throw Charge Visual Bar")]
-    [Tooltip("Width of the power bar in pixels. Updates dynamically in the Inspector.")]
     public float visualBarLength = 260f;
     public float visualBarHeight = 22f;
     public float barBottomMargin = 70f;
-    [Tooltip("Gentle horizontal shake amount (pixels) when charge reaches 100%.")]
     public float maxChargeShakeAmplitude = 4f;
-    [Tooltip("Speed of the gentle horizontal shake at 100% charge.")]
     public float maxChargeShakeFrequency = 28f;
 
     [Header("Safe Crouch Collider")]
     public float crouchColliderScaleY = 0.65f;
     public float crouchTransitionSpeed = 14f;
 
-    [Header("Blender Character Animator")]
-    [Tooltip("Drag the Animator component from the child Robo/robo_1 object here.")]
+    [Header("Character Animator")]
     public Animator roboAnimator;
-    public string moveBoolParameter = "IsMoving";
     public string crouchBoolParameter = "IsCrouching";
-    public string walkBoolParameter = "isWalking";
-    public string crouchWalkBoolParameter = "isCrouchWalking";
-    public float walkAnimSpeed = 1f;
-    public float sprintAnimSpeed = 1.8f;
-    public float crouchAnimSpeed = 1.5f;
-    public float crouchWalkAnimSpeed = 1.5f;
-    public float animSpeedSmooth = 10f;
+
+    [Header("Locomotion Animator (Humanoid clips)")]
+    [Tooltip("Float: 0 = idle, 1 = walking, 2 = sprinting.")]
+    public string speedFloatParameter = "Speed";
+    [Tooltip("Float: -1 = turning left, 0 = straight, 1 = turning right.")]
+    public string turnFloatParameter = "Turn";
+    public string groundedBoolParameter = "IsGrounded";
+    public string jumpTriggerParameter = "Jump";
+    [Tooltip("Float used as the crouch state's speed: 0 holds the crouch pose, 1 plays crouch-walking.")]
+    public string crouchSpeedFloatParameter = "CrouchSpeed";
+    [Tooltip("Mouse turn rate (degrees/second) that counts as a full turn animation.")]
+    public float fullTurnDegreesPerSecond = 220f;
+    [Tooltip("How much A/D input adds to the turn animation while walking.")]
+    [Range(0f, 1f)] public float strafeTurnAmount = 0.6f;
+    public float animatorDampTime = 0.12f;
 
     [Header("Hold / Lift Animation (2nd Layer)")]
     public string holdBoolParameter = "isHolding";
     public string holdLayerName = "ActionLayer";
 
-    [Header("Procedural Limb Animation (Optional)")]
-    [Tooltip("Keep OFF when using a model's own Blender/Animator clips.")]
-    public bool useProceduralLimbAnimation = false;
-
-    [Header("Limbs (Drag Pivots from Hierarchy)")]
-    public Transform Arm_1;
-    public Transform Arm_2;
-    public Transform Leg_1; // Left leg pivot
-    public Transform Leg_2; // Right leg pivot
-
-    [Header("Standing Swing Settings")]
-    public float swingSpeed = 10f;
-    public float swingAngle = 35f;
-
-    [Header("Sprint Swing Settings")]
-    public float sprintSwingSpeed = 18f;
-    public float sprintSwingAngle = 60f;
-
-    [Header("Crouch Leg Pose & Wiper Sweep")]
-    public float crouchArmAngle = -20f;
-    public float leftLegCrouchZ = -80f;
-    public float rightLegCrouchZ = 80f;
-    public float maxWiperAngle = 180f; // Sweeps 0 -> +180 -> 0
-    public float wiperSpeed = 6f;
+    private Camera fpCamera;
+    private float playerYaw = 0f;
+    private float lookYawThisFrame = 0f;
+    private float smoothedYawRate = 0f;
+    private bool hasSpeedParam, hasTurnParam, hasGroundedParam, hasJumpParam, hasCrouchSpeedParam;
+    private string resolvedSpeedParam = "", resolvedTurnParam = "", resolvedGroundedParam = "", resolvedJumpParam = "", resolvedCrouchSpeedParam = "";
 
     private Rigidbody rb;
     private BoxCollider boxCol;
@@ -127,7 +106,6 @@ public class Cube_Player_Movement : MonoBehaviour
     private bool isSprinting = false;
     private bool isMovingInput = false;
     private bool jumpQueued = false;
-    private float walkTimer = 0f;
     private float lastJumpTime = -10f;
     private float lastCeilingLogTime = -10f;
     private Vector3 conveyorVelocity = Vector3.zero;
@@ -136,13 +114,13 @@ public class Cube_Player_Movement : MonoBehaviour
 
     private LiftableObject heldObject = null;
     private LiftableObject pushedObject = null;
+    private FirstPersonViewModel viewModel = null;
 
     public bool IsPushingOrPullingObject => pushedObject != null && pushedObject.IsBeingPushed;
     public Transform PushedObjectTransform => pushedObject != null ? pushedObject.transform : null;
     public bool IsHoldingLiftable => heldObject != null;
     public Transform HeldObjectTransform => heldObject != null ? heldObject.transform : null;
 
-    // Read-only state for other systems (e.g. RoboFaceScreen expressions).
     public bool IsGrounded => isGrounded;
     public bool IsCrouching => isCrouching;
     public bool IsSprinting => isSprinting;
@@ -155,7 +133,6 @@ public class Cube_Player_Movement : MonoBehaviour
     private bool throwCancelled = false;
     private float chargeNormalized = 0f;
 
-    // Runtime UI elements for the throw charge bar + fire emoji
     private GameObject chargeHudRoot;
     private RectTransform hudContainerRect;
     private RectTransform barTrackRect;
@@ -170,25 +147,13 @@ public class Cube_Player_Movement : MonoBehaviour
     private Vector3 standingColliderSize;
     private Vector3 standingColliderCenter;
 
-    private Quaternion arm1StartRot;
-    private Quaternion arm2StartRot;
-    private Quaternion leg1StartRot;
-    private Quaternion leg2StartRot;
-
-    private bool hasMoveParam = false;
     private bool hasCrouchParam = false;
-    private bool hasWalkParam = false;
-    private bool hasCrouchWalkParam = false;
     private bool hasHoldParam = false;
-    private string resolvedMoveParam = "";
     private string resolvedCrouchParam = "";
-    private string resolvedWalkParam = "";
-    private string resolvedCrouchWalkParam = "";
     private string resolvedHoldParam = "";
     private int holdLayerIndex = -1;
 
     private bool loggedNegativeScale = false;
-    private bool loggedLoopWarning = false;
 
     void Start()
     {
@@ -216,13 +181,13 @@ public class Cube_Player_Movement : MonoBehaviour
             boxCol.sharedMaterial = lowFrictionColliderMaterial;
         }
 
-        if (thirdPersonCamera == null && Camera.main != null)
+        fpCamera = Camera.main;
+        playerYaw = transform.eulerAngles.y;
+
+        if (lockCursorOnStart)
         {
-            thirdPersonCamera = Camera.main.GetComponent<ThirdPerson_Camera>();
-        }
-        if (thirdPersonCamera == null)
-        {
-            thirdPersonCamera = FindFirstObjectByType<ThirdPerson_Camera>();
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
         }
 
         if (roboAnimator == null)
@@ -243,38 +208,33 @@ public class Cube_Player_Movement : MonoBehaviour
             standingColliderCenter = boxCol.center;
         }
 
-        if (Arm_1 != null) arm1StartRot = Arm_1.localRotation;
-        if (Arm_2 != null) arm2StartRot = Arm_2.localRotation;
-        if (Leg_1 != null) leg1StartRot = Leg_1.localRotation;
-        if (Leg_2 != null) leg2StartRot = Leg_2.localRotation;
-
         CheckForNegativeScale();
         EnsureThrowChargeUI();
         HideThrowChargeUI();
     }
 
-    // Prevents root motion on the child Animator from fighting Rigidbody velocity or blocking jumps.
+    // Intentionally empty: having this method stops the Animator applying the clips' root motion,
+    // so only this script moves the player.
     void OnAnimatorMove()
     {
-        // Intentionally empty: Rigidbody in FixedUpdate handles movement and jumping.
     }
 
     void ResolveAnimatorParameters()
     {
-        hasMoveParam = false;
         hasCrouchParam = false;
-        hasWalkParam = false;
-        hasCrouchWalkParam = false;
         hasHoldParam = false;
         holdLayerIndex = -1;
 
         if (roboAnimator == null) return;
 
-        hasMoveParam = TryResolveParameter(AnimatorControllerParameterType.Bool, out resolvedMoveParam, moveBoolParameter, "IsMoving");
         hasCrouchParam = TryResolveParameter(AnimatorControllerParameterType.Bool, out resolvedCrouchParam, crouchBoolParameter, "IsCrouching");
-        hasWalkParam = TryResolveParameter(AnimatorControllerParameterType.Bool, out resolvedWalkParam, walkBoolParameter, "isWalking");
-        hasCrouchWalkParam = TryResolveParameter(AnimatorControllerParameterType.Bool, out resolvedCrouchWalkParam, crouchWalkBoolParameter, "isCrouchWalking");
         hasHoldParam = TryResolveParameter(AnimatorControllerParameterType.Bool, out resolvedHoldParam, holdBoolParameter, "isHolding", "isGrabbing", "isLifting");
+
+        hasSpeedParam = TryResolveParameter(AnimatorControllerParameterType.Float, out resolvedSpeedParam, speedFloatParameter, "Speed");
+        hasTurnParam = TryResolveParameter(AnimatorControllerParameterType.Float, out resolvedTurnParam, turnFloatParameter, "Turn");
+        hasGroundedParam = TryResolveParameter(AnimatorControllerParameterType.Bool, out resolvedGroundedParam, groundedBoolParameter, "IsGrounded");
+        hasJumpParam = TryResolveParameter(AnimatorControllerParameterType.Trigger, out resolvedJumpParam, jumpTriggerParameter, "Jump");
+        hasCrouchSpeedParam = TryResolveParameter(AnimatorControllerParameterType.Float, out resolvedCrouchSpeedParam, crouchSpeedFloatParameter, "CrouchSpeed");
 
         if (!string.IsNullOrEmpty(holdLayerName))
         {
@@ -368,10 +328,17 @@ public class Cube_Player_Movement : MonoBehaviour
 
     void Update()
     {
+        lookYawThisFrame = 0f;
+        HandleFirstPersonLook();
+        if (Time.deltaTime > 0f)
+        {
+            float yawRate = lookYawThisFrame / Time.deltaTime;
+            smoothedYawRate = Mathf.Lerp(smoothedYawRate, yawRate, 1f - Mathf.Exp(-10f * Time.deltaTime));
+        }
+
         groundColliders.RemoveWhere(c => c == null || !c.enabled);
         isGrounded = groundColliders.Count > 0 && (Time.time - lastJumpTime > 0.15f);
 
-        // Play landing particles on the frame the player touches down after jumping/falling
         if (!wasGrounded && isGrounded)
         {
             PlayLandParticles();
@@ -400,15 +367,37 @@ public class Cube_Player_Movement : MonoBehaviour
             jumpQueued = true;
         }
 
-        // Press F to grab; press F again to drop and stop the grab animation
         if (GameInput.GetKeyDown(interactKey))
         {
             HandleInteractKeyDown();
         }
 
+        if (GameInput.GetKeyDown(putDownItemKey) && !(putDownItemKey == chargeThrowKey && heldObject != null))
+        {
+            DropRightHandItem();
+        }
+
         HandleRightClickPushPullOrCancel();
         HandleThrowCharging();
         UpdateCrouchCollider();
+    }
+
+    void HandleFirstPersonLook()
+    {
+        if (Cursor.lockState != CursorLockMode.Locked) return;
+
+        // GameInput: the project uses the new Input System only, so UnityEngine.Input would throw.
+        float mouseX = GameInput.GetAxis("Mouse X") * mouseSensitivity;
+
+        playerYaw += mouseX;
+        lookYawThisFrame += mouseX;
+        transform.rotation = Quaternion.Euler(0f, playerYaw, 0f);
+    }
+
+    Camera GetActiveCamera()
+    {
+        if (fpCamera != null) return fpCamera;
+        return Camera.main;
     }
 
     void PlayLandParticles()
@@ -442,71 +431,50 @@ public class Cube_Player_Movement : MonoBehaviour
     {
         if (roboAnimator == null) return;
 
-        bool isStandingWalking = isMoving && isGrounded && !isCrouching;
-        bool isCrouchingOnGround = isCrouching && isGrounded;
-        bool isCrouchWalking = isCrouchingOnGround && isMoving;
-        bool isHoldingLiftable = heldObject != null;
-
-        if (hasMoveParam)
-        {
-            roboAnimator.SetBool(resolvedMoveParam, isMoving);
-        }
-
         if (hasCrouchParam)
         {
-            roboAnimator.SetBool(resolvedCrouchParam, isCrouchingOnGround);
-        }
-
-        if (hasWalkParam)
-        {
-            roboAnimator.SetBool(resolvedWalkParam, isStandingWalking);
-        }
-
-        if (hasCrouchWalkParam)
-        {
-            roboAnimator.SetBool(resolvedCrouchWalkParam, isCrouchWalking);
+            roboAnimator.SetBool(resolvedCrouchParam, isCrouching && isGrounded);
         }
 
         if (hasHoldParam)
         {
-            roboAnimator.SetBool(resolvedHoldParam, isHoldingLiftable);
+            roboAnimator.SetBool(resolvedHoldParam, heldObject != null);
         }
 
-        float targetAnimSpeed = 1f;
-        if (isCrouchWalking)
+        if (hasSpeedParam)
         {
-            targetAnimSpeed = crouchWalkAnimSpeed;
+            UpdateLocomotionParameters(isMoving, isSprintingNow);
         }
-        else if (isCrouchingOnGround)
-        {
-            targetAnimSpeed = crouchAnimSpeed;
-        }
-        else if (isStandingWalking)
-        {
-            targetAnimSpeed = isSprintingNow ? sprintAnimSpeed : walkAnimSpeed;
-        }
+    }
 
-        // Loop fallback if a clip isn't flagged as looping in import settings
-        if ((isStandingWalking || isCrouchWalking) && !roboAnimator.IsInTransition(0))
+    /// <summary>Feeds the humanoid locomotion Animator (idle / walk / sprint / turning / crouch / jump).</summary>
+    void UpdateLocomotionParameters(bool isMoving, bool isSprintingNow)
+    {
+        float dt = Time.inFixedTimeStep ? Time.fixedDeltaTime : Time.deltaTime;
+        roboAnimator.speed = 1f;
+
+        // Speed: measured from the real horizontal velocity, so walls/slopes slow the animation too.
+        Vector3 v = rb != null ? rb.linearVelocity : Vector3.zero;
+        float horizontal = new Vector2(v.x, v.z).magnitude;
+        float walk = Mathf.Max(0.01f, moveSpeed);
+        float speed = isMoving ? Mathf.Clamp(horizontal / walk, 0f, 2f) : 0f;
+        if (isMoving && isSprintingNow) speed = Mathf.Max(speed, 1.6f);
+        if (isMoving && !isSprintingNow) speed = Mathf.Clamp(speed, 0.5f, 1f);
+        if (isCrouching) speed = Mathf.Min(speed, 1f);
+        roboAnimator.SetFloat(resolvedSpeedParam, speed, animatorDampTime, dt);
+
+        // Turn: mouse turning plus a bit of A/D, only while actually moving.
+        float turn = 0f;
+        if (isMoving)
         {
-            AnimatorClipInfo[] clipInfos = roboAnimator.GetCurrentAnimatorClipInfo(0);
-            if (clipInfos.Length > 0 && clipInfos[0].clip != null && !clipInfos[0].clip.isLooping)
-            {
-                if (!loggedLoopWarning)
-                {
-                    loggedLoopWarning = true;
-                    Debug.LogWarning($"Animation clip '{clipInfos[0].clip.name}' has Loop Time unchecked. Enable Loop Time in the FBX Animation tab for smooth looping.");
-                }
-
-                AnimatorStateInfo stateInfo = roboAnimator.GetCurrentAnimatorStateInfo(0);
-                if (stateInfo.normalizedTime >= 1f)
-                {
-                    roboAnimator.Play(stateInfo.fullPathHash, 0, 0f);
-                }
-            }
+            float h = GameInput.GetAxisRaw("Horizontal");
+            if (invertLeftRight) h = -h;
+            turn = Mathf.Clamp(smoothedYawRate / Mathf.Max(1f, fullTurnDegreesPerSecond) + h * strafeTurnAmount, -1f, 1f);
         }
+        if (hasTurnParam) roboAnimator.SetFloat(resolvedTurnParam, turn, animatorDampTime * 1.5f, dt);
 
-        roboAnimator.speed = Mathf.Lerp(roboAnimator.speed, targetAnimSpeed, Time.deltaTime * animSpeedSmooth);
+        if (hasGroundedParam) roboAnimator.SetBool(resolvedGroundedParam, isGrounded);
+        if (hasCrouchSpeedParam) roboAnimator.SetFloat(resolvedCrouchSpeedParam, isMoving ? 1f : 0f, animatorDampTime, dt);
     }
 
     void HandleRightClickPushPullOrCancel()
@@ -547,8 +515,7 @@ public class Cube_Player_Movement : MonoBehaviour
 
     LiftableObject FindHeavyPushCandidate()
     {
-        Camera cam = thirdPersonCamera != null ? thirdPersonCamera.GetComponent<Camera>() : Camera.main;
-        if (cam == null) cam = Camera.main;
+        Camera cam = GetActiveCamera();
         float maxCamDist = pushPullEngageRange + 6f;
 
         if (cam != null)
@@ -586,8 +553,7 @@ public class Cube_Player_Movement : MonoBehaviour
         Vector3[] candidateDirs = new Vector3[]
         {
             flatForward,
-            -flatForward,
-            cam != null ? new Vector3(cam.transform.forward.x, 0f, cam.transform.forward.z).normalized : flatForward
+            -flatForward
         };
 
         for (int d = 0; d < candidateDirs.Length; d++)
@@ -845,11 +811,10 @@ public class Cube_Player_Movement : MonoBehaviour
             return;
         }
 
-        Camera cam = Camera.main;
+        Camera cam = GetActiveCamera();
         if (cam == null) return;
 
         Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-        // Skip the player's own colliders (main collider + body capsules on the bones).
         RaycastHit hit = default;
         bool found = false;
         float bestDist = float.MaxValue;
@@ -858,15 +823,19 @@ public class Cube_Player_Movement : MonoBehaviour
             if (h.collider.transform.IsChildOf(transform)) continue;
             if (h.distance < bestDist) { bestDist = h.distance; hit = h; found = true; }
         }
-        if (!found)
+        IInteractable interactable = found ? hit.collider.GetComponentInParent<IInteractable>() : null;
+        if (interactable == null)
         {
-            return;
+            // Thin things (an axe lying flat) are easy to miss with a single ray: also try a small sphere.
+            interactable = FindInteractableNearRay(ray, found ? hit.distance + 0.5f : interactRange);
         }
-
-        IInteractable interactable = hit.collider.GetComponentInParent<IInteractable>();
         if (interactable != null)
         {
             interactable.Interact(this);
+            return;
+        }
+        if (!found)
+        {
             return;
         }
 
@@ -882,6 +851,47 @@ public class Cube_Player_Movement : MonoBehaviour
         {
             lockSlot.TryUnlockWithPlayer(this);
         }
+    }
+
+    IInteractable FindInteractableNearRay(Ray ray, float maxDistance)
+    {
+        RaycastHit[] hits = Physics.SphereCastAll(ray, 0.25f, Mathf.Min(maxDistance, interactRange), ~0, QueryTriggerInteraction.Collide);
+        Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+        foreach (RaycastHit h in hits)
+        {
+            if (h.collider.transform.IsChildOf(transform)) continue;
+            IInteractable found = h.collider.GetComponentInParent<IInteractable>();
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    FirstPersonViewModel ViewModel
+    {
+        get
+        {
+            if (viewModel == null) viewModel = FindFirstObjectByType<FirstPersonViewModel>(FindObjectsInactive.Include);
+            return viewModel;
+        }
+    }
+
+    /// <summary>Picks up a world item (axe): it is shown in first-person view.</summary>
+    public void EquipRightHand(HandHeldItem item)
+    {
+        if (item == null) return;
+        if (ViewModel == null)
+        {
+            Debug.LogWarning("Cube_Player_Movement: no FirstPersonViewModel under the camera. Run Tools > The Last Expedition > Setup First-Person Axe.", this);
+            return;
+        }
+        if (ViewModel.IsEquipped) return; // hands full: put down (G) first
+        ViewModel.Equip(item);
+    }
+
+    public void DropRightHandItem()
+    {
+        if (ViewModel == null || !ViewModel.IsEquipped) return;
+        ViewModel.Drop(rb != null ? rb.linearVelocity : Vector3.zero);
     }
 
     public void ToggleHoldObject(LiftableObject obj)
@@ -913,8 +923,8 @@ public class Cube_Player_Movement : MonoBehaviour
 
     Vector3 GetCrosshairHoldPoint()
     {
-        Vector3 playerPivot = transform.position + Vector3.up * shoulderPivotHeight;
-        Camera cam = Camera.main;
+        Camera cam = GetActiveCamera();
+        Vector3 playerPivot = cam != null ? cam.transform.position : transform.position + Vector3.up * shoulderPivotHeight;
 
         Vector3 aimDir;
         if (cam != null)
@@ -972,9 +982,10 @@ public class Cube_Player_Movement : MonoBehaviour
 
     Vector3 GetThrowDirection()
     {
-        if (Camera.main != null)
+        Camera cam = GetActiveCamera();
+        if (cam != null)
         {
-            return Camera.main.transform.forward.normalized;
+            return cam.transform.forward.normalized;
         }
         return (transform.forward + Vector3.up * 0.12f).normalized;
     }
@@ -1046,14 +1057,12 @@ public class Cube_Player_Movement : MonoBehaviour
             if (heldObject != null && (hitTr == heldObject.transform || hitTr.IsChildOf(heldObject.transform))) continue;
 
             Vector3 n = hits[i].normal;
-            // Vertical wall normal has small Y component
             if (Mathf.Abs(n.y) < 0.35f)
             {
                 Vector3 flatNormal = new Vector3(n.x, 0f, n.z);
                 if (flatNormal.sqrMagnitude > 0.0001f)
                 {
                     flatNormal.Normalize();
-                    // If moving into the wall (dot < 0), project horizontal velocity onto the wall plane
                     float intoWall = Vector3.Dot(flatDir, flatNormal);
                     if (intoWall < 0f)
                     {
@@ -1087,19 +1096,16 @@ public class Cube_Player_Movement : MonoBehaviour
         float control = Mathf.Clamp01(airControllability);
         Vector3 currentHorizontalVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
 
-        // 0 = zero mid-air control (preserve air momentum until landing)
         if (control <= 0.0001f)
         {
             return currentHorizontalVel;
         }
 
-        // 1 = full instant control (current snapping behavior)
         if (control >= 0.9999f)
         {
             return desiredHorizontalVel;
         }
 
-        // Partial control: blend toward target horizontal velocity at a rate scaled by airControllability
         float effectiveRate = airAccelerationRate * control;
         return Vector3.MoveTowards(currentHorizontalVel, desiredHorizontalVel, effectiveRate * dt);
     }
@@ -1123,44 +1129,15 @@ public class Cube_Player_Movement : MonoBehaviour
             else
             {
                 rb.linearVelocity = new Vector3(0f, rb.linearVelocity.y, 0f);
-                float faceOffset = thirdPersonCamera != null
-                    ? thirdPersonCamera.faceYawOffset
-                    : (Camera.main != null && Camera.main.GetComponent<ThirdPerson_Camera>() != null
-                        ? Camera.main.GetComponent<ThirdPerson_Camera>().faceYawOffset
-                        : 90f);
                 bool isPushMoving = Mathf.Abs(moveVertical) > 0.01f;
-                pushedObject.StepPushPull(transform, moveVertical, moveHorizontal, pushPullHoldGap, faceOffset, Time.fixedDeltaTime);
+                pushedObject.StepPushPull(transform, moveVertical, moveHorizontal, pushPullHoldGap, pushPullFaceYawOffset, Time.fixedDeltaTime);
                 UpdateRoboAnimator(isPushMoving, false);
-                if (useProceduralLimbAnimation)
-                {
-                    AnimateLimbs(isPushMoving, false);
-                }
                 return;
             }
         }
 
-        Vector3 forwardDir;
-        Vector3 rightDir;
-
-        if (thirdPersonCamera != null)
-        {
-            forwardDir = thirdPersonCamera.FlatForward;
-            rightDir = thirdPersonCamera.FlatRight;
-        }
-        else if (Camera.main != null)
-        {
-            forwardDir = Camera.main.transform.forward;
-            rightDir = Camera.main.transform.right;
-            forwardDir.y = 0f;
-            rightDir.y = 0f;
-            if (forwardDir.sqrMagnitude > 0.0001f) forwardDir.Normalize();
-            if (rightDir.sqrMagnitude > 0.0001f) rightDir.Normalize();
-        }
-        else
-        {
-            forwardDir = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
-            rightDir = Vector3.ProjectOnPlane(transform.right, Vector3.up).normalized;
-        }
+        Vector3 forwardDir = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
+        Vector3 rightDir = Vector3.ProjectOnPlane(transform.right, Vector3.up).normalized;
 
         Vector3 moveDir = (forwardDir * moveVertical + rightDir * moveHorizontal).normalized;
         moveDir = ApplyAirWallSlide(moveDir);
@@ -1195,6 +1172,11 @@ public class Cube_Player_Movement : MonoBehaviour
 
             rb.WakeUp();
             nextYVelocity = jumpForce;
+
+            if (roboAnimator != null && hasJumpParam)
+            {
+                roboAnimator.SetTrigger(resolvedJumpParam);
+            }
         }
         else if (isMoving)
         {
@@ -1219,87 +1201,11 @@ public class Cube_Player_Movement : MonoBehaviour
         }
 
         UpdateRoboAnimator(isMoving, isSprintingNow);
-
-        if (useProceduralLimbAnimation)
-        {
-            AnimateLimbs(isMoving, isSprintingNow);
-        }
     }
 
     public void ApplyConveyorPush(Vector3 pushVelocity)
     {
         conveyorVelocity += new Vector3(pushVelocity.x, 0f, pushVelocity.z);
-    }
-
-    void AnimateLimbs(bool isMoving, bool isSprintingNow)
-    {
-        if (isCrouching)
-        {
-            float sweep01 = 0f;
-            float armSwing = 0f;
-
-            if (isMoving)
-            {
-                walkTimer += Time.fixedDeltaTime * wiperSpeed;
-                sweep01 = Mathf.Abs(Mathf.Sin(walkTimer));
-                armSwing = Mathf.Sin(walkTimer) * 10f;
-            }
-            else
-            {
-                walkTimer = 0f;
-            }
-
-            SmoothRotateLimb(Arm_1, arm1StartRot * Quaternion.Euler(0f, 0f, crouchArmAngle + armSwing));
-            SmoothRotateLimb(Arm_2, arm2StartRot * Quaternion.Euler(0f, 0f, -crouchArmAngle - armSwing));
-
-            float leftY = sweep01 * maxWiperAngle;
-            float rightY = sweep01 * maxWiperAngle;
-
-            SmoothEulerLimb(Leg_1, new Vector3(0f, leftY, leftLegCrouchZ));
-            SmoothEulerLimb(Leg_2, new Vector3(0f, rightY, rightLegCrouchZ));
-        }
-        else if (isMoving)
-        {
-            float activeSpeed = isSprintingNow ? sprintSwingSpeed : swingSpeed;
-            float activeAngle = isSprintingNow ? sprintSwingAngle : swingAngle;
-
-            walkTimer += Time.fixedDeltaTime * activeSpeed;
-            float angle = Mathf.Sin(walkTimer) * activeAngle;
-
-            SmoothRotateLimb(Arm_1, arm1StartRot * Quaternion.Euler(0f, 0f, angle));
-            SmoothRotateLimb(Arm_2, arm2StartRot * Quaternion.Euler(0f, 0f, -angle));
-            SmoothRotateLimb(Leg_1, leg1StartRot * Quaternion.Euler(0f, 0f, -angle));
-            SmoothRotateLimb(Leg_2, leg2StartRot * Quaternion.Euler(0f, 0f, angle));
-        }
-        else
-        {
-            walkTimer = 0f;
-            SmoothRotateLimb(Arm_1, arm1StartRot);
-            SmoothRotateLimb(Arm_2, arm2StartRot);
-            SmoothRotateLimb(Leg_1, leg1StartRot);
-            SmoothRotateLimb(Leg_2, leg2StartRot);
-        }
-    }
-
-    void SmoothRotateLimb(Transform limb, Quaternion targetRot)
-    {
-        if (limb != null)
-        {
-            limb.localRotation = Quaternion.Lerp(limb.localRotation, targetRot, Time.deltaTime * 12f);
-        }
-    }
-
-    void SmoothEulerLimb(Transform limb, Vector3 targetEuler)
-    {
-        if (limb == null) return;
-
-        Vector3 current = limb.localEulerAngles;
-        float t = Mathf.Clamp01(Time.deltaTime * 12f);
-
-        float nextY = Mathf.LerpAngle(current.y, targetEuler.y, t);
-        float nextZ = Mathf.LerpAngle(current.z, targetEuler.z, t);
-
-        limb.localEulerAngles = new Vector3(0f, nextY, nextZ);
     }
 
     void UpdateGroundContact(Collision collision)
