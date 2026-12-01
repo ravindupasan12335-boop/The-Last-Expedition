@@ -24,6 +24,10 @@ public class SpearObject : WorldObject       // ": WorldObject" puts it in the d
     public Vector3 tipLocalDirection = Vector3.forward;
 
     [Header("Spear: Flight (bullet drop)")]
+    [Tooltip("A quick tap of G (not held) just lets the spear fall like other objects instead of throwing it.")]
+    public bool tapToDrop = true;
+    [Tooltip("Throws weaker than this force count as a tap (the player's Min Throw Force is 5 by default, Max 22).")]
+    public float minForceToThrow = 7f;
     [Tooltip("Throw speed multiplier on top of the normal throw (1 = same as a rock).")]
     [Min(0f)] public float throwSpeedMultiplier = 1.5f;
     [Tooltip("Bullet drop. 0 = flies dead straight, 1 = normal gravity, 2 = drops twice as fast.")]
@@ -171,6 +175,15 @@ public class SpearObject : WorldObject       // ": WorldObject" puts it in the d
     void OnThrown(Vector3 dir, float force)
     {
         stuck = false;
+        if (tapToDrop && force < minForceToThrow)
+        {
+            // Just a tap: cancel the throw push and let it fall with normal physics.
+            rb.AddForce(-dir * force, ForceMode.Impulse);
+            flying = false;
+            rb.useGravity = true;
+            return;
+        }
+
         flying = true;
         flightTime = 0f;
         rb.useGravity = false; // our own gravity (Gravity Scale) while flying
