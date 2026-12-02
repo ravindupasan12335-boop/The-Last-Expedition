@@ -243,6 +243,7 @@ public class SpearObject : WorldObject       // ": WorldObject" puts it in the d
     public bool TryStab(Transform owner)
     {
         if (IsStabbing || liftable == null || !liftable.IsInHand) return false;
+        if (!SurvivalStats.SpendAttack()) return false; // too tired to fight
         stabOwner = owner;
         stabT = 0f;
         stabHitDone = false;

@@ -60,6 +60,7 @@ public class GhostSlot : MonoBehaviour, IInteractable
             return;
         }
         TryInsertItem(requiredItemID);
+        SurvivalStats.SpendWork(); // building is work
     }
 
     // ---------------------------------------------------------------- item matching (shared with the menu / HUD)

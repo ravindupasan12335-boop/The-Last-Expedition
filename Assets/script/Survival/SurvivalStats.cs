@@ -1,0 +1,206 @@
+using UnityEngine;
+using UnityEngine.Events;
+
+/// <summary>
+/// The player's survival bars: Health, Hunger (food), Water and Stamina (0..max), shown on the PlayerStatusHUD.
+///
+///   Hunger / Water   drain to zero over "Hunger Drain Minutes" / "Water Drain Minutes" (faster while sprinting).
+///                    Eat / drink items (InventoryItemData: Hunger Restore / Water Restore) to fill them again.
+///   Health           goes down while Hunger or Water is empty (per second values below), and slowly heals
+///                    while both are well fed. Medicine items (Health Restore) heal it.
+///   Stamina          used by sprinting, jumping, swinging / stabbing / throwing (fighting) and work
+///                    (building, crafting); it refills after a short rest. Empty = you can't sprint or swing.
+///
+/// Created on the player automatically at Play if it isn't there. Other scripts: SurvivalStats.Instance.
+/// </summary>
+[DisallowMultipleComponent]
+public class SurvivalStats : MonoBehaviour
+{
+    [Header("Maximums")]
+    [Min(1f)] public float maxHealth = 100f;
+    [Min(1f)] public float maxHunger = 100f;
+    [Min(1f)] public float maxWater = 100f;
+    [Min(1f)] public float maxStamina = 100f;
+
+    [Header("Current (change live to test)")]
+    public float health = 100f;
+    public float hunger = 100f;
+    public float water = 100f;
+    public float stamina = 100f;
+
+    [Header("Hunger & Water drain")]
+    [Tooltip("Minutes for a full hunger bar to drain to zero.")]
+    [Min(0.1f)] public float hungerDrainMinutes = 20f;
+    [Tooltip("Minutes for a full water bar to drain to zero.")]
+    [Min(0.1f)] public float waterDrainMinutes = 12f;
+    [Tooltip("Hunger and water drain this many times faster while sprinting.")]
+    [Min(1f)] public float sprintDrainMultiplier = 1.5f;
+
+    [Header("Health")]
+    [Tooltip("Health lost per second while the hunger bar is empty.")]
+    [Min(0f)] public float starvingDamagePerSecond = 1f;
+    [Tooltip("Health lost per second while the water bar is empty.")]
+    [Min(0f)] public float thirstDamagePerSecond = 1.5f;
+    [Tooltip("Health gained per second while hunger and water are both above Regen Above.")]
+    [Min(0f)] public float healthRegenPerSecond = 0.2f;
+    [Range(0f, 1f)] public float regenAbove = 0.6f;
+
+    [Header("Stamina")]
+    [Tooltip("Stamina used per second while sprinting.")]
+    [Min(0f)] public float sprintCostPerSecond = 12f;
+    [Min(0f)] public float jumpCost = 8f;
+    [Tooltip("Swinging an axe / tool, stabbing (fighting).")]
+    [Min(0f)] public float attackCost = 7f;
+    [Min(0f)] public float throwCost = 10f;
+    [Tooltip("Filling a blueprint piece, crafting (work).")]
+    [Min(0f)] public float workCost = 4f;
+    [Tooltip("Stamina refilled per second while resting.")]
+    [Min(0f)] public float staminaRegenPerSecond = 15f;
+    [Tooltip("Seconds without using stamina before it refills.")]
+    [Min(0f)] public float staminaRegenDelay = 1.2f;
+    [Tooltip("Stamina regen is slower when hungry / thirsty (x this at empty bars).")]
+    [Range(0f, 1f)] public float regenWhenStarving = 0.4f;
+    [Tooltip("After running out, stamina must refill to this much before you can sprint again.")]
+    [Min(0f)] public float sprintAgainAt = 20f;
+
+    [Header("Events")]
+    public UnityEvent onDied;
+
+    public static SurvivalStats Instance { get; private set; }
+    public bool IsDead { get; private set; }
+    /// <summary>False while out of breath (stamina ran out and hasn't refilled to Sprint Again At).</summary>
+    public bool CanSprint => !exhausted && stamina > 0f;
+    public bool HasStamina(float amount) => stamina >= Mathf.Min(amount, maxStamina) * 0.5f;
+
+    Cube_Player_Movement player;
+    PlayerStatusHUD hud;
+    float lastStaminaUse = -10f;
+    bool exhausted;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void CreateIfMissing()
+    {
+        if (FindAnyObjectByType<SurvivalStats>() != null) return;
+        var p = FindAnyObjectByType<Cube_Player_Movement>();
+        if (p != null) p.gameObject.AddComponent<SurvivalStats>();
+        else if (FindAnyObjectByType<PlayerStatusHUD>() != null) new GameObject("Survival Stats").AddComponent<SurvivalStats>();
+    }
+
+    void Awake()
+    {
+        Instance = this;
+        player = GetComponent<Cube_Player_Movement>();
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+
+    void Update()
+    {
+        float dt = Time.deltaTime;
+        if (dt <= 0f || IsDead) { PushToHud(); return; }
+        if (player == null) player = FindAnyObjectByType<Cube_Player_Movement>();
+
+        bool sprinting = player != null && player.IsSprinting && player.IsMovingInput && player.IsGrounded;
+        float drainK = sprinting ? sprintDrainMultiplier : 1f;
+        hunger = Mathf.Max(0f, hunger - maxHunger / (hungerDrainMinutes * 60f) * drainK * dt);
+        water = Mathf.Max(0f, water - maxWater / (waterDrainMinutes * 60f) * drainK * dt);
+
+        // Health: hurt while starving / thirsty, heal slowly while well fed.
+        float hurt = (hunger <= 0f ? starvingDamagePerSecond : 0f) + (water <= 0f ? thirstDamagePerSecond : 0f);
+        if (hurt > 0f) Damage(hurt * dt);
+        else if (hunger >= maxHunger * regenAbove && water >= maxWater * regenAbove)
+            health = Mathf.Min(maxHealth, health + healthRegenPerSecond * dt);
+
+        // Stamina: sprinting uses it, resting refills it.
+        if (sprinting) UseStamina(sprintCostPerSecond * dt);
+        else if (Time.time - lastStaminaUse >= staminaRegenDelay)
+        {
+            float fed = Mathf.Min(hunger / maxHunger, water / maxWater);
+            float k = Mathf.Lerp(regenWhenStarving, 1f, Mathf.Clamp01(fed * 2f));
+            stamina = Mathf.Min(maxStamina, stamina + staminaRegenPerSecond * k * dt);
+        }
+        if (exhausted && stamina >= sprintAgainAt) exhausted = false;
+
+        PushToHud();
+    }
+
+    /// <summary>Uses stamina (sprint / jump / attack / throw / work). Returns false if there wasn't enough.</summary>
+    public bool UseStamina(float amount)
+    {
+        if (amount <= 0f) return true;
+        lastStaminaUse = Time.time;
+        bool enough = stamina >= amount;
+        stamina = Mathf.Max(0f, stamina - amount);
+        if (stamina <= 0f) exhausted = true;
+        return enough;
+    }
+
+    public void Damage(float amount)
+    {
+        if (IsDead || amount <= 0f) return;
+        health = Mathf.Max(0f, health - amount);
+        if (health <= 0f)
+        {
+            IsDead = true;
+            Debug.Log("[Survival] The player died.", this);
+            BuildingPlacer.ShowMessage("You died", 5f);
+            onDied.Invoke();
+        }
+    }
+
+    /// <summary>Eat / drink / use medicine. Positive values restore, negative ones take away.</summary>
+    public void Restore(float hungerAmount, float waterAmount, float healthAmount, float staminaAmount)
+    {
+        hunger = Mathf.Clamp(hunger + hungerAmount, 0f, maxHunger);
+        water = Mathf.Clamp(water + waterAmount, 0f, maxWater);
+        stamina = Mathf.Clamp(stamina + staminaAmount, 0f, maxStamina);
+        if (healthAmount < 0f) Damage(-healthAmount);
+        else if (!IsDead) health = Mathf.Min(maxHealth, health + healthAmount);
+    }
+
+    // Called by the game's actions. Each returns false (and shows "Too tired") when there isn't enough stamina.
+    public static bool SpendJump() => Spend(s => s.jumpCost, true);
+    public static bool SpendAttack() => Spend(s => s.attackCost, true);
+    /// <summary>Throws and work always happen; they just use stamina.</summary>
+    public static void SpendThrow() => Spend(s => s.throwCost, false);
+    public static void SpendWork() => Spend(s => s.workCost, false);
+
+    static bool Spend(System.Func<SurvivalStats, float> cost, bool canRefuse)
+    {
+        SurvivalStats s = Instance;
+        if (s == null || s.IsDead && !canRefuse) return true;
+        float c = cost(s);
+        if (canRefuse && (s.IsDead || !s.HasStamina(c)))
+        {
+            BuildingPlacer.ShowMessage("Too tired", 1f);
+            return false;
+        }
+        s.UseStamina(c);
+        return true;
+    }
+
+    /// <summary>Static helpers so other scripts don't need to check for null.</summary>
+    public static bool TryUse(float amount) => Instance == null || Instance.UseStamina(amount);
+    public static bool Has(float amount) => Instance == null || Instance.HasStamina(amount);
+
+    void PushToHud()
+    {
+        if (hud == null) hud = FindAnyObjectByType<PlayerStatusHUD>(FindObjectsInactive.Include);
+        if (hud == null) return;
+        hud.SetHealth(health, maxHealth);
+        hud.SetStamina(stamina, maxStamina);
+        hud.SetHydration(water, maxWater);
+        hud.SetHunger(hunger, maxHunger);
+    }
+
+    void OnValidate()
+    {
+        health = Mathf.Clamp(health, 0f, maxHealth);
+        hunger = Mathf.Clamp(hunger, 0f, maxHunger);
+        water = Mathf.Clamp(water, 0f, maxWater);
+        stamina = Mathf.Clamp(stamina, 0f, maxStamina);
+    }
+}

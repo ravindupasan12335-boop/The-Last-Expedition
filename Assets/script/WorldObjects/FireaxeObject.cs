@@ -176,7 +176,7 @@ public class FireaxeObject : WorldObject
 
         // Start a swing (not while flying into the hand or charging a throw).
         bool cursorLocked = Cursor.lockState == CursorLockMode.Locked;
-        if (cursorLocked && !IsSwinging && liftable.IsSettledInHand && liftable.ThrowCharge <= 0f && WantsSwing())
+        if (cursorLocked && !IsSwinging && liftable.IsSettledInHand && liftable.ThrowCharge <= 0f && WantsSwing() && SurvivalStats.SpendAttack())
         {
             swingT = 0f;
             hitDone = false;

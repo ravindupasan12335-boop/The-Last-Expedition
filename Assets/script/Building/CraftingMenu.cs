@@ -56,6 +56,8 @@ public class CraftingMenu : MonoBehaviour
 
     public void Open()
     {
+        InventoryUIController newInventory = FindAnyObjectByType<InventoryUIController>();
+        if (newInventory != null && newInventory.IsOpen) newInventory.SetInventoryOpen(false);
         if (IsOpen || InventoryUI.AnyOpen) return;
         if (placer == null) placer = FindAnyObjectByType<BuildingPlacer>();
         if (placer != null && placer.IsPlacing) placer.CancelPlacing();
@@ -109,6 +111,7 @@ public class CraftingMenu : MonoBehaviour
             foreach (BuildRecipe.Requirement q in r.requirements)
                 if (q != null) for (int i = 0; i < q.amount; i++) GhostSlot.TakeOne(q.itemName);
 
+        SurvivalStats.SpendWork(); // crafting is work
         Close();
         StartCoroutine(Craft(r));
     }
@@ -209,8 +212,13 @@ public class CraftingMenu : MonoBehaviour
         if (GUILayout.Button("Inventory  (Tab)", tab, GUILayout.Width(170f * k), GUILayout.Height(32f * k)))
         {
             Close();
-            InventoryUI inv = FindAnyObjectByType<InventoryUI>();
-            if (inv != null) inv.Open();
+            InventoryUIController newInventory = FindAnyObjectByType<InventoryUIController>(FindObjectsInactive.Include);
+            if (newInventory != null) newInventory.SetInventoryOpen(true);
+            else
+            {
+                InventoryUI inv = FindAnyObjectByType<InventoryUI>();
+                if (inv != null) inv.Open();
+            }
         }
         GUILayout.EndHorizontal();
         GUILayout.EndArea();

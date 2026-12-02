@@ -178,7 +178,7 @@ public class FirstPersonViewModel : MonoBehaviour
         bool cursorLocked = Cursor.lockState == CursorLockMode.Locked;
 
         // Swing (not while still raising the item)
-        if (cursorLocked && !IsSwinging && equipT >= 1f && WantsSwing())
+        if (cursorLocked && !IsSwinging && equipT >= 1f && WantsSwing() && SurvivalStats.SpendAttack())
         {
             swingT = 0f;
             hitDone = false;

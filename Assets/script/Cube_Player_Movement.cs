@@ -382,9 +382,11 @@ public class Cube_Player_Movement : MonoBehaviour
         isCrouching = crouchHeld && isGrounded;
 
         bool shiftHeld = GameInput.GetKey(KeyCode.LeftShift) || GameInput.GetKey(KeyCode.RightShift);
-        isSprinting = shiftHeld && !isCrouching && pushedObject == null;
+        isSprinting = shiftHeld && !isCrouching && pushedObject == null
+                      && (SurvivalStats.Instance == null || SurvivalStats.Instance.CanSprint); // out of breath = walk
 
-        if (GameInput.GetKeyDown(KeyCode.Space) && isGrounded && !isCrouching && pushedObject == null && !jumpQueued && rb != null)
+        if (GameInput.GetKeyDown(KeyCode.Space) && isGrounded && !isCrouching && pushedObject == null && !jumpQueued && rb != null
+            && SurvivalStats.SpendJump())
         {
             jumpQueued = true;
         }
@@ -718,6 +720,7 @@ public class Cube_Player_Movement : MonoBehaviour
                 chargeNormalized = 0f;
                 HideThrowChargeUI();
                 toThrow.Throw(throwDir, power);
+                SurvivalStats.SpendThrow();
             }
             else
             {

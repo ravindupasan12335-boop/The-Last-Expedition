@@ -122,6 +122,7 @@ public class InventoryUI : MonoBehaviour
     public void Open()
     {
         if (IsOpen) return;
+        if (Replaced) return; // the new inventory window handles Tab
         IsOpen = true;
         AnyOpen = true;
         if (panel != null) panel.SetActive(true);
@@ -198,9 +199,13 @@ public class InventoryUI : MonoBehaviour
 
     // ---------------------------------------------------------------- built-in panel (no setup needed)
 
+    /// <summary>The new inventory window (InventoryUIController) is in the scene: this old one stays out of the way.</summary>
+    static bool Replaced => FindAnyObjectByType<InventoryUIController>(FindObjectsInactive.Include) != null;
+
     void OnGUI()
     {
         if (!IsOpen || panel != null || !useBuiltInPanel || counter == null) return;
+        if (Replaced) { Close(); return; }
 
         if (titleStyle == null)
         {

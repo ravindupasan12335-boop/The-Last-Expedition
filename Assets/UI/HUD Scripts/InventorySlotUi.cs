@@ -1,4 +1,5 @@
 using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -8,6 +9,10 @@ public class InventorySlotUI : MonoBehaviour, IPointerClickHandler, ISelectHandl
     [Header("Slot Visual References")]
     [SerializeField] private Image innerFillImage;
     [SerializeField] private Image itemIconImage;
+    [Tooltip("Shows how many you have (\"x3\"). Empty = one is created in the bottom-right corner.")]
+    [SerializeField] private TextMeshProUGUI countText;
+    [Tooltip("Shows the item name when it has no icon. Empty = one is created.")]
+    [SerializeField] private TextMeshProUGUI nameText;
 
     [Header("State Colors")]
     [SerializeField] private Color normalFillColor = new Color32(51, 51, 51, 255);    // #333333
@@ -15,31 +20,49 @@ public class InventorySlotUI : MonoBehaviour, IPointerClickHandler, ISelectHandl
 
     private int slotIndex;
     private InventoryItemData currentItem;
+    private int currentCount;
     private Action<int> onSlotSelectedCallback;
+    private Action<int> onSlotUsedCallback;
 
     public InventoryItemData CurrentItem => currentItem;
+    public int CurrentCount => currentCount;
 
-    public void Initialize(int index, Action<int> onSelected)
+    public void Initialize(int index, Action<int> onSelected) => Initialize(index, onSelected, null);
+
+    /// <summary>onUsed = double click on the slot (eat / drink / use).</summary>
+    public void Initialize(int index, Action<int> onSelected, Action<int> onUsed)
     {
         slotIndex = index;
         onSlotSelectedCallback = onSelected;
+        onSlotUsedCallback = onUsed;
         SetSelected(false);
     }
 
-    public void SetItem(InventoryItemData item)
+    public void SetItem(InventoryItemData item) => SetItem(item, item != null ? 1 : 0);
+
+    public void SetItem(InventoryItemData item, int count)
     {
         currentItem = item;
+        currentCount = item != null ? count : 0;
 
-        if (currentItem != null && currentItem.icon != null)
+        if (itemIconImage != null)
         {
-            itemIconImage.sprite = currentItem.icon;
-            itemIconImage.enabled = true;
+            if (currentItem != null && currentItem.icon != null)
+            {
+                itemIconImage.sprite = currentItem.icon;
+                itemIconImage.enabled = true;
+            }
+            else
+            {
+                itemIconImage.sprite = null;
+                itemIconImage.enabled = false;
+            }
         }
-        else
-        {
-            itemIconImage.sprite = null;
-            itemIconImage.enabled = false;
-        }
+
+        TextMeshProUGUI c = CountText();
+        if (c != null) c.text = currentCount > 1 ? "x" + currentCount : "";
+        TextMeshProUGUI n = NameText();
+        if (n != null) n.text = currentItem != null && currentItem.icon == null ? currentItem.itemName : "";
     }
 
     public void SetSelected(bool isSelected)
@@ -53,10 +76,51 @@ public class InventorySlotUI : MonoBehaviour, IPointerClickHandler, ISelectHandl
     public void OnPointerClick(PointerEventData eventData)
     {
         onSlotSelectedCallback?.Invoke(slotIndex);
+        if (eventData.clickCount >= 2 || eventData.button == PointerEventData.InputButton.Right)
+            onSlotUsedCallback?.Invoke(slotIndex);
     }
 
     public void OnSelect(BaseEventData eventData)
     {
         onSlotSelectedCallback?.Invoke(slotIndex);
+    }
+
+    // ---------------------------------------------------------------- texts made on the fly
+
+    TextMeshProUGUI CountText()
+    {
+        if (countText == null)
+            countText = MakeText("Count", TextAlignmentOptions.BottomRight, 18, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-6f, 4f), new Vector2(60f, 24f));
+        return countText;
+    }
+
+    TextMeshProUGUI NameText()
+    {
+        if (nameText == null)
+        {
+            nameText = MakeText("Name", TextAlignmentOptions.Center, 13, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            nameText.textWrappingMode = TextWrappingModes.Normal;
+            nameText.rectTransform.offsetMin = new Vector2(4f, 4f);
+            nameText.rectTransform.offsetMax = new Vector2(-4f, -4f);
+        }
+        return nameText;
+    }
+
+    TextMeshProUGUI MakeText(string name, TextAlignmentOptions align, float size, Vector2 anchorMin, Vector2 anchorMax, Vector2 pos, Vector2 sizeDelta)
+    {
+        var go = new GameObject(name, typeof(RectTransform));
+        go.transform.SetParent(transform, false);
+        var t = go.AddComponent<TextMeshProUGUI>();
+        t.alignment = align;
+        t.fontSize = size;
+        t.color = Color.white;
+        t.raycastTarget = false;
+        var rt = t.rectTransform;
+        rt.anchorMin = anchorMin;
+        rt.anchorMax = anchorMax;
+        rt.pivot = anchorMin == anchorMax ? anchorMin : new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = sizeDelta;
+        return t;
     }
 }
