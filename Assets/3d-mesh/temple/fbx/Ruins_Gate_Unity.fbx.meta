@@ -3,10 +3,20 @@ guid: ea4a19d79a7f33747b039825b0966171
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Material_low
+    second: {fileID: 2100000, guid: 05ced7e602ee4f17a7ab3b559853b086, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Recess_Stone_Mat
+    second: {fileID: 2100000, guid: 9dde9a6792804d77b823ff2ff21cd9a7, type: 2}
   materials:
-    materialImportMode: 2
-    materialName: 0
+    materialImportMode: 1
+    materialName: 1
     materialSearch: 1
     materialLocation: 1
     searchTexturesGlobally: 0

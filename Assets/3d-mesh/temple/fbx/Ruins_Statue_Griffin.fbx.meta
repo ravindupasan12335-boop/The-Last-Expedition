@@ -3,10 +3,15 @@ guid: afe1d1bc8ad3cf84baf40c41e8d6fb28
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ruins_Statue_Griffin
+    second: {fileID: 2100000, guid: 1a439e1dff6d4cd28af25cb07d2734c6, type: 2}
   materials:
-    materialImportMode: 2
-    materialName: 0
+    materialImportMode: 1
+    materialName: 1
     materialSearch: 1
     materialLocation: 1
     searchTexturesGlobally: 0

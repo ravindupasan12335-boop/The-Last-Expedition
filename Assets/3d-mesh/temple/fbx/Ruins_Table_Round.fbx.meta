@@ -3,10 +3,15 @@ guid: 249c6509b36b0b247bab6456622206f8
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Ruins_Table_Round
+    second: {fileID: 2100000, guid: 91235ca3cd5245699d9f7e660a955347, type: 2}
   materials:
-    materialImportMode: 2
-    materialName: 0
+    materialImportMode: 1
+    materialName: 1
     materialSearch: 1
     materialLocation: 1
     searchTexturesGlobally: 0
