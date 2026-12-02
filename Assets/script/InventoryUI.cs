@@ -111,6 +111,14 @@ public class InventoryUI : MonoBehaviour
 
     public void Toggle() { if (IsOpen) Close(); else Open(); }
 
+    /// <summary>Closes the inventory and opens the crafting menu (hook this to a button in your own UI).</summary>
+    public void OpenCrafting()
+    {
+        Close();
+        CraftingMenu menu = FindAnyObjectByType<CraftingMenu>();
+        if (menu != null) menu.Open();
+    }
+
     public void Open()
     {
         if (IsOpen) return;
@@ -237,6 +245,8 @@ public class InventoryUI : MonoBehaviour
         }
 
         GUILayout.FlexibleSpace();
+        if (GUILayout.Button("Crafting  (B)", GUILayout.Height(34f))) OpenCrafting();
+        GUILayout.Space(4f);
         GUILayout.Label($"Press {toggleKey} to close", rowStyle);
         GUILayout.EndArea();
         GUI.matrix = Matrix4x4.identity;

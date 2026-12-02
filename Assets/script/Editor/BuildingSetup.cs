@@ -28,7 +28,7 @@ public static class BuildingSetup
     const string RecipePath = RecipeDir + "/Campfire.asset";
     const string StoneModel = "Assets/Prefabs/WorldObjects/Stone_10_Rock.prefab";
     // Bump when the generated prefabs change, so they are remade by themselves.
-    const int SetupVersion = 3;
+    const int SetupVersion = 4;
 
     static BuildingSetup()
     {
@@ -109,14 +109,16 @@ public static class BuildingSetup
         GameObject final = MakeFinal(animModel);
         GameObject preview = MakePreview(staticModel, out Bounds fireBounds);
         float R = Mathf.Max(0.2f, Mathf.Max(fireBounds.extents.x, fireBounds.extents.z));
-        GameObject ghost = MakeGhost(final, R, fireBounds.size.y, stoneMesh, stoneMat, cylinder, wood);
+        var recipe = AssetDatabase.LoadAssetAtPath<BuildRecipe>(RecipePath);
+        GameObject ghost = MakeGhost(final, R, fireBounds.size.y, stoneMesh, stoneMat, cylinder, wood,
+                                     Amount(recipe, "Stick", 6), Amount(recipe, "Stone", 10));
 
         // 4. Pickups + recipe.
         MakePickup("Stick", cylinder, wood, new Vector3(0.045f, 0.35f, 0.045f), Quaternion.Euler(0f, 0f, 90f));
         MakePickup("Stone", stoneMesh, stoneMat, Vector3.zero, Quaternion.identity, 0.16f);
 
-        var recipe = AssetDatabase.LoadAssetAtPath<BuildRecipe>(RecipePath);
         if (recipe == null) { recipe = ScriptableObject.CreateInstance<BuildRecipe>(); AssetDatabase.CreateAsset(recipe, RecipePath); }
+        recipe.kind = BuildRecipe.Kind.Structure;
         recipe.recipeName = "Campfire";
         recipe.category = "Fire";
         recipe.description = "A ring of stones around a stick teepee. Warmth and light; press F on it to light it or put it out.";
@@ -125,12 +127,14 @@ public static class BuildingSetup
         recipe.finalPrefab = final;
         recipe.snapType = SnapType.None;
         recipe.clearanceHalfSize = new Vector3(R * 0.9f, Mathf.Min(0.5f, fireBounds.size.y * 0.5f), R * 0.9f);
+        // Keep the amounts you set (they decide how many pieces the blueprint has).
         recipe.requirements = new[]
         {
-            new BuildRecipe.Requirement { itemName = "Stick", amount = 6 },
-            new BuildRecipe.Requirement { itemName = "Stone", amount = 10 },
+            new BuildRecipe.Requirement { itemName = "Stick", amount = Amount(recipe, "Stick", 6) },
+            new BuildRecipe.Requirement { itemName = "Stone", amount = Amount(recipe, "Stone", 10) },
         };
         EditorUtility.SetDirty(recipe);
+        MakeItemRecipes();
         AssetDatabase.SaveAssets();
         EditorPrefs.SetInt("TLE.BuildingSetupVersion", SetupVersion);
         Debug.Log("BuildingSetup: campfire materials fixed (URP), prefabs in " + PrefabDir + ", recipe in " + RecipePath +
@@ -295,7 +299,8 @@ public static class BuildingSetup
     /// The blueprint: a very faint copy of the finished campfire (so you can see what it becomes) and the pieces to
     /// fill: a closed ring of 10 stones around the pit and 6 sticks leaning together in a teepee, sized from the model.
     /// </summary>
-    static GameObject MakeGhost(GameObject final, float R, float height, Mesh stoneMesh, Material stoneMat, Mesh cylinder, Material wood)
+    static GameObject MakeGhost(GameObject final, float R, float height, Mesh stoneMesh, Material stoneMat, Mesh cylinder, Material wood,
+                                int sticks, int stones)
     {
         var root = new GameObject("Campfire_Ghost");
         var gb = root.AddComponent<GhostBuilding>();
@@ -313,7 +318,7 @@ public static class BuildingSetup
         BuildMaterials.Paint(outline.gameObject, AssetDatabase.LoadAssetAtPath<Material>(ResDir + "/M_GhostOutline.mat"));
 
         // 10 stones in a closed ring around the pit, a bit flattened like the model's stones.
-        const int stones = 10;
+        stones = Mathf.Max(1, stones);
         float ring = R * 0.86f;
         float stoneSize = 2f * Mathf.PI * ring / stones * 0.95f;   // neighbours just touch
         Vector3 ms = stoneMesh.bounds.size;
@@ -330,7 +335,7 @@ public static class BuildingSetup
         }
 
         // 6 sticks leaning together over the pit (teepee).
-        const int sticks = 6;
+        sticks = Mathf.Max(1, sticks);
         float topY = height * 0.92f;
         float baseR = R * 0.55f;
         float thick = Mathf.Max(0.025f, R * 0.07f);
@@ -430,6 +435,111 @@ public static class BuildingSetup
         }
         finally { PrefabUtility.UnloadPrefabContents(root); }
     }
+
+    static int Amount(BuildRecipe r, string item, int fallback)
+    {
+        if (r == null || r.requirements == null) return fallback;
+        foreach (BuildRecipe.Requirement q in r.requirements)
+            if (q != null && string.Equals(q.itemName, item, System.StringComparison.OrdinalIgnoreCase)) return Mathf.Max(1, q.amount);
+        return fallback;
+    }
+
+    /// <summary>Remakes the campfire blueprint so its stone / stick pieces match the recipe's amounts.</summary>
+    public static void RebuildCampfireGhost(BuildRecipe recipe)
+    {
+        var staticModel = AssetDatabase.LoadAssetAtPath<GameObject>(CampDir + "/Campfire.fbx");
+        var stonePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(StoneModel);
+        if (recipe == null || staticModel == null || recipe.finalPrefab == null) return;
+        Mesh stoneMesh = stonePrefab != null && stonePrefab.GetComponentInChildren<MeshFilter>() != null
+            ? stonePrefab.GetComponentInChildren<MeshFilter>().sharedMesh : Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
+        Material stoneMat = stonePrefab != null && stonePrefab.GetComponentInChildren<MeshRenderer>() != null
+            ? stonePrefab.GetComponentInChildren<MeshRenderer>().sharedMaterial : LitColor(MatDir + "/M_Stone.mat", new Color(0.45f, 0.45f, 0.43f), 0.2f);
+        Material wood = LitColor(MatDir + "/M_Wood.mat", new Color(0.42f, 0.29f, 0.17f), 0.15f);
+        GameObject tmp = ModelUnderRoot("tmp", staticModel, out Bounds b);
+        Object.DestroyImmediate(tmp);
+        float R = Mathf.Max(0.2f, Mathf.Max(b.extents.x, b.extents.z));
+        recipe.ghostPrefab = MakeGhost(recipe.finalPrefab, R, b.size.y, stoneMesh, stoneMat, Resources.GetBuiltinResource<Mesh>("Cylinder.fbx"), wood,
+                                       Amount(recipe, "Stick", 6), Amount(recipe, "Stone", 10));
+        EditorUtility.SetDirty(recipe);
+        AssetDatabase.SaveAssets();
+        Debug.Log($"Campfire blueprint rebuilt: {Amount(recipe, "Stick", 6)} sticks, {Amount(recipe, "Stone", 10)} stones.");
+    }
+
+    // ------------------------------------------------------------------ item recipes (crafted in hand)
+
+    const string SpearPrefab = ItemDir + "/Spear.prefab";
+    const string AxePrefab = "Assets/3d-mesh/Weapons/Axe/Axe.prefab";
+
+    /// <summary>Axe and Spear recipes (made once; your changes to them are kept).</summary>
+    static void MakeItemRecipes()
+    {
+        // The spear only exists in the scene: save a copy of it as a prefab for crafting.
+        if (AssetDatabase.LoadAssetAtPath<GameObject>(SpearPrefab) == null)
+        {
+            SpearObject spear = Object.FindAnyObjectByType<SpearObject>(FindObjectsInactive.Include);
+            if (spear != null)
+            {
+                GameObject copy = Object.Instantiate(spear.gameObject);
+                copy.name = "Spear";
+                copy.transform.SetParent(null, true);
+                PrefabUtility.SaveAsPrefabAsset(copy, SpearPrefab);
+                Object.DestroyImmediate(copy);
+                Debug.Log("BuildingSetup: saved the scene's spear as " + SpearPrefab + " (for crafting).");
+            }
+        }
+        MakeItemRecipe("Axe", "Tools", "A stone axe for chopping trees.", AxePrefab, 5f,
+            new BuildRecipe.Requirement { itemName = "Stick", amount = 2 }, new BuildRecipe.Requirement { itemName = "Stone", amount = 2 });
+        MakeItemRecipe("Spear", "Weapons", "A sharpened spear for hunting and fishing. Hold G to throw.", SpearPrefab, 5f,
+            new BuildRecipe.Requirement { itemName = "Stick", amount = 2 }, new BuildRecipe.Requirement { itemName = "Stone", amount = 1 });
+        AssetDatabase.SaveAssets();
+    }
+
+    static void MakeItemRecipe(string name, string category, string description, string prefabPath, float time, params BuildRecipe.Requirement[] needs)
+    {
+        string path = $"{RecipeDir}/{name}.asset";
+        if (AssetDatabase.LoadAssetAtPath<BuildRecipe>(path) != null) return; // keep your edits
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+        if (prefab == null) { Debug.LogWarning($"BuildingSetup: no {name} prefab at {prefabPath} - recipe not made yet."); return; }
+        var r = ScriptableObject.CreateInstance<BuildRecipe>();
+        r.kind = BuildRecipe.Kind.Item;
+        r.recipeName = name;
+        r.category = category;
+        r.description = description;
+        r.resultPrefab = prefab;
+        r.craftTime = time;
+        r.requirements = needs;
+        AssetDatabase.CreateAsset(r, path);
+    }
+
+    /// <summary>Select any tool / weapon / item prefab and make a crafting recipe for it (opens it to set the needs).</summary>
+    [MenuItem("Tools/The Last Expedition/Building/Make Crafting Recipe From Selected Prefab")]
+    static void MakeRecipeFromSelection()
+    {
+        var prefab = Selection.activeObject as GameObject;
+        if (prefab != null && !AssetDatabase.Contains(prefab)) prefab = PrefabUtility.GetCorrespondingObjectFromSource(prefab);
+        if (prefab == null) { Debug.LogWarning("Select a prefab (in the Project window or a prefab instance in the scene) first."); return; }
+        Folder(RecipeDir);
+        bool structure = prefab.GetComponentInChildren<IInteractable>(true) == null; // can't be picked up = a structure
+        var r = ScriptableObject.CreateInstance<BuildRecipe>();
+        r.kind = structure ? BuildRecipe.Kind.Structure : BuildRecipe.Kind.Item;
+        r.recipeName = ObjectNames.NicifyVariableName(prefab.name.Replace("_", " "));
+        r.category = structure ? "Structures" : "Tools";
+        r.resultPrefab = structure ? null : prefab;
+        r.finalPrefab = structure ? prefab : null;
+        r.previewPrefab = structure ? prefab : null;
+        r.craftTime = 5f;
+        r.requirements = new[] { new BuildRecipe.Requirement { itemName = "Stick", amount = 1 } };
+        string path = AssetDatabase.GenerateUniqueAssetPath($"{RecipeDir}/{prefab.name}.asset");
+        AssetDatabase.CreateAsset(r, path);
+        AssetDatabase.SaveAssets();
+        Selection.activeObject = r;
+        EditorGUIUtility.PingObject(r);
+        Debug.Log($"Made crafting recipe {path} ({r.kind}). Set what it needs and the craft time in the Inspector." +
+                  (structure ? " Structures also need a Ghost prefab with GhostSlot pieces." : ""));
+    }
+
+    [MenuItem("Tools/The Last Expedition/Building/Make Crafting Recipe From Selected Prefab", true)]
+    static bool CanMakeRecipe() => Selection.activeObject is GameObject;
 
     // ------------------------------------------------------------------ test helpers
 

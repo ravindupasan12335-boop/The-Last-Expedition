@@ -3,7 +3,10 @@ using System.Linq;
 using UnityEngine;
 
 /// <summary>
-/// Press B to open the crafting / building notebook. It lists every Build Recipe in Resources/Building/Recipes
+/// Press B (or the Crafting button in the Tab inventory) to open the crafting / building notebook.
+/// Items (axe, spear...) are crafted in your hands: Craft -> materials are used, a progress bar runs for the
+/// recipe's Craft Time, then you get the item. Structures (campfire...) are placed as a blueprint instead.
+/// It lists every Build Recipe in Resources/Building/Recipes
 /// (plus any in the list below), what each one needs and how many you have. "Build" closes the menu and starts
 /// placing that structure's preview (BuildingPlacer). Works with no setup (built-in panel).
 /// Created automatically at Play together with the BuildingPlacer.
@@ -20,6 +23,10 @@ public class CraftingMenu : MonoBehaviour
     public float scale = 1f;
 
     public bool IsOpen { get; private set; }
+    public bool IsCrafting => crafting != null;
+
+    BuildRecipe crafting;
+    float craftT;
 
     readonly List<BuildRecipe> all = new List<BuildRecipe>();
     InventoryItemCounter counter;
@@ -76,13 +83,75 @@ public class CraftingMenu : MonoBehaviour
 
     void Build(BuildRecipe r)
     {
+        if (r.kind == BuildRecipe.Kind.Item) { StartCrafting(r); return; }
         Close();
         if (placer == null) placer = FindAnyObjectByType<BuildingPlacer>();
         if (placer != null) placer.StartPlacing(r);
     }
 
+    static bool HasAll(BuildRecipe r)
+    {
+        if (r.requirements == null) return true;
+        foreach (BuildRecipe.Requirement q in r.requirements)
+            if (q != null && GhostSlot.CountAvailable(q.itemName) < q.amount) return false;
+        return true;
+    }
+
+    /// <summary>Uses the materials now, then gives the item after the recipe's Craft Time.</summary>
+    public void StartCrafting(BuildRecipe r)
+    {
+        if (r == null) return;
+        if (IsCrafting) { BuildingPlacer.ShowMessage($"Already crafting {crafting.recipeName}"); return; }
+        if (r.resultPrefab == null) { BuildingPlacer.ShowMessage($"{r.recipeName} has no Result Prefab yet"); return; }
+        if (!HasAll(r)) { BuildingPlacer.ShowMessage($"Not enough materials for {r.recipeName}"); return; }
+
+        if (r.requirements != null)
+            foreach (BuildRecipe.Requirement q in r.requirements)
+                if (q != null) for (int i = 0; i < q.amount; i++) GhostSlot.TakeOne(q.itemName);
+
+        Close();
+        StartCoroutine(Craft(r));
+    }
+
+    System.Collections.IEnumerator Craft(BuildRecipe r)
+    {
+        crafting = r;
+        craftT = 0f;
+        while (craftT < r.craftTime)
+        {
+            craftT += Time.deltaTime;
+            yield return null;
+        }
+        crafting = null;
+        var made = new List<GameObject>();
+        for (int i = 0; i < r.resultAmount; i++) made.Add(Give(r.resultPrefab));
+        yield return null; // picked-up world items are removed at the end of the frame
+        bool allTaken = true;
+        foreach (GameObject go in made)
+            allTaken &= go == null || !go.activeInHierarchy || (go.TryGetComponent(out LiftableObject l) && l.IsHeld);
+        string count = r.resultAmount > 1 ? $" x{r.resultAmount}" : "";
+        BuildingPlacer.ShowMessage(allTaken ? $"Crafted {r.recipeName}{count}" : $"Crafted {r.recipeName}{count} (on the ground next to you)");
+    }
+
+    /// <summary>Spawns the item next to the player and picks it up as if they pressed F on it.</summary>
+    static GameObject Give(GameObject prefab)
+    {
+        var player = FindAnyObjectByType<Cube_Player_Movement>();
+        Transform p = player != null ? player.transform : null;
+        Vector3 pos = p != null ? p.position + p.forward * 0.8f + Vector3.up * 1f : Vector3.zero;
+        GameObject go = Instantiate(prefab, pos, p != null ? p.rotation : Quaternion.identity);
+        go.name = prefab.name;
+
+        IInteractable pick = go.GetComponentInChildren<InventoryItemObject>();
+        if (pick == null) pick = go.GetComponentInChildren<RockObject>();
+        if (pick == null) pick = go.GetComponentInChildren<IInteractable>();
+        if (pick != null && player != null) pick.Interact(player);
+        return go;
+    }
+
     void OnGUI()
     {
+        if (IsCrafting) DrawCraftingBar();
         if (!IsOpen) return;
         if (counter == null) counter = FindAnyObjectByType<InventoryItemCounter>();
         MakeStyles();
@@ -134,7 +203,16 @@ public class CraftingMenu : MonoBehaviour
         }
 
         GUILayout.FlexibleSpace();
+        GUILayout.BeginHorizontal();
         GUILayout.Label($"{KeyName(toggleKey)} / Esc: close", body);
+        GUILayout.FlexibleSpace();
+        if (GUILayout.Button("Inventory  (Tab)", tab, GUILayout.Width(170f * k), GUILayout.Height(32f * k)))
+        {
+            Close();
+            InventoryUI inv = FindAnyObjectByType<InventoryUI>();
+            if (inv != null) inv.Open();
+        }
+        GUILayout.EndHorizontal();
         GUILayout.EndArea();
     }
 
@@ -160,10 +238,32 @@ public class CraftingMenu : MonoBehaviour
                 GUI.contentColor = c;
             }
         }
-        GUILayout.Label(hasAll ? "You have everything." : "You can place the blueprint now and fill it later.", body);
+        bool item = r.kind == BuildRecipe.Kind.Item;
+        if (item) GUILayout.Label(hasAll ? $"Takes {r.craftTime:0.#} s to craft." : "Missing materials.", body);
+        else GUILayout.Label(hasAll ? "You have everything." : "You can place the blueprint now and fill it later.", body);
         GUILayout.EndVertical();
-        if (GUILayout.Button("Build", button, GUILayout.Width(110f * k), GUILayout.Height(54f * k))) Build(r);
+        GUI.enabled = !item || (hasAll && !IsCrafting);
+        if (GUILayout.Button(item ? "Craft" : "Build", button, GUILayout.Width(110f * k), GUILayout.Height(54f * k))) Build(r);
+        GUI.enabled = true;
         GUILayout.EndHorizontal();
+    }
+
+    void DrawCraftingBar()
+    {
+        float k = Screen.height / 1080f * scale;
+        float w = 420f * k, h = 26f * k;
+        Rect r = new Rect((Screen.width - w) * 0.5f, Screen.height * 0.78f, w, h);
+        float t = crafting.craftTime > 0f ? Mathf.Clamp01(craftT / crafting.craftTime) : 1f;
+        Color c = GUI.color;
+        GUI.color = new Color(0f, 0f, 0f, 0.7f);
+        GUI.DrawTexture(r, Texture2D.whiteTexture);
+        GUI.color = new Color(0.95f, 0.7f, 0.25f, 0.95f);
+        GUI.DrawTexture(new Rect(r.x + 3f, r.y + 3f, (r.width - 6f) * t, r.height - 6f), Texture2D.whiteTexture);
+        GUI.color = c;
+        MakeStyles();
+        var style = new GUIStyle(body) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+        style.normal.textColor = Color.white;
+        GUI.Label(r, $"Crafting {crafting.recipeName}...  {Mathf.Max(0f, crafting.craftTime - craftT):0.0}s", style);
     }
 
     void MakeStyles()

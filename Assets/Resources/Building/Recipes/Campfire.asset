@@ -12,10 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3696ab751a87d4a47a623d9386851b17, type: 3}
   m_Name: Campfire
   m_EditorClassIdentifier: Assembly-CSharp::BuildRecipe
+  kind: 0
   recipeName: Campfire
   description: A ring of stones around a stick teepee. Warmth and light; press F on it to light it or put it out.
   category: Fire
   icon: {fileID: 0}
+  resultPrefab: {fileID: 0}
+  resultAmount: 1
+  craftTime: 5
   previewPrefab: {fileID: 9034949267276547113, guid: 23de24a6006ed394a81f806c6e8b8b4d, type: 3}
   ghostPrefab: {fileID: 6461670399729172750, guid: e352e98bc9109554ba8d2040af11e32e, type: 3}
   finalPrefab: {fileID: 6038944961795478981, guid: d3297fb3fd6528b4996312d6085c46d9, type: 3}

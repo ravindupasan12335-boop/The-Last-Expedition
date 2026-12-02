@@ -74,6 +74,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bda361ede77c8014bb37d0559a519b93, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LiftableObject
+  objectName: Object
   weight: 2
   maxRayLiftWeight: 12
   baseFollowSpeed: 14
@@ -85,6 +86,37 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   holdInHand: 1
+  handPosition: {x: 0.22, y: -0.21, z: 0.36}
+  handPositionWithAxe: {x: -0.24, y: -0.73, z: 0.41}
+  handEuler: {x: 0.24, y: -18.49, z: 2.23}
+  maxSizeInHand: 0.3
+  handScale: 0.67
+  useOwnGrip: 1
+  gripPositionOffset: {x: -0.06, y: -0.07, z: -0.08}
+  gripRotationOffset: {x: -41.7, y: 10.6, z: -197.2}
+  useOwnArmPose: 0
+  ownElbowHint: {x: 0.45, y: -0.5, z: 0.05}
+  ownFingerCurl: {x: 35, y: 45, z: 30}
+  ownThumbCurl: {x: 10, y: 20, z: 20}
+  ownArmIKWeight: 1
+  chargePullBack: {x: 0.06, y: 0.08, z: -0.18}
+  chargePullBackEuler: {x: -25, y: 0, z: 0}
+  swayRotation: 0.03
+  swayPosition: 0.0002
+  swayRoll: 0.6
+  maxSwayAngle: 15
+  maxSwayDistance: 0.06
+  swaySpring: 120
+  swayDamping: 9
+  pickUpDuration: 0.25
+  drawOnViewModelLayer: 1
+  continuousCollisionTime: 3
+  releaseBlockMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  ignorePlayerAfterThrow: 0.4
+  rescueIfFallen: 1
+  fallRescueDistance: 15
 --- !u!114 &4963564637244522966
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -125,6 +157,7 @@ MonoBehaviour:
   onBreak:
     m_PersistentCalls:
       m_Calls: []
+  useSharedRockSettings: 1
   weight: 2
   holdFollowSpeed: 14
   bounciness: 0.1
@@ -149,16 +182,28 @@ PrefabInstance:
       value: Model
       objectReference: {fileID: 0}
     - target: {fileID: 4222746436898479981, guid: 082c8ba93805924418f4f90e93c6568e, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.09612754
+      objectReference: {fileID: 0}
+    - target: {fileID: 4222746436898479981, guid: 082c8ba93805924418f4f90e93c6568e, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.09612754
+      objectReference: {fileID: 0}
+    - target: {fileID: 4222746436898479981, guid: 082c8ba93805924418f4f90e93c6568e, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.09612754
+      objectReference: {fileID: 0}
+    - target: {fileID: 4222746436898479981, guid: 082c8ba93805924418f4f90e93c6568e, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.87046826
+      value: 0.23243326
       objectReference: {fileID: 0}
     - target: {fileID: 4222746436898479981, guid: 082c8ba93805924418f4f90e93c6568e, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.24094634
+      value: 0.064337716
       objectReference: {fileID: 0}
     - target: {fileID: 4222746436898479981, guid: 082c8ba93805924418f4f90e93c6568e, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0.7917966
+      value: 0.21142627
       objectReference: {fileID: 0}
     - target: {fileID: 4222746436898479981, guid: 082c8ba93805924418f4f90e93c6568e, type: 3}
       propertyPath: m_LocalRotation.w
