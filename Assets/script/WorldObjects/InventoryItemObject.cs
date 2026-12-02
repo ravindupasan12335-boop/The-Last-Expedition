@@ -35,7 +35,11 @@ public class InventoryItemObject : WorldObject, IInteractable
         paintRandomTilt = 30f;
         paintSpacing = 0.3f;
         paintScaleRange = Vector2.one;
+        EnsureGrabbableColliders(gameObject);
     }
+
+    // No colliders = it falls through the ground and F can't find it.
+    void Awake() => EnsureGrabbableColliders(gameObject);
 
     /// <summary>F on the item: add it to the inventory and remove it from the world.</summary>
     public void Interact(Cube_Player_Movement player)

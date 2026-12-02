@@ -85,6 +85,12 @@ public class LiftableObject : MonoBehaviour, IInteractable
     [Tooltip("Seconds after a throw before it can bump into the player again.")]
     public float ignorePlayerAfterThrow = 0.4f;
 
+    [Header("Fall Rescue (never lose a dropped item)")]
+    [Tooltip("If it falls through the ground (thin ground mesh, inside a wall...), put it back on the ground where it was let go.")]
+    public bool rescueIfFallen = true;
+    [Tooltip("Rescued once it is this many metres below where it was let go / last rested.")]
+    [Min(1f)] public float fallRescueDistance = 15f;
+
     private Rigidbody rb;
     private bool isHeld = false;
     private bool isBeingPushed = false;
@@ -114,6 +120,9 @@ public class LiftableObject : MonoBehaviour, IInteractable
     private CollisionDetectionMode originalDetection;
     private readonly Dictionary<GameObject, int> originalLayers = new Dictionary<GameObject, int>();
     private Coroutine restoreCollisionRoutine;
+    private Vector3 lastSafePosition;
+    private Quaternion lastSafeRotation;
+    private int rescueCount;
 
     public bool IsHeld => isHeld;
     public bool IsInHand => inHand;
@@ -147,6 +156,50 @@ public class LiftableObject : MonoBehaviour, IInteractable
         originalUseGravity = rb.useGravity;
         originalInterpolation = rb.interpolation;
         originalConstraints = rb.constraints;
+        lastSafePosition = transform.position;
+        lastSafeRotation = transform.rotation;
+    }
+
+    void FixedUpdate()
+    {
+        if (!rescueIfFallen || rb == null || isHeld || isBeingPushed || rb.isKinematic) return;
+
+        // Remember where it last lay still: that is where it goes back to if it falls out of the world.
+        if (rb.linearVelocity.sqrMagnitude < 0.01f && rb.angularVelocity.sqrMagnitude < 0.05f && rb.position.y > lastSafePosition.y - 1f)
+        {
+            lastSafePosition = rb.position;
+            lastSafeRotation = rb.rotation;
+            rescueCount = 0;
+        }
+
+        if (rb.position.y < lastSafePosition.y - fallRescueDistance) RescueFromFall();
+    }
+
+    /// <summary>It fell through the ground: put it back on top of the ground at its last safe spot.</summary>
+    void RescueFromFall()
+    {
+        rescueCount++;
+        Bounds b = RendererBounds();
+        float halfHeight = Mathf.Max(0.05f, b.extents.y);
+        Vector3 pivotToCenter = b.center - transform.position;
+        Vector3 spot = lastSafePosition + pivotToCenter;
+        // Sit it on the ground surface found from above (thin ground meshes only collide from the top).
+        foreach (RaycastHit h in SortedHits(Physics.RaycastAll(spot + Vector3.up * 3f, Vector3.down, 10f, ~0, QueryTriggerInteraction.Ignore)))
+        {
+            if (h.collider.transform.IsChildOf(transform)) continue;
+            spot.y = h.point.y + halfHeight + 0.05f;
+            break;
+        }
+        rb.linearVelocity = Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
+        // Lying flat and slow it can't tunnel again; keep continuous collision on for good after a rescue.
+        rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+        rb.position = spot - pivotToCenter;
+        rb.rotation = lastSafeRotation;
+        transform.SetPositionAndRotation(rb.position, rb.rotation);
+        Physics.SyncTransforms();
+        if (rescueCount > 3) rb.isKinematic = true; // keeps falling through: just leave it lying there
+        Debug.LogWarning($"{objectName} fell through the ground and was put back (rescue {rescueCount}).", this);
     }
 
     public bool CanBeLiftedByRay()
@@ -263,6 +316,9 @@ public class LiftableObject : MonoBehaviour, IInteractable
         if (!rb.isKinematic) rb.collisionDetectionMode = originalDetection;
         rb.position = transform.position;
         rb.rotation = transform.rotation;
+        lastSafePosition = transform.position; // if it falls through the ground, it comes back here
+        lastSafeRotation = transform.rotation;
+        rescueCount = 0;
         Physics.SyncTransforms(); // colliders at the new spot before the next physics step
         if (continuousCollisionTime > 0f && !rb.isKinematic && isActiveAndEnabled)
         {
@@ -287,7 +343,9 @@ public class LiftableObject : MonoBehaviour, IInteractable
             t += Time.deltaTime;
             yield return null;
         }
-        if (rb != null && !rb.isKinematic) rb.collisionDetectionMode = detectionBeforeThrow;
+        // Never go back to plain Discrete: a thin item resting on a thin ground mesh can sink through it.
+        if (rb != null && !rb.isKinematic)
+            rb.collisionDetectionMode = detectionBeforeThrow == CollisionDetectionMode.Discrete ? CollisionDetectionMode.ContinuousSpeculative : detectionBeforeThrow;
         continuousRoutine = null;
     }
 

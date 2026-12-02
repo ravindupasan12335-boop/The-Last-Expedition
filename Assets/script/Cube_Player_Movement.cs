@@ -902,7 +902,7 @@ public class Cube_Player_Movement : MonoBehaviour
             if (h.collider.transform.IsChildOf(transform)) continue;
             if (h.distance < bestDist) { bestDist = h.distance; hit = h; found = true; }
         }
-        IInteractable interactable = found ? hit.collider.GetComponentInParent<IInteractable>() : null;
+        IInteractable interactable = found ? PreferredInteractable(hit.collider) : null;
         if (interactable == null)
         {
             // Thin things (an axe lying flat) are easy to miss with a single ray: also try a small sphere.
@@ -932,6 +932,17 @@ public class Cube_Player_Movement : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// What F does on this collider. An inventory item (food, ammo, nuts...) always goes into the inventory count,
+    /// even if a Liftable Object was also added to it (that one would put it in the hand instead).
+    /// </summary>
+    static IInteractable PreferredInteractable(Collider c)
+    {
+        InventoryItemObject item = c.GetComponentInParent<InventoryItemObject>();
+        if (item != null && item.isActiveAndEnabled) return item;
+        return c.GetComponentInParent<IInteractable>();
+    }
+
     IInteractable FindInteractableNearRay(Ray ray, float maxDistance)
     {
         RaycastHit[] hits = Physics.SphereCastAll(ray, 0.25f, Mathf.Min(maxDistance, interactRange), ~0, QueryTriggerInteraction.Collide);
@@ -939,7 +950,7 @@ public class Cube_Player_Movement : MonoBehaviour
         foreach (RaycastHit h in hits)
         {
             if (h.collider.transform.IsChildOf(transform)) continue;
-            IInteractable found = h.collider.GetComponentInParent<IInteractable>();
+            IInteractable found = PreferredInteractable(h.collider);
             if (found != null) return found;
         }
         return null;

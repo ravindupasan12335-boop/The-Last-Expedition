@@ -153,6 +153,55 @@ public abstract class WorldObject : MonoBehaviour
         if (clip != null) AudioSource.PlayClipAtPoint(clip, point, soundVolume);
     }
 
+    /// <summary>
+    /// Makes sure a grabbable object has colliders a Rigidbody can use: every mesh without a collider gets a
+    /// convex Mesh Collider, existing Mesh Colliders are made convex (a non-convex one on a moving Rigidbody is
+    /// ignored by physics, so the object falls through the ground). Nothing at all = a Box Collider on the root.
+    /// Thin objects get continuous collision so they don't fall through thin ground.
+    /// </summary>
+    public static void EnsureGrabbableColliders(GameObject root)
+    {
+        bool any = false;
+        foreach (MeshFilter mf in root.GetComponentsInChildren<MeshFilter>(true))
+        {
+            if (mf.sharedMesh == null) continue;
+            if (mf.TryGetComponent(out Collider existing)) { any = true; continue; }
+            var mc = mf.gameObject.AddComponent<MeshCollider>();
+            mc.sharedMesh = mf.sharedMesh;
+            mc.convex = true;
+            any = true;
+        }
+        foreach (MeshCollider mc in root.GetComponentsInChildren<MeshCollider>(true))
+        {
+            if (mc.sharedMesh == null && mc.TryGetComponent(out MeshFilter f)) mc.sharedMesh = f.sharedMesh;
+            mc.convex = true;
+            any = true;
+        }
+        if (!any && root.GetComponentInChildren<Collider>(true) == null)
+        {
+            var box = root.AddComponent<BoxCollider>();
+            Renderer[] rs = root.GetComponentsInChildren<Renderer>();
+            if (rs.Length > 0)
+            {
+                Bounds b = rs[0].bounds;
+                for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+                box.center = root.transform.InverseTransformPoint(b.center);
+                Vector3 s = root.transform.lossyScale;
+                box.size = new Vector3(b.size.x / Mathf.Max(0.0001f, Mathf.Abs(s.x)), b.size.y / Mathf.Max(0.0001f, Mathf.Abs(s.y)), b.size.z / Mathf.Max(0.0001f, Mathf.Abs(s.z)));
+            }
+        }
+        if (root.TryGetComponent(out Rigidbody body))
+        {
+            Renderer[] rs = root.GetComponentsInChildren<Renderer>();
+            if (rs.Length > 0)
+            {
+                Bounds b = rs[0].bounds;
+                for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+                if (Mathf.Min(b.size.x, Mathf.Min(b.size.y, b.size.z)) < 0.06f) body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            }
+        }
+    }
+
     protected Bounds GetBounds()
     {
         Renderer[] rs = GetComponentsInChildren<Renderer>();
