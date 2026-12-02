@@ -1,0 +1,299 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Green Hell style placement. Started from the crafting menu (B):
+///   1. A green / red Preview follows your aim on the ground (or locks onto a matching Snap Point).
+///      Mouse wheel rotates it. Left click places the Ghost blueprint, right click / Esc cancels.
+///   2. Look at a see-through piece of the ghost and press F to fill it with an item from your inventory.
+///   3. When every piece is filled, the final structure appears.
+/// Created automatically at Play (on a "Building System" object) if the scene doesn't have one.
+/// </summary>
+public class BuildingPlacer : MonoBehaviour
+{
+    [Header("Camera (empty = the player's camera / Main Camera)")]
+    public Camera playerCamera;
+
+    [Header("Placement")]
+    [Tooltip("Layers the preview can stand on.")]
+    public LayerMask groundLayer = ~0;
+    [Tooltip("Layers that block placement (rocks, trees, walls...).")]
+    public LayerMask obstacleLayer = ~0;
+    [Tooltip("Degrees per mouse wheel notch.")]
+    public float rotateStep = 15f;
+
+    [Header("Filling the blueprint")]
+    [Tooltip("How far you can reach a blueprint piece to show its hint (metres).")]
+    public float hintRange = 4f;
+
+    static BuildingPlacer instance;
+    static string message;
+    static float messageUntil;
+
+    BuildRecipe recipe;
+    GameObject currentPreview;
+    float currentRotationY;
+    bool canPlace;
+    bool paintedValid;
+    SnapPoint snapTarget;
+    string invalidReason;
+    Cube_Player_Movement player;
+    GhostSlot hoveredSlot;
+    GUIStyle hintStyle;
+
+    public bool IsPlacing => currentPreview != null;
+    public static BuildingPlacer Instance => instance;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void CreateIfMissing()
+    {
+        if (FindAnyObjectByType<BuildingPlacer>() != null) return;
+        var go = new GameObject("Building System");
+        go.AddComponent<BuildingPlacer>();
+        if (FindAnyObjectByType<CraftingMenu>() == null) go.AddComponent<CraftingMenu>();
+    }
+
+    void Awake()
+    {
+        instance = this;
+    }
+
+    /// <summary>Short text in the middle of the screen for a moment.</summary>
+    public static void ShowMessage(string text, float seconds = 2.5f)
+    {
+        message = text;
+        messageUntil = Time.unscaledTime + seconds;
+    }
+
+    Camera Cam
+    {
+        get
+        {
+            if (playerCamera != null && playerCamera.isActiveAndEnabled) return playerCamera;
+            if (player == null) player = FindAnyObjectByType<Cube_Player_Movement>();
+            Camera c = player != null ? player.GetComponentInChildren<Camera>() : null;
+            return c != null && c.isActiveAndEnabled ? c : Camera.main;
+        }
+    }
+
+    public void StartPlacing(BuildRecipe r)
+    {
+        CancelPlacing();
+        if (r == null || r.previewPrefab == null || r.ghostPrefab == null)
+        {
+            ShowMessage("This recipe has no preview / ghost prefab yet");
+            return;
+        }
+        recipe = r;
+        currentPreview = Instantiate(r.previewPrefab);
+        currentPreview.name = r.recipeName + " (Preview)";
+        // A preview never collides or gets hit by rays.
+        foreach (Collider c in currentPreview.GetComponentsInChildren<Collider>(true)) Destroy(c);
+        foreach (MonoBehaviour m in currentPreview.GetComponentsInChildren<MonoBehaviour>(true)) m.enabled = false;
+        currentPreview.layer = 2; // Ignore Raycast
+        foreach (Transform t in currentPreview.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = 2;
+        BuildMaterials.Paint(currentPreview, BuildMaterials.Invalid);
+        paintedValid = false;
+        canPlace = false;
+
+        // Free hands (like Green Hell) so left click places instead of swinging a tool.
+        var inv = FindAnyObjectByType<PlayerInventory>();
+        if (inv != null) inv.PutAwayActive();
+
+        if (player == null) player = FindAnyObjectByType<Cube_Player_Movement>();
+        currentRotationY = player != null ? player.transform.eulerAngles.y + 180f : 0f; // face the player
+        ShowMessage($"Place {r.recipeName}: left click place, mouse wheel rotate, right click cancel", 4f);
+    }
+
+    public void CancelPlacing()
+    {
+        if (currentPreview != null) Destroy(currentPreview);
+        currentPreview = null;
+        recipe = null;
+        snapTarget = null;
+    }
+
+    void Update()
+    {
+        if (currentPreview == null)
+        {
+            UpdateHoveredSlot();
+            return;
+        }
+
+        UpdatePreviewPosition();
+
+        bool cursorLocked = Cursor.lockState == CursorLockMode.Locked;
+        if (cursorLocked && GameInput.GetMouseButtonDown(0))
+        {
+            if (canPlace) Place();
+            else ShowMessage(invalidReason ?? "Can't place here");
+        }
+        else if (GameInput.GetMouseButtonDown(1) || GameInput.GetKeyDown(KeyCode.Escape))
+        {
+            CancelPlacing();
+            ShowMessage("Cancelled");
+        }
+    }
+
+    void Place()
+    {
+        GameObject ghost = Instantiate(recipe.ghostPrefab, currentPreview.transform.position, currentPreview.transform.rotation);
+        ghost.name = recipe.recipeName + " (Blueprint)";
+        if (ghost.TryGetComponent(out GhostBuilding gb))
+        {
+            gb.snappedTo = snapTarget;
+            if (gb.finalPrefab == null) gb.finalPrefab = recipe.finalPrefab;
+        }
+        if (snapTarget != null) snapTarget.Occupied = true;
+        ShowMessage("Blueprint placed: look at a piece and press F to add the item it needs", 4f);
+        CancelPlacing();
+    }
+
+    void UpdatePreviewPosition()
+    {
+        float scroll = GameInput.GetAxisRaw("Mouse ScrollWheel");
+        if (Mathf.Abs(scroll) > 0.01f) currentRotationY += Mathf.Sign(scroll) * rotateStep;
+
+        Camera cam = Cam;
+        if (cam == null) return;
+        Ray ray = new Ray(cam.transform.position, cam.transform.forward);
+        float maxDist = recipe.maxPlaceDistance;
+        Transform playerRoot = player != null ? player.transform : null;
+
+        // 1. Snap points (frames, walls, roofs).
+        snapTarget = null;
+        if (recipe.snapType != SnapType.None)
+        {
+            foreach (RaycastHit h in Sorted(Physics.RaycastAll(ray, maxDist, ~0, QueryTriggerInteraction.Collide)))
+            {
+                if (!h.collider.TryGetComponent(out SnapPoint sp) || sp.Occupied || sp.accepts != recipe.snapType) continue;
+                snapTarget = sp;
+                currentPreview.SetActive(true);
+                currentPreview.transform.SetPositionAndRotation(sp.transform.position, sp.transform.rotation);
+                SetValid(true, null);
+                return;
+            }
+        }
+
+        // 2. Ground.
+        RaycastHit ground = default;
+        bool found = false;
+        foreach (RaycastHit h in Sorted(Physics.RaycastAll(ray, maxDist, groundLayer, QueryTriggerInteraction.Ignore)))
+        {
+            if (playerRoot != null && h.collider.transform.IsChildOf(playerRoot)) continue;
+            if (h.collider.attachedRigidbody != null && !h.collider.attachedRigidbody.isKinematic) continue; // not on loose items
+            ground = h;
+            found = true;
+            break;
+        }
+        if (!found)
+        {
+            currentPreview.SetActive(false);
+            canPlace = false;
+            invalidReason = "Aim at the ground closer to you";
+            return;
+        }
+
+        currentPreview.SetActive(true);
+        Quaternion rot = Quaternion.Euler(0f, currentRotationY, 0f);
+        currentPreview.transform.SetPositionAndRotation(ground.point, rot);
+
+        if (recipe.snapType != SnapType.None) { SetValid(false, $"Aim at a {recipe.snapType} snap point of a built frame"); return; }
+        if (Vector3.Angle(ground.normal, Vector3.up) > recipe.maxSlope) { SetValid(false, "Too steep"); return; }
+
+        // 3. Is the space free? (ignores the ground itself, the player and see-through blueprints)
+        Vector3 half = recipe.clearanceHalfSize;
+        Vector3 center = ground.point + Vector3.up * (half.y + 0.05f);
+        foreach (Collider c in Physics.OverlapBox(center, half, rot, obstacleLayer, QueryTriggerInteraction.Ignore))
+        {
+            if (c == ground.collider) continue;
+            if (playerRoot != null && c.transform.IsChildOf(playerRoot)) continue;
+            if (c is TerrainCollider) continue;
+            SetValid(false, $"Blocked by {c.name}");
+            return;
+        }
+        SetValid(true, null);
+    }
+
+    void SetValid(bool ok, string reason)
+    {
+        if (ok != paintedValid)
+        {
+            BuildMaterials.Paint(currentPreview, ok ? BuildMaterials.Valid : BuildMaterials.Invalid);
+            paintedValid = ok;
+        }
+        canPlace = ok;
+        invalidReason = reason;
+    }
+
+    /// <summary>Highlights the blueprint piece you look at and remembers it for the hint.</summary>
+    void UpdateHoveredSlot()
+    {
+        GhostSlot slot = null;
+        Camera cam = Cam;
+        if (cam != null && Cursor.lockState == CursorLockMode.Locked)
+        {
+            if (player == null) player = FindAnyObjectByType<Cube_Player_Movement>();
+            Ray ray = new Ray(cam.transform.position, cam.transform.forward);
+            foreach (RaycastHit h in Sorted(Physics.RaycastAll(ray, hintRange, ~0, QueryTriggerInteraction.Collide)))
+            {
+                if (player != null && h.collider.transform.IsChildOf(player.transform)) continue;
+                h.collider.TryGetComponent(out slot);
+                if (slot != null && slot.isFilled) slot = null;
+                break;
+            }
+        }
+        if (slot != hoveredSlot)
+        {
+            if (hoveredSlot != null) hoveredSlot.SetHovered(false);
+            hoveredSlot = slot;
+            if (hoveredSlot != null) hoveredSlot.SetHovered(true);
+        }
+    }
+
+    static RaycastHit[] Sorted(RaycastHit[] hits)
+    {
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+        return hits;
+    }
+
+    void OnGUI()
+    {
+        if (hintStyle == null)
+        {
+            hintStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, wordWrap = true };
+        }
+        float k = Screen.height / 1080f;
+        hintStyle.fontSize = Mathf.RoundToInt(20 * k);
+        Rect line = new Rect(Screen.width * 0.2f, Screen.height * 0.58f, Screen.width * 0.6f, 34f * k);
+
+        string text = null;
+        if (IsPlacing)
+        {
+            text = canPlace ? $"{recipe.recipeName}: left click to place   (wheel rotate, right click cancel)"
+                            : (invalidReason ?? "Can't place here");
+        }
+        else if (hoveredSlot != null)
+        {
+            int have = GhostSlot.CountAvailable(hoveredSlot.requiredItemID);
+            var building = hoveredSlot.GetComponentInParent<GhostBuilding>();
+            string progress = building != null ? $"   [{building.FilledCount}/{building.SlotCount}]" : "";
+            text = $"F: add {hoveredSlot.requiredItemID}  (you have {have}){progress}";
+        }
+        if (text != null) DrawShadowed(line, text);
+
+        if (message != null && Time.unscaledTime < messageUntil)
+            DrawShadowed(new Rect(line.x, line.y + 40f * k, line.width, line.height), message);
+    }
+
+    void DrawShadowed(Rect r, string text)
+    {
+        Color c = GUI.color;
+        GUI.color = new Color(0f, 0f, 0f, 0.8f);
+        GUI.Label(new Rect(r.x + 2f, r.y + 2f, r.width, r.height), text, hintStyle);
+        GUI.color = Color.white;
+        GUI.Label(r, text, hintStyle);
+        GUI.color = c;
+    }
+}

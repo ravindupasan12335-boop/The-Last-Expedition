@@ -7,6 +7,8 @@ using UnityEngine;
 /// - 1 / 2 / 3 / 4: take out the item in that slot (the current one is put away). Pressing the slot already in hand does nothing.
 /// - G drop / throw: the item leaves its slot.
 /// - All 4 slots full: picking up is refused.
+/// - Picking up something you already have in a slot (a second rock, a second hammer...) doesn't take a new slot:
+///   it goes into the inventory (Tab shows "Stone_10  x2"). Throw / drop the one in hand and the next one comes out.
 /// Every change is printed to the Console.
 ///
 /// Added automatically to the player by Cube_Player_Movement (or add it yourself to tune it).
@@ -46,6 +48,11 @@ public class PlayerInventory : MonoBehaviour
     FirstPersonViewModel viewModel;
 
     public int ActiveSlot => activeSlot;
+
+    // Extra copies of items already in a slot (hidden, carried in the inventory).
+    readonly System.Collections.Generic.List<LiftableObject> stored = new System.Collections.Generic.List<LiftableObject>();
+    /// <summary>Extra copies carried in the inventory (not in a slot).</summary>
+    public System.Collections.Generic.IReadOnlyList<LiftableObject> StoredItems => stored;
 
     // ---------------------------------------------------------------- read-only view (for InventoryItemCounter / UI)
 
@@ -110,7 +117,16 @@ public class PlayerInventory : MonoBehaviour
     public bool TryPickUp(LiftableObject obj)
     {
         if (obj == null || !obj.CanBeLiftedByRay()) return false;
-        if (IndexOf(obj) >= 0) return false;
+        if (IndexOf(obj) >= 0 || stored.Contains(obj)) return false;
+
+        // Already have one of these in a slot: carry this one in the inventory instead of using a new slot.
+        if (IndexOfName(obj.objectName) >= 0)
+        {
+            Store(obj);
+            Log($"Picked up {obj.objectName} -> inventory (you have {CountByName(obj.objectName)})");
+            NotifyChanged();
+            return true;
+        }
 
         int target = FindSlotForNewItem();
         if (target < 0)
@@ -204,6 +220,7 @@ public class PlayerInventory : MonoBehaviour
     /// <summary>G drop / throw / destroyed: the item is no longer ours, so free its slot.</summary>
     void RemoveItemsThatLeftTheHand()
     {
+        stored.RemoveAll(o => o == null);
         for (int i = 0; i < SlotCount; i++)
         {
             Slot s = slots[i];
@@ -216,14 +233,116 @@ public class PlayerInventory : MonoBehaviour
             if (!stillOurs)
             {
                 string name = s.Name;
+                bool wasInHand = i == activeSlot && activeOut;
                 s.Clear();
                 if (i == activeSlot) activeOut = false;
                 Log($"{name} left slot {i + 1} (dropped / thrown)");
+                // Another one in the inventory? It takes the free slot (and comes into the hand if that one was in hand).
+                LiftableObject next = TakeStored(name);
+                if (next != null) RefillSlot(i, next, wasInHand);
                 LogContents();
                 NotifyChanged();
             }
         }
     }
+
+    // ---------------------------------------------------------------- carried copies
+
+    void Store(LiftableObject obj)
+    {
+        obj.gameObject.SetActive(false); // hidden: it is in the bag
+        stored.Add(obj);
+    }
+
+    /// <summary>Takes one carried copy with this name out of the bag (still hidden). Null if none.</summary>
+    LiftableObject TakeStored(string itemName)
+    {
+        for (int i = 0; i < stored.Count; i++)
+        {
+            LiftableObject o = stored[i];
+            if (o != null && SameName(o.objectName, itemName)) { stored.RemoveAt(i); return o; }
+        }
+        return null;
+    }
+
+    void RefillSlot(int index, LiftableObject obj, bool intoHand)
+    {
+        Transform cam = player != null && player.GetComponentInChildren<Camera>() != null ? player.GetComponentInChildren<Camera>().transform : Camera.main != null ? Camera.main.transform : transform;
+        obj.transform.position = cam.position + cam.forward * 0.5f - cam.up * 0.3f; // flies into the hand from here
+        obj.gameObject.SetActive(true);
+        if (intoHand && player != null && !player.IsHoldingLiftable)
+        {
+            player.TakeIntoHand(obj);
+            if (obj.IsHeld)
+            {
+                slots[index].item = obj;
+                activeSlot = index;
+                activeOut = true;
+                Log($"Took the next {obj.objectName} from the inventory -> slot {index + 1}");
+                return;
+            }
+        }
+        // Not into the hand: keep it in the bag.
+        Store(obj);
+    }
+
+    /// <summary>How many items with this name you carry (slots + inventory).</summary>
+    public int CountByName(string itemName)
+    {
+        int n = 0;
+        for (int i = 0; i < SlotCount; i++) if (!slots[i].IsEmpty && SameName(slots[i].Name, itemName)) n++;
+        foreach (LiftableObject o in stored) if (o != null && SameName(o.objectName, itemName)) n++;
+        return n;
+    }
+
+    /// <summary>How many carried items (slots + inventory) match.</summary>
+    public int CountMatching(System.Func<LiftableObject, bool> match)
+    {
+        int n = 0;
+        for (int i = 0; i < SlotCount; i++) if (slots[i].item != null && match(slots[i].item)) n++;
+        foreach (LiftableObject o in stored) if (o != null && match(o)) n++;
+        return n;
+    }
+
+    /// <summary>
+    /// Uses up one carried item that matches (e.g. a rock put into a campfire blueprint): the inventory copies are
+    /// used first, then a slot that isn't in hand, then the one in hand. The item is destroyed. False if none.
+    /// </summary>
+    public bool TryConsume(System.Func<LiftableObject, bool> match)
+    {
+        for (int i = 0; i < stored.Count; i++)
+        {
+            LiftableObject o = stored[i];
+            if (o == null || !match(o)) continue;
+            stored.RemoveAt(i);
+            Destroy(o.gameObject);
+            NotifyChanged();
+            return true;
+        }
+        int pick = -1;
+        for (int i = 0; i < SlotCount; i++)
+        {
+            if (slots[i].item == null || !match(slots[i].item)) continue;
+            if (pick < 0 || (IsSlotInHand(pick) && !IsSlotInHand(i))) pick = i;
+        }
+        if (pick < 0) return false;
+        LiftableObject item = slots[pick].item;
+        if (IsSlotInHand(pick)) { player.StowHeldObject(item); activeOut = false; }
+        slots[pick].Clear();
+        Destroy(item.gameObject);
+        Log($"Used {item.objectName} from slot {pick + 1}");
+        NotifyChanged();
+        return true;
+    }
+
+    int IndexOfName(string itemName)
+    {
+        for (int i = 0; i < SlotCount; i++) if (slots[i].item != null && SameName(slots[i].item.objectName, itemName)) return i;
+        return -1;
+    }
+
+    static bool SameName(string a, string b) =>
+        string.Equals((a ?? "").Trim(), (b ?? "").Trim(), System.StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The active slot if it is empty, otherwise the first empty one. -1 = full.</summary>
     int FindSlotForNewItem()

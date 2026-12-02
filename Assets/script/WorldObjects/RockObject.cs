@@ -7,11 +7,19 @@ using UnityEngine;
 ///
 /// Heavier than the LiftableObject "Max Ray Lift Weight" (12 by default) = too heavy to carry,
 /// it can only be pushed/pulled (right click), like a boulder.
+///
+/// Shared settings (Resources/RockSettings): every rock uses the same hand position / grip / sway, and its SIZE
+/// decides what F does: small = straight into the inventory as "Stone", normal = into your hand, big = too big.
 /// </summary>
 [RequireComponent(typeof(Rigidbody))]
 [RequireComponent(typeof(LiftableObject))]
-public class RockObject : WorldObject
+public class RockObject : WorldObject, IInteractable
 {
+    [Header("Rock: Shared Settings")]
+    [Tooltip("Use the one shared set of hand values + size rules (Assets/Resources/RockSettings) like every other rock. " +
+             "Changing this rock's hand values on its Liftable Object changes them for every rock.")]
+    public bool useSharedRockSettings = true;
+
     [Header("Rock: Grab & Throw")]
     [Tooltip("Weight in kg. Light rocks fly further. Above 12 it can't be carried, only pushed.")]
     public float weight = 2f;
@@ -58,6 +66,7 @@ public class RockObject : WorldObject
         rb = GetComponent<Rigidbody>();
         liftable = GetComponent<LiftableObject>();
         ApplySettings();
+        if (useSharedRockSettings) ApplySharedSettings();
 
         var mat = new PhysicsMaterial(displayName + " (rock)")
         {
@@ -84,6 +93,68 @@ public class RockObject : WorldObject
         if (rb == null) rb = GetComponent<Rigidbody>();
         if (liftable == null) liftable = GetComponent<LiftableObject>();
         ApplySettings();
+        if (useSharedRockSettings) ApplySharedSettings();
+    }
+
+    /// <summary>Copies the shared hand values (RockSettings) onto this rock's Liftable Object.</summary>
+    public void ApplySharedSettings()
+    {
+        if (liftable == null) liftable = GetComponent<LiftableObject>();
+        RockSettings.Instance.hand.ApplyTo(liftable);
+    }
+
+    public enum RockSize { Small, Holdable, Big }
+
+    /// <summary>Biggest side of the rock in the world (metres).</summary>
+    public float Size
+    {
+        get
+        {
+            Bounds b = GetBounds();
+            return Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z));
+        }
+    }
+
+    public RockSize SizeClass
+    {
+        get
+        {
+            RockSettings s = RockSettings.Instance;
+            float size = Size;
+            if (size < s.referenceSize * s.smallBelow) return RockSize.Small;
+            if (size > s.referenceSize * s.bigAbove) return RockSize.Big;
+            return RockSize.Holdable;
+        }
+    }
+
+    /// <summary>F on the rock: small -> inventory, normal -> hand, big -> can't carry.</summary>
+    public void Interact(Cube_Player_Movement player)
+    {
+        if (!useSharedRockSettings) { if (liftable != null) liftable.Interact(player); return; }
+        if (liftable != null && liftable.IsHeld) { liftable.Interact(player); return; }
+
+        switch (SizeClass)
+        {
+            case RockSize.Small:
+            {
+                RockSettings s = RockSettings.Instance;
+                InventoryItemCounter counter = player != null ? player.GetComponent<InventoryItemCounter>() : null;
+                if (counter == null) counter = FindAnyObjectByType<InventoryItemCounter>();
+                if (counter == null || counter.AddItem(s.smallRockItem, 1) <= 0) return;
+                BuildingPlacer.ShowMessage($"{s.smallRockItem} +1  (you have {counter.GetCount(s.smallRockItem)})", 1.5f);
+                Destroy(gameObject);
+                break;
+            }
+            case RockSize.Big:
+            {
+                RockSettings s = RockSettings.Instance;
+                BuildingPlacer.ShowMessage($"Too big to carry ({Size:0.00} m, you can hold up to {s.referenceSize * s.bigAbove:0.00} m)", 2f);
+                break;
+            }
+            default:
+                if (liftable != null) liftable.Interact(player);
+                break;
+        }
     }
 
     /// <summary>Pushes this rock's numbers into the Rigidbody and the LiftableObject.</summary>

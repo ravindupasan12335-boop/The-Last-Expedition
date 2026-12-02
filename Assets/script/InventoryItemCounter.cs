@@ -129,6 +129,13 @@ public class InventoryItemCounter : MonoBehaviour
 
     public bool HasItem(string itemName, int amount = 1) => GetCount(itemName) >= amount;
 
+    /// <summary>Only the stackable resources (sticks, stones, nuts...), not the hand items in the hotbar.</summary>
+    public int GetResourceCount(string itemName)
+    {
+        ItemStack stack = FindResource(itemName);
+        return stack != null ? stack.amount : 0;
+    }
+
     // ---------------------------------------------------------------- stackable resources
 
     /// <summary>Adds a stackable resource (e.g. AddItem("Wood", 3) when a tree is chopped). Returns how many were added.</summary>
@@ -195,6 +202,7 @@ public class InventoryItemCounter : MonoBehaviour
         {
             for (int i = 0; i < PlayerInventory.SlotCount; i++)
                 if (!hotbar.IsSlotEmpty(i)) Add(hotbar.GetSlotName(i), 1);
+            foreach (LiftableObject extra in hotbar.StoredItems) if (extra != null) Add(extra.objectName, 1); // extra copies in the bag
         }
         foreach (ItemStack s in resources) if (s != null) Add(s.itemName, s.amount);
 

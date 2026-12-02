@@ -32,6 +32,15 @@ public class LiftableObjectEditor : Editor
             EditorGUILayout.HelpBox("The greyed-out hand / grip / arm values are set by the Fireaxe script below " +
                                     "(Fire Axe: Pose, at the top of the Fireaxe script). Change them there: they only affect the fire axe.", MessageType.Info);
         }
+        RockObject sharedRock = targets.Length == 1 ? ((LiftableObject)target).GetComponent<RockObject>() : null;
+        if (sharedRock != null && !sharedRock.useSharedRockSettings) sharedRock = null;
+        if (sharedRock != null)
+        {
+            EditorGUILayout.HelpBox("Shared rock settings: the hand / grip / sway values below are the same for EVERY rock. " +
+                                    "Change them here (also in Play mode) and all rocks change. They are saved in Assets/Resources/RockSettings, " +
+                                    "which also has the size rules (small rocks -> inventory, big rocks -> can't carry).", MessageType.Info);
+            if (GUILayout.Button("Open Rock Settings")) Selection.activeObject = RockSettings.Instance;
+        }
         if (driven)
         {
             EditorGUILayout.HelpBox("Weight and Base Follow Speed are set by the Rock Object script below (Rock: Grab & Throw).\n" +
@@ -50,6 +59,14 @@ public class LiftableObjectEditor : Editor
                 EditorGUILayout.PropertyField(p, true);
             }
         }
-        serializedObject.ApplyModifiedProperties();
+        if (serializedObject.ApplyModifiedProperties() && sharedRock != null)
+        {
+            // Save this rock's hand values as the shared ones and give them to every other rock.
+            RockSettings settings = RockSettings.Instance;
+            settings.hand.CopyFrom((LiftableObject)target);
+            if (AssetDatabase.Contains(settings)) EditorUtility.SetDirty(settings);
+            foreach (RockObject r in Object.FindObjectsByType<RockObject>(FindObjectsInactive.Include))
+                if (r != sharedRock && r.useSharedRockSettings) { r.ApplySharedSettings(); EditorUtility.SetDirty(r.GetComponent<LiftableObject>()); }
+        }
     }
 }

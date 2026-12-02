@@ -940,6 +940,9 @@ public class Cube_Player_Movement : MonoBehaviour
     {
         InventoryItemObject item = c.GetComponentInParent<InventoryItemObject>();
         if (item != null && item.isActiveAndEnabled) return item;
+        // Rocks decide by size (small -> inventory, normal -> hand, big -> too big) before their Liftable Object.
+        RockObject rock = c.GetComponentInParent<RockObject>();
+        if (rock != null && rock.isActiveAndEnabled) return rock;
         return c.GetComponentInParent<IInteractable>();
     }
 

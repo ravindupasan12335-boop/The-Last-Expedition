@@ -61,7 +61,11 @@ public class InventoryUI : MonoBehaviour
 
     public bool IsOpen { get; private set; }
     /// <summary>True while any inventory window is open (other scripts use it to leave the cursor alone).</summary>
-    public static bool AnyOpen { get; private set; }
+    static bool inventoryOpen;
+    /// <summary>True while this inventory or another menu (crafting...) is open: the cursor is free for clicking UI.</summary>
+    public static bool AnyOpen { get => inventoryOpen || OtherMenuOpen; private set => inventoryOpen = value; }
+    /// <summary>Set by other menus (e.g. the crafting menu) so the camera doesn't grab the mouse when you click them.</summary>
+    public static bool OtherMenuOpen { get; set; }
 
     readonly List<GameObject> rows = new List<GameObject>();
     CursorLockMode cursorBefore;
