@@ -7,7 +7,7 @@ using UnityEngine.Events;
 ///   Flee:    when the player comes within Alert Range, or the bird is hit, it takes off and flies away from the
 ///            player ("Flee" = flapping), climbing steeply at first and then levelling out.
 ///            After Flight Time it either comes back to its perch (Return After > 0) or is removed.
-///   Dead:    at 0 health it stops flapping and drops to the ground with physics.
+///   Dead:    at 0 health it goes limp (CreatureRagdoll) and drops to the ground.
 /// Put the prefab's root exactly where the feet should rest on the branch.
 /// </summary>
 [DisallowMultipleComponent]
@@ -262,6 +262,11 @@ public class PerchedBirdAI : MonoBehaviour
         state = State.Dead;
         stateTime = 0f;
         if (animator != null) animator.speed = 0f; // keeps the pose it was in
+        if (TryGetComponent(out CreatureRagdoll ragdoll) && ragdoll.Activate(wasFlying ? transform.forward * speed : Vector3.zero, push))
+        {
+            onDeath?.Invoke();
+            return;
+        }
         body.isKinematic = false;
         body.useGravity = true;
         body.linearDamping = 0.3f;

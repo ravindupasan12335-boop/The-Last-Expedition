@@ -8,7 +8,7 @@ using UnityEngine.Events;
 ///                Kick Hit Moment if the player is within Kick Reach), then kicks again every Attack Cooldown.
 ///                It gives up when the player gets further than Lose Range.
 ///   Flee:        when hit it runs away from the player for Flee Duration.
-///   Dead:        falls over (physics) at 0 health.
+///   Dead:        goes limp (CreatureRagdoll) at 0 health.
 /// Animator parameters (OstrichAnimator.controller): Walk (bool), Run (bool), Attack (trigger).
 /// </summary>
 [DisallowMultipleComponent]
@@ -361,6 +361,11 @@ public class OstrichAI : MonoBehaviour
         if (state == State.Dead) return;
         health = 0f;
         SetState(State.Dead);
+        if (TryGetComponent(out CreatureRagdoll ragdoll) && ragdoll.Activate(transform.forward * speed, push))
+        {
+            onDeath?.Invoke();
+            return;
+        }
         body.isKinematic = false;
         body.useGravity = true;
         body.mass = 80f;
