@@ -417,7 +417,11 @@ public class Cube_Player_Movement : MonoBehaviour
 
         playerYaw += mouseX;
         lookYawThisFrame += mouseX;
-        transform.rotation = Quaternion.Euler(0f, playerYaw, 0f);
+        Quaternion turn = Quaternion.Euler(0f, playerYaw, 0f);
+        // Turn the Rigidbody too: with interpolation on, physics writes its own rotation back onto the
+        // transform every frame, so setting only transform.rotation would be undone (player can't turn).
+        if (rb != null) rb.rotation = turn;
+        transform.rotation = turn;
     }
 
     Camera GetActiveCamera()
