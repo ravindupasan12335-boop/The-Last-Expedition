@@ -28,8 +28,8 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: -0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
+  m_LocalScale: {x: 0.74999994, y: 0.74999994, z: 0.74999994}
+  m_ConstrainProportionsScale: 1
   m_Children: []
   m_Father: {fileID: 9056410907892068948}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -118,8 +118,8 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: -0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
+  m_LocalScale: {x: 0.74999994, y: 0.74999994, z: 0.74999994}
+  m_ConstrainProportionsScale: 1
   m_Children: []
   m_Father: {fileID: 9056410907892068948}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -192,6 +192,7 @@ GameObject:
   - component: {fileID: 2894128730121793013}
   - component: {fileID: 8706623701221713089}
   - component: {fileID: 3686211585655038154}
+  - component: {fileID: 6724019395551382017}
   m_Layer: 0
   m_Name: Palm_Leaf
   m_TagString: Untagged
@@ -209,7 +210,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 515.2977, y: 16.99724, z: 21.623423}
-  m_LocalScale: {x: 0.07, y: 0.07, z: 0.07}
+  m_LocalScale: {x: 0.04, y: 0.04, z: 0.04}
   m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 1503560854290006777}
@@ -286,3 +287,48 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: 0}
+--- !u!114 &6724019395551382017
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8567259434472007918}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc07be61dde49da459c299ad128ce5bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::InventoryItemObject
+  displayName: Palm Leaf
+  description: 
+  breakable: 0
+  hitsToBreak: 3
+  spawnOnBreak: []
+  spawnCount: {x: 2, y: 4}
+  spawnScatter: 0.3
+  spawnBurstSpeed: 2
+  hitEffect: {fileID: 0}
+  breakEffect: {fileID: 0}
+  effectLifetime: 3
+  hitSound: {fileID: 0}
+  breakSound: {fileID: 0}
+  soundVolume: 1
+  hitShakeAngle: 0
+  hitShakeDuration: 0.2
+  paintScaleRange: {x: 0.85, y: 1.15}
+  paintRandomYRotation: 1
+  paintRandomTilt: 20
+  paintAlignToSurface: 1
+  paintSinkDepth: 0
+  paintSpacing: 0.3
+  onHit:
+    m_PersistentCalls:
+      m_Calls: []
+  onBreak:
+    m_PersistentCalls:
+      m_Calls: []
+  itemName: Palm Leaf
+  amount: 1
+  pickupSound: {fileID: 0}
+  pickupEffect: {fileID: 0}
+  logPickup: 1

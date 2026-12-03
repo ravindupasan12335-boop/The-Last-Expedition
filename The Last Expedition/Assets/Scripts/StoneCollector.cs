@@ -30,6 +30,7 @@ public class StoneCollector : MonoBehaviour
     private void Update()
     {
         if (playerCamera == null) return;
+        if (InventoryUI.AnyOpen) return; // E / click belong to the inventory window while it is open
 
         bool ePressed = IsKeyEPressed();
         bool clickPressed = IsLeftClickPressed();

@@ -47,7 +47,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TreeRegrowAnchor
   treePrefab: {fileID: 4367707109914165655, guid: 7ca42f30131f8104cb593f2e38a78ee8, type: 3}
   initialSceneTree: {fileID: 0}
-  regrowTimeMinutes: 60
+  regrowTimeMinutes: 0.1
   regrowAnimationDuration: 1
   gizmoBoxSize: {x: 0.6, y: 0.6, z: 0.6}
 --- !u!1001 &3741867809916270592
@@ -97,6 +97,14 @@ PrefabInstance:
     - target: {fileID: 4367114082925643380, guid: 7ca42f30131f8104cb593f2e38a78ee8, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4367707109914165655, guid: 7ca42f30131f8104cb593f2e38a78ee8, type: 3}
+      propertyPath: leafAmount
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 4367707109914165655, guid: 7ca42f30131f8104cb593f2e38a78ee8, type: 3}
+      propertyPath: woodAmount
+      value: 8
       objectReference: {fileID: 0}
     - target: {fileID: 8404780131855004012, guid: 7ca42f30131f8104cb593f2e38a78ee8, type: 3}
       propertyPath: m_Name

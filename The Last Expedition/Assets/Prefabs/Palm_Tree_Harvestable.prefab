@@ -452,10 +452,10 @@ CapsuleCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 2
-  m_Radius: 0.3
+  m_Radius: 0.5
   m_Height: 13
   m_Direction: 2
-  m_Center: {x: -0.42, y: 0.63, z: -6.6}
+  m_Center: {x: -0.28, y: 1, z: -6.6}
 --- !u!54 &6354777902514952698
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -691,7 +691,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 448d6e0643d57054ba942fbe751e013f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HarvestablePalmTree
-  maxHealth: 50
+  maxHealth: 100
   stumpPrefab: {fileID: 1265537279647588252, guid: 3148c80507684f34b8c0bd0dc0be846e, type: 3}
   woodPrefab: {fileID: 4611178625822869543, guid: d560f67df573cc843b5c9073a2e65900, type: 3}
   leafPrefab: {fileID: 8567259434472007918, guid: ff0846ea85fadf44e8801b179dda4b44, type: 3}

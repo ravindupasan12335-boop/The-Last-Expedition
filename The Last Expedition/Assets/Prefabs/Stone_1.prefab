@@ -10,15 +10,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: 21d3b2eccda305a47801649878aa9afb, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.1
+      value: 0.075
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 21d3b2eccda305a47801649878aa9afb, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.1
+      value: 0.075
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 21d3b2eccda305a47801649878aa9afb, type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.1
+      value: 0.075
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 21d3b2eccda305a47801649878aa9afb, type: 3}
       propertyPath: m_LocalPosition.x
@@ -109,7 +109,10 @@ PrefabInstance:
       addedObject: {fileID: 5186988975009750257}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 21d3b2eccda305a47801649878aa9afb, type: 3}
       insertIndex: -1
-      addedObject: {fileID: -3932612334539912533}
+      addedObject: {fileID: 959132049131865335}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 21d3b2eccda305a47801649878aa9afb, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2458855016038961541}
   m_SourcePrefab: {fileID: 100100000, guid: 21d3b2eccda305a47801649878aa9afb, type: 3}
 --- !u!1 &4914017586335493661 stripped
 GameObject:
@@ -186,7 +189,7 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 3, y: 2.7, z: 5}
   m_Center: {x: 0, y: 0.7, z: -0.3}
---- !u!114 &-3932612334539912533
+--- !u!114 &959132049131865335
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -195,9 +198,103 @@ MonoBehaviour:
   m_GameObject: {fileID: 4914017586335493661}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0f98f17a3b236a84a9b886607d6b9a4c, type: 3}
+  m_Script: {fileID: 11500000, guid: bda361ede77c8014bb37d0559a519b93, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::RespawningStone
-  stoneAmount: 1
-  respawnTimeMinutes: 40
-  respawnAnimationDuration: 0.35
+  m_EditorClassIdentifier: Assembly-CSharp::LiftableObject
+  objectName: Object
+  weight: 1
+  maxRayLiftWeight: 12
+  baseFollowSpeed: 14
+  minWeightFactor: 0.25
+  pushPullSpeed: 4.5
+  pushTurnSpeed: 85
+  minHeavyMoveFactor: 0.35
+  orbitObstacleMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  holdInHand: 1
+  handPosition: {x: 0.22, y: -0.21, z: 0.36}
+  handPositionWithAxe: {x: -0.24, y: -0.73, z: 0.41}
+  handEuler: {x: 0.24, y: -18.49, z: 2.23}
+  maxSizeInHand: 0.3
+  handScale: 0.67
+  useOwnGrip: 1
+  gripPositionOffset: {x: -0.06, y: -0.07, z: -0.08}
+  gripRotationOffset: {x: -41.7, y: 10.6, z: -197.2}
+  useOwnArmPose: 0
+  ownElbowHint: {x: 0.45, y: -0.5, z: 0.05}
+  ownFingerCurl: {x: 35, y: 45, z: 30}
+  ownThumbCurl: {x: 10, y: 20, z: 20}
+  ownArmIKWeight: 1
+  chargePullBack: {x: 0.06, y: 0.08, z: -0.18}
+  chargePullBackEuler: {x: -25, y: 0, z: 0}
+  swayRotation: 0.03
+  swayPosition: 0.0002
+  swayRoll: 0.6
+  maxSwayAngle: 15
+  maxSwayDistance: 0.06
+  swaySpring: 120
+  swayDamping: 9
+  pickUpDuration: 0.25
+  drawOnViewModelLayer: 1
+  continuousCollisionTime: 3
+  releaseBlockMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  ignorePlayerAfterThrow: 0.4
+  rescueIfFallen: 1
+  fallRescueDistance: 15
+--- !u!114 &2458855016038961541
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4914017586335493661}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5de9a2d9ee2a9e546a251eb6a49256db, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RockObject
+  displayName: Stone_10
+  description: 
+  breakable: 0
+  hitsToBreak: 4
+  spawnOnBreak: []
+  spawnCount: {x: 2, y: 4}
+  spawnScatter: 0.3
+  spawnBurstSpeed: 2
+  hitEffect: {fileID: 0}
+  breakEffect: {fileID: 0}
+  effectLifetime: 3
+  hitSound: {fileID: 0}
+  breakSound: {fileID: 0}
+  soundVolume: 1
+  hitShakeAngle: 0
+  hitShakeDuration: 0.2
+  paintScaleRange: {x: 0.8, y: 1.2}
+  paintRandomYRotation: 1
+  paintRandomTilt: 25
+  paintAlignToSurface: 1
+  paintSinkDepth: 0.02
+  paintSpacing: 0.6
+  onHit:
+    m_PersistentCalls:
+      m_Calls: []
+  onBreak:
+    m_PersistentCalls:
+      m_Calls: []
+  useSharedRockSettings: 1
+  canCarryAnySize: 1
+  weight: 1
+  holdFollowSpeed: 14
+  bounciness: 0.1
+  friction: 0.7
+  sleepOnStart: 1
+  minImpactSpeed: 5
+  impactHits: 1
+  impactPush: 1
+  impactSound: {fileID: 0}
+  impactEffect: {fileID: 0}
+  coconutKnockSpeed: 2
+  selfBreakSpeed: 0

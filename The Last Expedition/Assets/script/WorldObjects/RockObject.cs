@@ -19,6 +19,8 @@ public class RockObject : WorldObject, IInteractable
     [Tooltip("Use the one shared set of hand values + size rules (Assets/Resources/RockSettings) like every other rock. " +
              "Changing this rock's hand values on its Liftable Object changes them for every rock.")]
     public bool useSharedRockSettings = true;
+    [Tooltip("On = this rock can always be picked up into the hand, even if it is bigger than the shared size limit.")]
+    public bool canCarryAnySize = false;
 
     [Header("Rock: Grab & Throw")]
     [Tooltip("Weight in kg. Light rocks fly further. Above 12 it can't be carried, only pushed.")]
@@ -41,6 +43,8 @@ public class RockObject : WorldObject, IInteractable
     public float impactPush = 1f;
     public AudioClip impactSound;
     public GameObject impactEffect;
+    [Tooltip("A thrown rock hitting a hanging coconut at this speed (m/s) or faster knocks it off the palm tree.")]
+    public float coconutKnockSpeed = 2f;
     [Tooltip("Breaks itself (if Breakable) when it hits something at this speed or faster. 0 = never.")]
     public float selfBreakSpeed = 0f;
 
@@ -147,6 +151,11 @@ public class RockObject : WorldObject, IInteractable
             }
             case RockSize.Big:
             {
+                if (canCarryAnySize)
+                {
+                    if (liftable != null) liftable.Interact(player);
+                    break;
+                }
                 RockSettings s = RockSettings.Instance;
                 BuildingPlacer.ShowMessage($"Too big to carry ({Size:0.00} m, you can hold up to {s.referenceSize * s.bigAbove:0.00} m)", 2f);
                 break;
@@ -172,6 +181,18 @@ public class RockObject : WorldObject, IInteractable
     {
         if (IsHeld) return;
         float speed = collision.relativeVelocity.magnitude;
+
+        // A thrown rock knocks a hanging coconut off its palm tree (only that coconut; the tree isn't damaged).
+        if (speed >= coconutKnockSpeed)
+        {
+            HarvestablePalmTree palm = collision.collider.GetComponentInParent<HarvestablePalmTree>();
+            if (palm != null && palm.TryKnockDownCoconut(collision.collider, -collision.relativeVelocity.normalized * 0.5f))
+            {
+                PlaySound(impactSound, collision.GetContact(0).point);
+                return;
+            }
+        }
+
         if (speed < minImpactSpeed) return;
 
         ContactPoint contact = collision.GetContact(0);

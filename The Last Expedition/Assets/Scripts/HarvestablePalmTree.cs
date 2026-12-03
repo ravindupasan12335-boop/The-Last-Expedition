@@ -4,7 +4,7 @@ using UnityEngine;
 public class HarvestablePalmTree : MonoBehaviour
 {
     [Header("Tree Health")]
-    [SerializeField] private int maxHealth = 50;
+    [SerializeField] private int maxHealth = 100;
     private int currentHealth;
     private bool isFelled = false;
     private bool isInteractable = true;
@@ -42,6 +42,19 @@ public class HarvestablePalmTree : MonoBehaviour
 
     [Header("Attached Canopy Coconuts")]
     [SerializeField] private List<Rigidbody> attachedCoconuts = new List<Rigidbody>();
+
+    [Header("Coconuts: Drink / Eat (shared by every coconut from this tree)")]
+    [Tooltip("Played when you drink a fresh coconut (right click while holding it).")]
+    [SerializeField] private AudioClip coconutDrinkSound;
+    [Tooltip("Played when you eat the inside of an empty coconut (second right click).")]
+    [SerializeField] private AudioClip coconutEatSound;
+    [Range(0f, 1f)] [SerializeField] private float coconutSoundVolume = 1f;
+    [Range(0f, 100f)] [SerializeField] private float coconutWaterPercent = 25f;
+    [Range(0f, 100f)] [SerializeField] private float coconutHungerPercent = 35f;
+    [Tooltip("Weight of a fallen coconut when picked up (kg).")]
+    [SerializeField] private float coconutWeight = 1f;
+    [Tooltip("Biggest side of the coconut while held in the hand (metres).")]
+    [SerializeField] private float coconutSizeInHand = 0.25f;
 
     private TreeRegrowAnchor regrowAnchor;
     private readonly List<Collider> treeColliders = new List<Collider>();
@@ -154,12 +167,9 @@ public class HarvestablePalmTree : MonoBehaviour
         // 1. Detach hanging coconuts so they drop freely
         foreach (Rigidbody coconutRb in attachedCoconuts)
         {
-            if (coconutRb == null) continue;
-            coconutRb.transform.SetParent(null, true);
-            coconutRb.isKinematic = false;
-            coconutRb.useGravity = true;
-            coconutRb.AddForce(Random.insideUnitSphere * 1.2f, ForceMode.Impulse);
+            ReleaseCoconut(coconutRb, Random.insideUnitSphere * 1.2f);
         }
+        attachedCoconuts.Clear();
 
         // 2. Disable all remaining tree colliders so the falling trunk collides with nothing
         foreach (Collider col in GetComponentsInChildren<Collider>())
@@ -194,6 +204,57 @@ public class HarvestablePalmTree : MonoBehaviour
 
         // 7. Completely destroy this fallen tree after the fall delay
         Destroy(gameObject, fallDespawnDelay);
+    }
+
+    /// <summary>
+    /// A thrown rock hit something on this tree: if it was a hanging coconut, that one coconut falls down.
+    /// The tree itself (health, colliders, other coconuts) is not touched. Returns true if a coconut fell.
+    /// </summary>
+    public bool TryKnockDownCoconut(Collider hitCollider, Vector3 push)
+    {
+        if (isFelled || hitCollider == null) return false;
+
+        for (int i = attachedCoconuts.Count - 1; i >= 0; i--)
+        {
+            Rigidbody coconutRb = attachedCoconuts[i];
+            if (coconutRb == null) continue;
+            Transform t = hitCollider.transform;
+            if (t != coconutRb.transform && !t.IsChildOf(coconutRb.transform)) continue;
+
+            attachedCoconuts.RemoveAt(i);
+            ReleaseCoconut(coconutRb, push);
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>Unhooks a coconut from the canopy, lets physics drop it, and makes it a pickable / drinkable coconut.</summary>
+    private void ReleaseCoconut(Rigidbody coconutRb, Vector3 push)
+    {
+        if (coconutRb == null) return;
+        coconutRb.transform.SetParent(null, true);
+        coconutRb.isKinematic = false;
+        coconutRb.useGravity = true;
+        coconutRb.interpolation = RigidbodyInterpolation.Interpolate;
+        coconutRb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        MakeCoconutPickable(coconutRb.gameObject);
+        coconutRb.WakeUp();
+        if (push.sqrMagnitude > 0f) coconutRb.AddForce(push, ForceMode.Impulse);
+    }
+
+    /// <summary>Hanging coconuts can't be grabbed; once on the ground they become hand items (F) you can drink / eat.</summary>
+    private void MakeCoconutPickable(GameObject coconut)
+    {
+        if (coconut.GetComponent<CoconutObject>() != null) return;
+        CoconutObject c = coconut.AddComponent<CoconutObject>(); // also adds its Liftable Object
+        c.Setup(coconutDrinkSound, coconutEatSound, coconutWaterPercent, coconutHungerPercent, coconutSoundVolume);
+
+        LiftableObject l = coconut.GetComponent<LiftableObject>();
+        l.objectName = c.CurrentName;
+        l.weight = coconutWeight;
+        l.holdInHand = true;
+        l.maxSizeInHand = coconutSizeInHand;
+        coconut.GetComponent<Rigidbody>().mass = Mathf.Max(0.1f, coconutWeight);
     }
 
     private bool IsPartOfAttachedCoconut(Transform target)

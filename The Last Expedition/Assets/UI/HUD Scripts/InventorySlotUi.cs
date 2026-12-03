@@ -4,8 +4,15 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public class InventorySlotUI : MonoBehaviour, IPointerClickHandler, ISelectHandler
+public class InventorySlotUI : MonoBehaviour, IPointerClickHandler, ISelectHandler,
+    IPointerEnterHandler, IPointerExitHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
+    /// <summary>Drag callbacks, set by the inventory window (slot index, pointer data).</summary>
+    public Action<int, PointerEventData> BeginDragCallback, DragCallback, EndDragCallback;
+    public Action<int, bool> HoverCallback;
+
+    public int SlotIndex => slotIndex;
+
     [Header("Slot Visual References")]
     [SerializeField] private Image innerFillImage;
     [SerializeField] private Image itemIconImage;
@@ -83,6 +90,55 @@ public class InventorySlotUI : MonoBehaviour, IPointerClickHandler, ISelectHandl
     public void OnSelect(BaseEventData eventData)
     {
         onSlotSelectedCallback?.Invoke(slotIndex);
+    }
+
+    public void OnPointerEnter(PointerEventData eventData) => HoverCallback?.Invoke(slotIndex, true);
+    public void OnPointerExit(PointerEventData eventData) => HoverCallback?.Invoke(slotIndex, false);
+
+    public void OnBeginDrag(PointerEventData eventData)
+    {
+        if (eventData.button != PointerEventData.InputButton.Left) return;
+        BeginDragCallback?.Invoke(slotIndex, eventData);
+    }
+
+    public void OnDrag(PointerEventData eventData)
+    {
+        if (eventData.button != PointerEventData.InputButton.Left) return;
+        DragCallback?.Invoke(slotIndex, eventData);
+    }
+
+    public void OnEndDrag(PointerEventData eventData)
+    {
+        if (eventData.button != PointerEventData.InputButton.Left) return;
+        EndDragCallback?.Invoke(slotIndex, eventData);
+    }
+
+    /// <summary>Hover highlight (on top of the selected colour).</summary>
+    public void SetHovered(bool hovered, bool isSelected)
+    {
+        if (innerFillImage == null) return;
+        Color baseColor = isSelected ? selectedFillColor : normalFillColor;
+        innerFillImage.color = hovered ? Color.Lerp(baseColor, Color.white, 0.18f) : baseColor;
+    }
+
+    /// <summary>Dims the icon while this slot's item is being dragged.</summary>
+    public void SetDragging(bool dragging)
+    {
+        if (itemIconImage != null) itemIconImage.color = dragging ? new Color(1f, 1f, 1f, 0.35f) : Color.white;
+        if (nameText != null) nameText.alpha = dragging ? 0.35f : 1f;
+    }
+
+    public Sprite IconSprite => currentItem != null ? currentItem.icon : null;
+
+    private TextMeshProUGUI cornerText;
+
+    /// <summary>Small label in the top-left corner (the hand slots show their key number, 1-4).</summary>
+    public void SetCornerLabel(string text, Color color)
+    {
+        if (cornerText == null)
+            cornerText = MakeText("Key", TextAlignmentOptions.TopLeft, 18, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(8f, -6f), new Vector2(120f, 24f));
+        cornerText.text = text;
+        cornerText.color = color;
     }
 
     // ---------------------------------------------------------------- texts made on the fly

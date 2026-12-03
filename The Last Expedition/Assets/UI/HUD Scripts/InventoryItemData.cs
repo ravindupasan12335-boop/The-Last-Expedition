@@ -33,6 +33,11 @@ public class InventoryItemData : ScriptableObject
     public float staminaRestore;
     public AudioClip useSound;
 
+    [Header("Dropping")]
+    [Tooltip("Spawned when this item is dragged out of the inventory and there is no picked-up object to drop " +
+             "(e.g. wood from chopped trees). Empty = such items can't be dropped.")]
+    public GameObject worldPrefab;
+
     /// <summary>One line describing what using it does, e.g. "Hunger +30  Water +5".</summary>
     public string EffectsText
     {

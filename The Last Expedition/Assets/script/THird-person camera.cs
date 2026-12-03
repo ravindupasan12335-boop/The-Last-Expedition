@@ -152,7 +152,7 @@ public class ThirdPerson_Camera : MonoBehaviour
         }
 
         // Left/right turning is owned by Cube_Player_Movement (it rotates the player); here we only look up/down.
-        if (!lockCursor || Cursor.lockState == CursorLockMode.Locked)
+        if (!InventoryUI.AnyOpen && (!lockCursor || Cursor.lockState == CursorLockMode.Locked))
         {
             float mouseY = GameInput.GetAxis("Mouse Y") * mouseSensitivity;
             pitch -= mouseY;

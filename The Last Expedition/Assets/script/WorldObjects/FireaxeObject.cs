@@ -66,6 +66,9 @@ public class FireaxeObject : WorldObject
     public LayerMask swingHitMask = ~0;
     [Tooltip("Hits dealt to a WorldObject per swing (a tree with Hits To Break 5 falls after 5 / this swings).")]
     [Min(1)] public int hitsPerSwing = 1;
+    [Tooltip("Damage one swing does to a palm tree (random between min and max, both included). Only the fire axe chops palms.")]
+    public int minTreeDamage = 40;
+    public int maxTreeDamage = 50;
     [Tooltip("Played when the swing starts.")]
     public AudioClip swingSound;
     [Tooltip("Played when the swing hits something.")]
@@ -276,12 +279,22 @@ public class FireaxeObject : WorldObject
             PlaySound(swingHitSound, h.point);
             SpawnEffect(swingHitEffect, h.point, -h.normal);
 
+            HarvestablePalmTree tree = ChopsPalmTrees ? h.collider.GetComponentInParent<HarvestablePalmTree>() : null;
+            if (tree != null)
+            {
+                tree.TakeAxeDamage(Random.Range(minTreeDamage, maxTreeDamage + 1));
+                break;
+            }
+
             WorldObject target = h.collider.GetComponentInParent<WorldObject>();
             if (target != null) target.Hit(h.point, -h.normal, hitsPerSwing);
             else h.collider.SendMessageUpwards("OnAxeHit", h, SendMessageOptions.DontRequireReceiver); // anything else that reacts to the axe
             break;
         }
     }
+
+    /// <summary>Only the fire axe itself chops palm trees; tools and the machete built on this script don't.</summary>
+    protected virtual bool ChopsPalmTrees => GetType() == typeof(FireaxeObject);
 
     protected virtual void OnDisable()
     {

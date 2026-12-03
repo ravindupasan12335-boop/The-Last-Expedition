@@ -30,6 +30,13 @@ public class Cube_Player_Movement : MonoBehaviour
     public PhysicsMaterial lowFrictionColliderMaterial;
     public float wallProbeSkin = 0.08f;
 
+    [Header("Ground Check")]
+    [Tooltip("How far below the feet a downward probe looks for ground. Backs up the collision-based check, " +
+             "which flickers off while walking (the animated body-part colliders keep touching/leaving the ground) " +
+             "and would otherwise leave the player stuck in low air-control: locked direction and unable to stop.")]
+    public float groundProbeDistance = 0.2f;
+    private readonly RaycastHit[] groundProbeHits = new RaycastHit[16];
+
     [Header("Crosshair Interaction (Press F to Grab)")]
     public KeyCode interactKey = KeyCode.F;
     public float interactRange = 12f;
@@ -359,13 +366,23 @@ public class Cube_Player_Movement : MonoBehaviour
         }
 
         groundColliders.RemoveWhere(c => c == null || !c.enabled);
-        isGrounded = groundColliders.Count > 0 && (Time.time - lastJumpTime > 0.15f);
+        isGrounded = (groundColliders.Count > 0 || ProbeGround()) && (Time.time - lastJumpTime > 0.15f);
 
         if (!wasGrounded && isGrounded)
         {
             PlayLandParticles();
         }
         wasGrounded = isGrounded;
+
+        // Inventory / crafting open: the mouse is for the UI, so the player stands still and ignores game keys.
+        if (InventoryUI.AnyOpen)
+        {
+            isMovingInput = false;
+            isSprinting = false;
+            isCrouching = false;
+            UpdateCrouchCollider();
+            return;
+        }
 
         float rawH = GameInput.GetAxisRaw("Horizontal");
         float rawV = GameInput.GetAxisRaw("Vertical");
@@ -410,6 +427,7 @@ public class Cube_Player_Movement : MonoBehaviour
 
     void HandleFirstPersonLook()
     {
+        if (InventoryUI.AnyOpen) return;
         if (Cursor.lockState != CursorLockMode.Locked) return;
 
         // GameInput: the project uses the new Input System only, so UnityEngine.Input would throw.
@@ -417,7 +435,11 @@ public class Cube_Player_Movement : MonoBehaviour
 
         playerYaw += mouseX;
         lookYawThisFrame += mouseX;
-        transform.rotation = Quaternion.Euler(0f, playerYaw, 0f);
+        Quaternion yawRot = Quaternion.Euler(0f, playerYaw, 0f);
+        transform.rotation = yawRot;
+        // The Rigidbody is interpolated, so physics owns the pose and ignores Transform-only changes:
+        // without this the body (and the WASD direction) stays facing the old way while the camera turns.
+        if (rb != null) rb.rotation = yawRot;
     }
 
     Camera GetActiveCamera()
@@ -534,6 +556,14 @@ public class Cube_Player_Movement : MonoBehaviour
             throwCancelled = true;
             chargeNormalized = 0f;
             HideThrowChargeUI();
+            return;
+        }
+
+        // Right click with a coconut in hand: 1st = drink it, 2nd = eat the inside.
+        if (pushedObject == null && heldObject != null && heldObject.IsInHand
+            && heldObject.TryGetComponent(out CoconutObject coconut))
+        {
+            coconut.UseCarried();
             return;
         }
 
@@ -879,6 +909,14 @@ public class Cube_Player_Movement : MonoBehaviour
             return;
         }
 
+        // F while holding a coconut: put it in the inventory (Fresh / Empty Coconut).
+        if (heldObject != null && inventory != null && heldObject.GetComponent<CoconutObject>() != null)
+        {
+            InventoryItemCounter counter = GetComponent<InventoryItemCounter>();
+            if (counter == null) counter = FindAnyObjectByType<InventoryItemCounter>();
+            if (inventory.MoveToBag(heldObject, counter)) return;
+        }
+
         if (heldObject != null)
         {
             if (heldObject.holdInHand && !interactKeyDropsHandItem)
@@ -1026,6 +1064,12 @@ public class Cube_Player_Movement : MonoBehaviour
         if (heldObject != null && heldObject != obj) return;
         obj.gameObject.SetActive(true);
         heldObject = obj;
+    }
+
+    /// <summary>Drops the hand item currently held (used by the inventory window when an item is dragged out).</summary>
+    public void DropHeldLiftable()
+    {
+        if (heldObject != null) ReleaseHeldObject();
     }
 
     /// <summary>Lets go of a box carried in front (not a hand item).</summary>
@@ -1272,11 +1316,18 @@ public class Cube_Player_Movement : MonoBehaviour
     {
         if (rb == null) return;
 
+        // Re-check here too: collision callbacks from the last physics step may have dropped the ground contact.
+        if (!isGrounded && !jumpQueued && Time.time - lastJumpTime > 0.15f && ProbeGround())
+        {
+            isGrounded = true;
+        }
+
         float moveHorizontal = GameInput.GetAxisRaw("Horizontal");
         float moveVertical = GameInput.GetAxisRaw("Vertical");
 
         if (invertLeftRight) moveHorizontal = -moveHorizontal;
         if (invertForwardBack) moveVertical = -moveVertical;
+        if (InventoryUI.AnyOpen) { moveHorizontal = 0f; moveVertical = 0f; }
 
         if (pushedObject != null)
         {
@@ -1294,8 +1345,10 @@ public class Cube_Player_Movement : MonoBehaviour
             }
         }
 
-        Vector3 forwardDir = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
-        Vector3 rightDir = Vector3.ProjectOnPlane(transform.right, Vector3.up).normalized;
+        // Move relative to where the player is looking (mouse yaw), not the possibly stale physics pose.
+        Quaternion lookYaw = Quaternion.Euler(0f, playerYaw, 0f);
+        Vector3 forwardDir = lookYaw * Vector3.forward;
+        Vector3 rightDir = lookYaw * Vector3.right;
 
         Vector3 moveDir = (forwardDir * moveVertical + rightDir * moveHorizontal).normalized;
         moveDir = ApplyAirWallSlide(moveDir);
@@ -1364,6 +1417,43 @@ public class Cube_Player_Movement : MonoBehaviour
     public void ApplyConveyorPush(Vector3 pushVelocity)
     {
         conveyorVelocity += new Vector3(pushVelocity.x, 0f, pushVelocity.z);
+    }
+
+    /// <summary>Sphere-casts down from the bottom of the body collider; true if walkable ground is just below the feet.</summary>
+    bool ProbeGround()
+    {
+        float radius;
+        Vector3 bottom;
+        if (boxCol != null)
+        {
+            Vector3 scale = transform.lossyScale;
+            Vector3 size = Vector3.Scale(boxCol.size, new Vector3(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z)));
+            radius = Mathf.Clamp(Mathf.Min(size.x, size.z) * 0.4f, 0.05f, 0.4f);
+            bottom = transform.TransformPoint(boxCol.center - Vector3.up * (boxCol.size.y * 0.5f));
+        }
+        else
+        {
+            radius = 0.2f;
+            bottom = transform.position;
+        }
+
+        const float lift = 0.1f;
+        Vector3 origin = bottom + Vector3.up * (radius + lift);
+        int count = Physics.SphereCastNonAlloc(origin, radius, Vector3.down, groundProbeHits,
+            lift + groundProbeDistance, ~0, QueryTriggerInteraction.Ignore);
+
+        for (int i = 0; i < count; i++)
+        {
+            RaycastHit hit = groundProbeHits[i];
+            Transform t = hit.collider.transform;
+            if (t == transform || t.IsChildOf(transform)) continue;
+            if (heldObject != null && (t == heldObject.transform || t.IsChildOf(heldObject.transform))) continue;
+            if (hit.collider.attachedRigidbody == rb) continue;
+
+            // distance 0 = the sphere already overlaps something at the feet: count it as standing on it.
+            if (hit.distance <= 0f || hit.normal.y > 0.5f) return true;
+        }
+        return false;
     }
 
     void UpdateGroundContact(Collision collision)

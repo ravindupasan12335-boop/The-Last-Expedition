@@ -7,8 +7,12 @@ public class SimpleAxeHit : MonoBehaviour
     [SerializeField] private int minDamage = 10;
     [SerializeField] private int maxDamage = 20;
 
+    [Tooltip("Old temporary 'chop by clicking' test. Off: trees are now chopped with the Axe / Fire Axe.")]
+    [SerializeField] private bool handChoppingEnabled = false;
+
     private void Awake()
     {
+        if (!handChoppingEnabled) { enabled = false; return; }
         if (playerCamera == null)
         {
             playerCamera = Camera.main;
@@ -17,6 +21,7 @@ public class SimpleAxeHit : MonoBehaviour
 
     private void Update()
     {
+        if (InventoryUI.AnyOpen) return; // the mouse is for the inventory window
         if (Input.GetMouseButtonDown(0))
         {
             TryChop();
