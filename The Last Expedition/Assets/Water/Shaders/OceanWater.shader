@@ -12,8 +12,9 @@ Shader "TheLastExpedition/Ocean"
     {
         [Header(Colour)]
         _ShallowColor ("Shallow Color", Color) = (0.25, 0.85, 0.80, 1)
-        _DeepColor ("Deep Color", Color) = (0.02, 0.17, 0.32, 1)
-        _DepthMaxDistance ("Depth For Deep Color (m)", Range(0.5, 50)) = 8
+        _DeepColor ("Deep Color", Color) = (0.05, 0.3, 0.5, 1)
+        _DepthMaxDistance ("Depth For Deep Color (m)", Range(0.5, 50)) = 14
+        _OpenSeaDepth ("Open Sea Looks This Deep (m)", Range(1, 60)) = 20
         _Clarity ("Clarity (how far you see in)", Range(0.05, 10)) = 2.5
         _HorizonColor ("Horizon Tint", Color) = (0.55, 0.75, 0.85, 1)
 
@@ -92,6 +93,7 @@ Shader "TheLastExpedition/Ocean"
                 half4 _HorizonColor;
                 half4 _FoamColor;
                 float _DepthMaxDistance;
+                float _OpenSeaDepth;
                 float _Clarity;
                 float _Smoothness;
                 float _SpecularStrength;
@@ -128,9 +130,9 @@ Shader "TheLastExpedition/Ocean"
             SAMPLER(sampler_OceanFoamTex);
             TEXTURE2D(_OceanShoreMap);         // water depth below sea level (m), negative on land
             SAMPLER(sampler_OceanShoreMap);
-            float4 _OceanShoreRect;            // origin x, origin z, 1 / size, enabled
+            float4 _OceanShoreRect;            // origin x, origin z, 1 / size x, 1 / size z
             float4 _OceanShoreParams;          // calm depth, swash height, swash speed (rad/s), swash zone
-            float4 _OceanShoreParams2;         // wave size at the waterline, backwash foam
+            float4 _OceanShoreParams2;         // wave size at the waterline, backwash foam, shore map on (1/0)
             float  _OceanTotalSteepness;       // sum of all wave steepness (how rough the sea is)
 
             struct Attributes
@@ -170,8 +172,8 @@ Shader "TheLastExpedition/Ocean"
             // ---------- Shore ----------
             float ShoreDepth(float2 p)
             {
-                if (_OceanShoreRect.w < 0.5) return 10000.0;
-                float2 uv = (p - _OceanShoreRect.xy) * _OceanShoreRect.z;
+                if (_OceanShoreParams2.z < 0.5) return 10000.0;
+                float2 uv = (p - _OceanShoreRect.xy) * _OceanShoreRect.zw;
                 if (any(uv < 0.0) || any(uv > 1.0)) return 10000.0;
                 return SAMPLE_TEXTURE2D_LOD(_OceanShoreMap, sampler_OceanShoreMap, uv, 0).r;
             }
@@ -179,8 +181,8 @@ Shader "TheLastExpedition/Ocean"
             // Blurred depth (spread over several metres): used for colour and foam so nothing has a hard edge.
             float ShoreDepthSmooth(float2 p)
             {
-                if (_OceanShoreRect.w < 0.5) return 10000.0;
-                float2 uv = (p - _OceanShoreRect.xy) * _OceanShoreRect.z;
+                if (_OceanShoreParams2.z < 0.5) return 10000.0;
+                float2 uv = (p - _OceanShoreRect.xy) * _OceanShoreRect.zw;
                 if (any(uv < 0.0) || any(uv > 1.0)) return 10000.0;
                 return SAMPLE_TEXTURE2D_LOD(_OceanShoreMap, sampler_OceanShoreMap, uv, 0).g;
             }
@@ -357,23 +359,30 @@ Shader "TheLastExpedition/Ocean"
                 float3 sceneColor = SampleSceneColor(refrUV);
 
                 // Smoothed seabed depth from the shore map: a soft, wide fade from shallow to deep, no hard line.
-                bool hasShoreMap = _OceanShoreRect.w > 0.5;
+                bool hasShoreMap = _OceanShoreParams2.z > 0.5;
                 float smoothDepth = ShoreDepthSmooth(i.positionWS.xz);
                 float colourDepth = hasShoreMap ? clamp(smoothDepth, 0.0, 1000.0) : waterDepth;
+                // Open sea never gets darker than this depth looks, however deep it really is (no dark patches far out).
+                colourDepth = min(colourDepth, _OpenSeaDepth);
 
                 // Water colour by depth
-                float depth01 = smoothstep(0.0, 1.0, saturate(colourDepth / _DepthMaxDistance));
+                // Gentle curve from shallow to deep colour (no point where it suddenly changes)
+                float depth01 = 1.0 - exp(-colourDepth / max(_DepthMaxDistance * 0.45, 0.01));
                 float3 waterColor = lerp(_ShallowColor.rgb, _DeepColor.rgb, depth01);
-                float transmittance = exp(-waterDepth / _Clarity);
-                if (hasShoreMap) transmittance *= 1.0 - smoothstep(0.0, _DepthMaxDistance * 0.75, colourDepth);
-                float3 seenThrough = sceneColor * lerp(float3(1, 1, 1), _ShallowColor.rgb, 0.55);
-                float3 color = lerp(waterColor, seenThrough, transmittance);
+
+                // Seeing the ground through the water. Where the ground is far below (e.g. past the end of
+                // the beach) show water colour instead of the dark seabed, and fade the whole see-through
+                // effect out gently before the drop-off, so there is no dividing line.
+                float tView = exp(-waterDepth / _Clarity);
+                float3 seenThrough = lerp(waterColor, sceneColor * lerp(float3(1, 1, 1), _ShallowColor.rgb, 0.55), tView);
+                float seeFade = hasShoreMap ? 1.0 - smoothstep(0.0, _DepthMaxDistance * 0.35, colourDepth) : 1.0;
+                float3 color = lerp(waterColor, seenThrough, seeFade);
 
                 // Lighting
                 Light mainLight = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
                 float shadow = lerp(0.6, 1.0, mainLight.shadowAttenuation);
                 float NdotL = saturate(dot(N, mainLight.direction));
-                color *= lerp(0.55, 1.0, NdotL) * mainLight.color * shadow + SampleSH(N) * 0.35;
+                color *= lerp(0.72, 1.0, NdotL) * mainLight.color * shadow + SampleSH(N) * 0.4;
 
                 // Light glowing through the thin tops of the waves (brightest looking towards the sun)
                 float crest = saturate(offset.y / max(_OceanWaveHeightScale, 0.001) + 0.15);

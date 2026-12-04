@@ -148,9 +148,9 @@ public class OceanSurface : MonoBehaviour
 
     // Shore map: water depth below sea level (m) on a grid over the ocean. Negative = land.
     float[] shoreDepths;
-    int shoreRes;
+    int shoreResX, shoreResZ, bakedMapResolution;
     Vector2 shoreOrigin;
-    float shoreSize;
+    float shoreSizeX, shoreSizeZ;
     float shoreSeaLevel;
     Texture2D shoreTexture;
     bool shoreDirty = true;
@@ -171,6 +171,16 @@ public class OceanSurface : MonoBehaviour
 
     /// <summary>The flat sea level (the Ocean object's height).</summary>
     public float SeaLevel => transform.position.y;
+
+    // The ocean honours its Transform scale: "size" is stretched by scale X / Z, "depth" by scale Y.
+    Vector3 AbsScale { get { Vector3 s = transform.lossyScale; return new Vector3(Mathf.Abs(s.x), Mathf.Abs(s.y), Mathf.Abs(s.z)); } }
+    /// <summary>Width of the ocean in metres (size x Transform scale X).</summary>
+    public float WorldSizeX => size * Mathf.Max(0.001f, AbsScale.x);
+    /// <summary>Length of the ocean in metres (size x Transform scale Z).</summary>
+    public float WorldSizeZ => size * Mathf.Max(0.001f, AbsScale.z);
+    /// <summary>How deep the body of water goes, in metres (depth x Transform scale Y).</summary>
+    public float WorldDepth => depth * Mathf.Max(0.001f, AbsScale.y);
+    Vector3 builtScale;
 
     // ------------------------------------------------------------------ Unity
 
@@ -202,7 +212,7 @@ public class OceanSurface : MonoBehaviour
     void OnBeginCamera(ScriptableRenderContext context, Camera cam)
     {
         Vector3 p = cam.transform.position;
-        Shader.SetGlobalFloat(CamUnderwaterId, IsUnderwater(p) && ContainsXZ(p) && p.y > SeaLevel - depth ? 1f : 0f);
+        Shader.SetGlobalFloat(CamUnderwaterId, IsUnderwater(p) && ContainsXZ(p) && p.y > SeaLevel - WorldDepth ? 1f : 0f);
     }
 
     void OnDestroy()
@@ -267,19 +277,23 @@ public class OceanSurface : MonoBehaviour
     public void BakeShore()
     {
         shoreDirty = false;
-        int res = Mathf.Clamp(shoreMapResolution, 8, 1024);
-        float half = size * 0.5f;
-        Vector2 origin = new Vector2(transform.position.x - half, transform.position.z - half);
+        float sizeX = WorldSizeX, sizeZ = WorldSizeZ;
+        // Square map cells; the longer side gets shoreMapResolution cells.
+        float texel = Mathf.Max(sizeX, sizeZ) / Mathf.Clamp(shoreMapResolution, 8, 1024);
+        int resX = Mathf.Clamp(Mathf.CeilToInt(sizeX / texel), 8, 2048);
+        int resZ = Mathf.Clamp(Mathf.CeilToInt(sizeZ / texel), 8, 2048);
+        Vector2 origin = new Vector2(transform.position.x - sizeX * 0.5f, transform.position.z - sizeZ * 0.5f);
+        float worldDepth = WorldDepth;
         float top = SeaLevel + 500f;
-        float maxDist = 500f + depth + 5f;
-        var depths = new float[res * res];
+        float maxDist = 500f + worldDepth + 5f;
+        var depths = new float[resX * resZ];
 
         Physics.SyncTransforms();
-        for (int z = 0; z < res; z++)
-        for (int x = 0; x < res; x++)
+        for (int z = 0; z < resZ; z++)
+        for (int x = 0; x < resX; x++)
         {
-            float wx = origin.x + (x + 0.5f) / res * size;
-            float wz = origin.y + (z + 0.5f) / res * size;
+            float wx = origin.x + (x + 0.5f) / resX * sizeX;
+            float wz = origin.y + (z + 0.5f) / resZ * sizeZ;
             int count = Physics.RaycastNonAlloc(new Vector3(wx, top, wz), Vector3.down, rayHits, maxDist, ~0, QueryTriggerInteraction.Ignore);
             float best = float.MaxValue;
             for (int h = 0; h < count; h++)
@@ -290,30 +304,32 @@ public class OceanSurface : MonoBehaviour
                 if (body != null && !body.isKinematic) continue;                             // crates, the player...
                 if (rayHits[h].distance < best) best = rayHits[h].distance;
             }
-            depths[z * res + x] = best < float.MaxValue ? SeaLevel - (top - best) : depth;
+            depths[z * resX + x] = best < float.MaxValue ? SeaLevel - (top - best) : worldDepth;
         }
 
         shoreDepths = depths;
-        shoreRes = res;
+        shoreResX = resX;
+        shoreResZ = resZ;
         shoreOrigin = origin;
-        shoreSize = size;
+        shoreSizeX = sizeX;
+        shoreSizeZ = sizeZ;
         shoreSeaLevel = SeaLevel;
+        bakedMapResolution = shoreMapResolution;
 
-        // Second channel: the same depths blurred over ~8 m, for soft colour and foam (no hard lines).
-        float texel = size / res;
-        int radius = Mathf.Clamp(Mathf.RoundToInt(8f / texel), 1, 24);
-        float[] smooth = BoxBlur(BoxBlur(depths, res, radius), res, radius);
-        var packed = new float[res * res * 2];
+        // Second channel: the same depths blurred over ~14 m, for soft colour and foam (no hard lines).
+        int radius = Mathf.Clamp(Mathf.RoundToInt(14f / texel), 1, 24);
+        float[] smooth = BoxBlur(BoxBlur(depths, resX, resZ, radius), resX, resZ, radius);
+        var packed = new float[resX * resZ * 2];
         for (int i = 0; i < depths.Length; i++)
         {
             packed[i * 2] = depths[i];
             packed[i * 2 + 1] = smooth[i];
         }
 
-        if (shoreTexture == null || shoreTexture.width != res || shoreTexture.format != TextureFormat.RGFloat)
+        if (shoreTexture == null || shoreTexture.width != resX || shoreTexture.height != resZ || shoreTexture.format != TextureFormat.RGFloat)
         {
             DestroySafe(shoreTexture);
-            shoreTexture = new Texture2D(res, res, TextureFormat.RGFloat, false, true)
+            shoreTexture = new Texture2D(resX, resZ, TextureFormat.RGFloat, false, true)
             {
                 name = "Ocean Shore Map",
                 hideFlags = HideFlags.DontSave,
@@ -326,24 +342,24 @@ public class OceanSurface : MonoBehaviour
     }
 
     // Separable box blur (x then z), clamped at the edges.
-    static float[] BoxBlur(float[] src, int res, int r)
+    static float[] BoxBlur(float[] src, int resX, int resZ, int r)
     {
         var tmp = new float[src.Length];
         var dst = new float[src.Length];
         float inv = 1f / (2 * r + 1);
-        for (int z = 0; z < res; z++)
-        for (int x = 0; x < res; x++)
+        for (int z = 0; z < resZ; z++)
+        for (int x = 0; x < resX; x++)
         {
             float sum = 0f;
-            for (int k = -r; k <= r; k++) sum += src[z * res + Mathf.Clamp(x + k, 0, res - 1)];
-            tmp[z * res + x] = sum * inv;
+            for (int k = -r; k <= r; k++) sum += src[z * resX + Mathf.Clamp(x + k, 0, resX - 1)];
+            tmp[z * resX + x] = sum * inv;
         }
-        for (int z = 0; z < res; z++)
-        for (int x = 0; x < res; x++)
+        for (int z = 0; z < resZ; z++)
+        for (int x = 0; x < resX; x++)
         {
             float sum = 0f;
-            for (int k = -r; k <= r; k++) sum += tmp[Mathf.Clamp(z + k, 0, res - 1) * res + x];
-            dst[z * res + x] = sum * inv;
+            for (int k = -r; k <= r; k++) sum += tmp[Mathf.Clamp(z + k, 0, resZ - 1) * resX + x];
+            dst[z * resX + x] = sum * inv;
         }
         return dst;
     }
@@ -352,9 +368,9 @@ public class OceanSurface : MonoBehaviour
     {
         if (shoreDepths == null) return true;
         if (Application.isPlaying) return false; // ocean doesn't move during play
-        float half = size * 0.5f;
-        Vector2 origin = new Vector2(transform.position.x - half, transform.position.z - half);
-        return shoreRes != Mathf.Clamp(shoreMapResolution, 8, 1024) || !Mathf.Approximately(shoreSize, size) ||
+        float sizeX = WorldSizeX, sizeZ = WorldSizeZ;
+        Vector2 origin = new Vector2(transform.position.x - sizeX * 0.5f, transform.position.z - sizeZ * 0.5f);
+        return shoreMapResolution != bakedMapResolution || Mathf.Abs(shoreSizeX - sizeX) > 0.01f || Mathf.Abs(shoreSizeZ - sizeZ) > 0.01f ||
                (origin - shoreOrigin).sqrMagnitude > 0.0001f || Mathf.Abs(shoreSeaLevel - SeaLevel) > 0.001f;
     }
 
@@ -371,7 +387,7 @@ public class OceanSurface : MonoBehaviour
     /// <summary>Is this x/z over the ocean (inside its square)? Outside it there is no ocean at all.</summary>
     public bool ContainsXZ(Vector3 worldPosition)
     {
-        Vector3 local = worldPosition - transform.position;
+        Vector3 local = transform.InverseTransformPoint(worldPosition);
         float half = size * 0.5f;
         return Mathf.Abs(local.x) <= half && Mathf.Abs(local.z) <= half;
     }
@@ -535,18 +551,18 @@ public class OceanSurface : MonoBehaviour
     float ShoreDepth(Vector2 p)
     {
         if (!ShoreActive) return 10000f;
-        float u = (p.x - shoreOrigin.x) / shoreSize;
-        float v = (p.y - shoreOrigin.y) / shoreSize;
+        float u = (p.x - shoreOrigin.x) / shoreSizeX;
+        float v = (p.y - shoreOrigin.y) / shoreSizeZ;
         if (u < 0f || v < 0f || u > 1f || v > 1f) return 10000f;
         // Bilinear, like the GPU (texel centres at +0.5, clamped at the edges)
-        float x = u * shoreRes - 0.5f, y = v * shoreRes - 0.5f;
+        float x = u * shoreResX - 0.5f, y = v * shoreResZ - 0.5f;
         int x0 = Mathf.FloorToInt(x), y0 = Mathf.FloorToInt(y);
         float tx = x - x0, ty = y - y0;
-        int max = shoreRes - 1;
-        int xa = Mathf.Clamp(x0, 0, max), xb = Mathf.Clamp(x0 + 1, 0, max);
-        int ya = Mathf.Clamp(y0, 0, max), yb = Mathf.Clamp(y0 + 1, 0, max);
-        float d00 = shoreDepths[ya * shoreRes + xa], d10 = shoreDepths[ya * shoreRes + xb];
-        float d01 = shoreDepths[yb * shoreRes + xa], d11 = shoreDepths[yb * shoreRes + xb];
+        int maxX = shoreResX - 1, maxZ = shoreResZ - 1;
+        int xa = Mathf.Clamp(x0, 0, maxX), xb = Mathf.Clamp(x0 + 1, 0, maxX);
+        int ya = Mathf.Clamp(y0, 0, maxZ), yb = Mathf.Clamp(y0 + 1, 0, maxZ);
+        float d00 = shoreDepths[ya * shoreResX + xa], d10 = shoreDepths[ya * shoreResX + xb];
+        float d01 = shoreDepths[yb * shoreResX + xa], d11 = shoreDepths[yb * shoreResX + xb];
         return Mathf.Lerp(Mathf.Lerp(d00, d10, tx), Mathf.Lerp(d01, d11, tx), ty);
     }
 
@@ -601,10 +617,10 @@ public class OceanSurface : MonoBehaviour
         bool shore = ShoreActive;
         Shader.SetGlobalTexture(ShoreMapId, shore ? shoreTexture : (Texture)Texture2D.blackTexture);
         Shader.SetGlobalVector(ShoreRectId, shore
-            ? new Vector4(shoreOrigin.x, shoreOrigin.y, 1f / shoreSize, 1f)
+            ? new Vector4(shoreOrigin.x, shoreOrigin.y, 1f / shoreSizeX, 1f / shoreSizeZ)
             : Vector4.zero);
         Shader.SetGlobalVector(ShoreParamsId, new Vector4(calmDepth, shore ? swashHeight : 0f, 2f * Mathf.PI / swashPeriod, swashZone));
-        Shader.SetGlobalVector(ShoreParams2Id, new Vector4(waveSizeAtShore, backwashFoam, 0f, 0f));
+        Shader.SetGlobalVector(ShoreParams2Id, new Vector4(waveSizeAtShore, backwashFoam, shore ? 1f : 0f, 0f));
         Shader.SetGlobalFloat(TotalSteepnessId, totalSteepnessPacked);
         Shader.SetGlobalTexture(FoamTexId, OceanFoamTexture.Get());
         Shader.SetGlobalFloat(TimeId, oceanTime);
@@ -631,8 +647,9 @@ public class OceanSurface : MonoBehaviour
     void BuildMeshIfNeeded()
     {
         var filter = GetComponent<MeshFilter>();
-        if (!meshDirty && mesh != null && filter.sharedMesh == mesh) return;
+        if (!meshDirty && mesh != null && filter.sharedMesh == mesh && transform.lossyScale == builtScale) return;
         meshDirty = false;
+        builtScale = transform.lossyScale;
 
         if (mesh == null)
         {
@@ -640,27 +657,39 @@ public class OceanSurface : MonoBehaviour
         }
         mesh.Clear();
 
+        // When the Transform stretches the ocean, add more squares that way so the waves stay smooth.
         int n = Mathf.Clamp(resolution, 2, 250);
-        int vertsPerSide = n + 1;
-        var vertices = new Vector3[vertsPerSide * vertsPerSide];
+        Vector3 sc = AbsScale;
+        int nx = Mathf.Max(2, Mathf.RoundToInt(n * Mathf.Max(1f, sc.x)));
+        int nz = Mathf.Max(2, Mathf.RoundToInt(n * Mathf.Max(1f, sc.z)));
+        const int MaxCells = 250 * 250 * 4; // keep the mesh a sensible size (~250k vertices)
+        if (nx * nz > MaxCells)
+        {
+            float shrink = Mathf.Sqrt((float)MaxCells / (nx * nz));
+            nx = Mathf.Max(2, Mathf.FloorToInt(nx * shrink));
+            nz = Mathf.Max(2, Mathf.FloorToInt(nz * shrink));
+        }
+        int vertsX = nx + 1, vertsZ = nz + 1;
+        var vertices = new Vector3[vertsX * vertsZ];
         var normals = new Vector3[vertices.Length];
         var uvs = new Vector2[vertices.Length];
         float half = size * 0.5f;
-        float step = size / n;
+        float stepX = size / nx, stepZ = size / nz;
 
-        for (int z = 0; z < vertsPerSide; z++)
-        for (int x = 0; x < vertsPerSide; x++)
+        for (int z = 0; z < vertsZ; z++)
+        for (int x = 0; x < vertsX; x++)
         {
-            int i = z * vertsPerSide + x;
-            vertices[i] = new Vector3(-half + x * step, 0f, -half + z * step);
+            int i = z * vertsX + x;
+            vertices[i] = new Vector3(-half + x * stepX, 0f, -half + z * stepZ);
             normals[i] = Vector3.up;
-            uvs[i] = new Vector2((float)x / n, (float)z / n);
+            uvs[i] = new Vector2((float)x / nx, (float)z / nz);
         }
 
-        var triangles = new int[n * n * 6];
+        int vertsPerSide = vertsX;
+        var triangles = new int[nx * nz * 6];
         int t = 0;
-        for (int z = 0; z < n; z++)
-        for (int x = 0; x < n; x++)
+        for (int z = 0; z < nz; z++)
+        for (int x = 0; x < nx; x++)
         {
             int i = z * vertsPerSide + x;
             triangles[t++] = i;
@@ -773,13 +802,13 @@ public class OceanSurface : MonoBehaviour
     void OnDrawGizmosSelected()
     {
         Gizmos.color = new Color(0.2f, 0.6f, 1f, 0.5f);
-        Gizmos.DrawWireCube(transform.position, new Vector3(size, maxWaveHeight * 2f, size));
+        Gizmos.DrawWireCube(transform.position, new Vector3(WorldSizeX, maxWaveHeight * 2f, WorldSizeZ));
 
         // Big arrow showing which way the waves roll
         Vector2 f = FlowVector;
         Vector3 dir = new Vector3(f.x, 0f, f.y);
         Vector3 side = new Vector3(-dir.z, 0f, dir.x);
-        float len = Mathf.Max(10f, size * 0.15f);
+        float len = Mathf.Max(10f, Mathf.Min(WorldSizeX, WorldSizeZ) * 0.15f);
         Vector3 start = transform.position + Vector3.up * (maxWaveHeight + 1f) - dir * len * 0.5f;
         Vector3 tip = start + dir * len;
         Gizmos.color = Color.yellow;

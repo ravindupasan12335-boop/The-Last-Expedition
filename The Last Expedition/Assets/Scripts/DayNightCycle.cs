@@ -67,6 +67,12 @@ public class DayNightCycle : MonoBehaviour
     public bool IsNight => CycleProgress >= DayFraction;
     public bool IsMoonlightActive { get; private set; }
 
+    // Used by DynamicSkyController to place the sun/moon/stars in the procedural sky.
+    public Vector3 SunDirection { get; private set; } = Vector3.up;
+    public Vector3 MoonDirection { get; private set; } = Vector3.down;
+    public Transform SunVisual => sunVisual;
+    public Transform MoonVisual => moonVisual;
+
     private float DaySeconds => Mathf.Max(1f, dayDurationMinutes * 60f);
     private float NightSeconds => Mathf.Max(1f, nightDurationMinutes * 60f);
     private float TotalSeconds => DaySeconds + NightSeconds;
@@ -137,11 +143,15 @@ public class DayNightCycle : MonoBehaviour
         {
             float dayT = CycleProgress / DayFraction; // 0 = dawn, 0.5 = noon, 1.0 = dusk
             IsMoonlightActive = false;
+            SunDirection = ArcDirection(Mathf.Lerp(0f, 180f, dayT));
+            MoonDirection = ArcDirection(Mathf.Lerp(180f, 360f, dayT));
             UpdateDay(dayT);
         }
         else
         {
             float nightT = (CycleProgress - DayFraction) / (1f - DayFraction); // 0 = night start, 1 = night end
+            SunDirection = ArcDirection(Mathf.Lerp(180f, 360f, nightT));
+            MoonDirection = ArcDirection(Mathf.Lerp(0f, 180f, nightT));
             UpdateNight(nightT);
         }
     }
@@ -263,6 +273,13 @@ public class DayNightCycle : MonoBehaviour
         }
 
         ApplyLighting(lightColor, lightIntensity, ambientColor, skyExposure);
+    }
+
+    // Direction from the arc center toward a point on the sun/moon arc (same path as PositionSkyBody).
+    private Vector3 ArcDirection(float arcAngleDeg)
+    {
+        float rad = arcAngleDeg * Mathf.Deg2Rad;
+        return (Quaternion.Euler(0f, yawAngle, 0f) * new Vector3(-Mathf.Cos(rad), Mathf.Sin(rad), 0f)).normalized;
     }
 
     private void PositionSkyBody(Transform body, float arcAngleDeg, bool faceCenter)

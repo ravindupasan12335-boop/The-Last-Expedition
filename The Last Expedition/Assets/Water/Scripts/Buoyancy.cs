@@ -101,7 +101,7 @@ public class Buoyancy : MonoBehaviour
         WaterBody body = WaterBody.FindAt(p, objectHeight);
         if (body != null) { height = body.SurfaceHeight; return true; }
         // Only over the ocean's square and above its bottom: no invisible sea past the edge.
-        if (ocean != null && ocean.ContainsXZ(p) && p.y > ocean.SeaLevel - ocean.depth)
+        if (ocean != null && ocean.ContainsXZ(p) && p.y > ocean.SeaLevel - ocean.WorldDepth)
         {
             height = ocean.GetWaterHeight(p);
             return true;
