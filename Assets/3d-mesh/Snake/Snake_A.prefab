@@ -134,19 +134,31 @@ MonoBehaviour:
   stabDamage: 20
   thrownDamage: 12
   minThrownSpeed: 4
+  alertRange: 4
   attackRange: 2.5
-  calmRange: 4
+  calmRange: 6
   strikeReach: 3
+  strikeLunge: 1
+  strikeSpeed: 1.7
+  attackCooldown: 1
+  strikeFacingAngle: 35
   attackDamage: 12
-  strikeMoment: 0.42
+  strikeHitMoment: 0.42
   knockback: 4
   turnSpeed: 240
-  fleeSpeed: 4
-  fleeDuration: 4
+  fleeBodyLengthsPerSecond: 0.9
+  fleeAccelerationTime: 0.6
+  fleeTurnSpeed: 140
+  syncAnimationToSpeed: 1
+  fleeDuration: 1.5
   groundMask:
     serializedVersion: 2
     m_Bits: 4294967295
+  animatorController: {fileID: 0}
+  ragdollOnDeath: 1
+  deathPush: 1.2
   removeAfter: 5
+  sinkDuration: 2
   onHurt:
     m_PersistentCalls:
       m_Calls: []
@@ -808,6 +820,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Model
       objectReference: {fileID: 0}
+    - target: {fileID: 2429880754846899477, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 6315fe18399677444aaa4897e44c64f7, type: 2}
     - target: {fileID: 5866666021909216657, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
       propertyPath: m_Controller
       value: 
