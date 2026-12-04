@@ -12,7 +12,8 @@ using UnityEngine.Video;
 /// plays on its own flip-out screen (no extra window):
 ///   - no charge left: a "Battery" from your inventory is put in (no battery = it can't turn on)
 ///   - new memory chips you carry are uploaded first (they leave the inventory), then the newest video plays
-///   - A / D or the arrow keys = previous / next video, Space = pause, R or Esc = put it down again
+///   - Q / E or the arrow keys = previous / next video, P = pause, R or Esc = put it down again
+/// You can keep walking, running and looking around while a video plays (Walk While Watching).
 /// The battery only drains while the screen is on. When it is empty a new Battery is put in if you have one.
 /// </summary>
 [RequireComponent(typeof(Rigidbody))]
@@ -22,6 +23,10 @@ public class VideoCameraObject : WorldObject
     [Header("Video Camera: Keys")]
     [Tooltip("Brings the camera up to your eyes and turns the screen on / off while you hold it.")]
     public KeyCode watchKey = KeyCode.R;
+    [Tooltip("Previous / next video and pause while watching (the arrow keys also switch videos).")]
+    public KeyCode previousKey = KeyCode.Q, nextKey = KeyCode.E, pauseKey = KeyCode.P;
+    [Tooltip("On = you can walk, run, jump and look around while a video plays. Off = you stand still while watching.")]
+    public bool walkWhileWatching = true;
 
     [Header("Video Camera: Battery")]
     [Tooltip("Inventory item that powers it.")]
@@ -136,9 +141,9 @@ public class VideoCameraObject : WorldObject
         }
 
         if (GameInput.GetKeyDown(watchKey) || GameInput.GetKeyDown(KeyCode.Escape)) { TurnOff(true); return; }
-        if (GameInput.GetKeyDown(KeyCode.D) || GameInput.GetKeyDown(KeyCode.RightArrow)) Play(Index + 1);
-        if (GameInput.GetKeyDown(KeyCode.A) || GameInput.GetKeyDown(KeyCode.LeftArrow)) Play(Index - 1);
-        if (GameInput.GetKeyDown(KeyCode.Space) && player != null) { wantPlay = !wantPlay; if (wantPlay) player.Play(); else player.Pause(); }
+        if (GameInput.GetKeyDown(nextKey) || GameInput.GetKeyDown(KeyCode.RightArrow)) Play(Index + 1);
+        if (GameInput.GetKeyDown(previousKey) || GameInput.GetKeyDown(KeyCode.LeftArrow)) Play(Index - 1);
+        if (GameInput.GetKeyDown(pauseKey) && player != null) { wantPlay = !wantPlay; if (wantPlay) player.Play(); else player.Pause(); }
 
         Charge -= Time.deltaTime;
         if (Charge <= 0f)
@@ -234,6 +239,7 @@ public class VideoCameraObject : WorldObject
 
     void LockPlayer(bool on)
     {
+        if (on && walkWhileWatching) on = false;   // keep walking / looking around
         if (on == menuLocked) return;
         menuLocked = on;
         InventoryUI.OtherMenuOpen = on;   // no walking / looking around while watching
@@ -279,8 +285,11 @@ public class VideoCameraObject : WorldObject
         Recording r = Library[Index];
         r.isNew = false;
         wantPlay = true;
-        player.Stop();
         player.SetDirectAudioVolume(0, volume);
+        bool same = (r.clip != null && player.source == VideoSource.VideoClip && player.clip == r.clip)
+                 || (r.clip == null && !string.IsNullOrWhiteSpace(r.file) && player.source == VideoSource.Url && player.url == ResolveFile(r.file));
+        if (same && player.isPrepared) { player.time = 0; player.Play(); return; }   // same video: rewind (Stop + Play of the same file can hang)
+        player.Stop();
         if (r.clip != null) { player.source = VideoSource.VideoClip; player.clip = r.clip; player.Play(); }
         else if (!string.IsNullOrWhiteSpace(r.file)) { player.source = VideoSource.Url; player.url = ResolveFile(r.file); player.Play(); }
         else { player.clip = null; player.url = ""; }
@@ -391,18 +400,18 @@ public class VideoCameraObject : WorldObject
 
     void OnGUI()
     {
-        if (!Held) return;
+        if (!Held || (!Watching && InventoryUI.AnyOpen)) return;
         float k = Screen.height / 1080f;
         if (hintStyle == null) hintStyle = new GUIStyle(GUI.skin.label) { wordWrap = false };
         hintStyle.fontSize = Mathf.RoundToInt(19 * k);
         string hint;
-        if (Watching) hint = $"A / D  other video      Space  pause      {watchKey}  lower the camera";
+        if (Watching) hint = $"{previousKey} / {nextKey}  other video      {pauseKey}  pause      {watchKey}  lower the camera";
         else
         {
             int fresh = MemoryChipObject.Carried.Count;
             hint = $"Video camera   battery {BatteryText()}   videos {Library.Count}" + (fresh > 0 ? $"   ({fresh} new chip{(fresh > 1 ? "s" : "")} to upload)" : "") + $"   [{watchKey}] watch";
         }
-        Rect r = new Rect(24 * k, Screen.height - 190 * k, 1400 * k, 32 * k);
+        Rect r = new Rect(24 * k, Screen.height - 250 * k, 1400 * k, 32 * k);
         GUI.color = new Color(0, 0, 0, 0.85f); GUI.Label(new Rect(r.x + 2, r.y + 2, r.width, r.height), hint, hintStyle);
         GUI.color = Color.white; GUI.Label(r, hint, hintStyle);
     }

@@ -598,7 +598,7 @@ public class PlayerInventory : MonoBehaviour
         for (int i = 0; i < stored.Count; i++)
         {
             LiftableObject o = stored[i];
-            if (o == null || !SameName(o.objectName, itemName)) continue;
+            if (o == null || !SameName(o.objectName, itemName) || StoryItem.BlocksDrop(o, false)) continue;
             stored.RemoveAt(i);
             PlaceInWorld(o.gameObject, position, velocity);
             NotifyChanged();
@@ -607,7 +607,7 @@ public class PlayerInventory : MonoBehaviour
         int pick = -1;
         for (int i = 0; i < SlotCount; i++)
         {
-            if (!slots[i].IsHoldable || !SameName(slots[i].Name, itemName)) continue;
+            if (!slots[i].IsHoldable || !SameName(slots[i].Name, itemName) || StoryItem.BlocksDrop(slots[i].item, false)) continue;
             if (pick < 0 || (IsSlotInHand(pick) && !IsSlotInHand(i))) pick = i;
         }
         return pick >= 0 && DropFromSlot(pick, position, velocity);
@@ -616,6 +616,7 @@ public class PlayerInventory : MonoBehaviour
     bool DropFromSlot(int index, Vector3 position, Vector3 velocity)
     {
         Slot s = slots[index];
+        if (s.item != null && StoryItem.BlocksDrop(s.item)) return false;   // story items stay with the player
         bool inHand = IsSlotInHand(index);
         string itemName = s.Name;
         if (s.isAxe)

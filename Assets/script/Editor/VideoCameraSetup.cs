@@ -88,6 +88,12 @@ public static class VideoCameraSetup
         var rb = GetOrAdd<Rigidbody>(root); rb.mass = 1f; rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
         var lift = GetOrAdd<LiftableObject>(root);
         var cam = GetOrAdd<VideoCameraObject>(root);
+        var story = GetOrAdd<StoryItem>(root);   // listed under STORY ITEMS, can't be dropped
+        story.storyName = "Video Camera"; story.order = 1; story.canBeDropped = false;
+        story.inspectEuler = new Vector3(12f, 215f, 0f);
+        if (string.IsNullOrWhiteSpace(story.description))
+            story.description = "A battered camcorder with a flip-out screen. It still works - if it has a battery.\n\n"
+                + "Hold it and press R to upload memory chips and watch the old recordings.";
         cam.displayName = "Video Camera";
         cam.description = "An old camcorder. Hold it and press R to watch the videos on the memory chips you find. Needs a Battery.";
         cam.breakable = false; cam.hitShakeAngle = 0f;

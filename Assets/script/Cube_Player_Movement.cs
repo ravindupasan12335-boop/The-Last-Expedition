@@ -415,6 +415,8 @@ public class Cube_Player_Movement : MonoBehaviour
 
         if (GameInput.GetKeyDown(putDownItemKey) && !(putDownItemKey == CurrentChargeKey && heldObject != null))
         {
+            if (heldObject != null && StoryItem.BlocksDrop(heldObject)) { } // story items (crafting book, camera) can't be dropped
+            else
             // A spear throws with the right mouse, so G just drops it.
             if (heldObject != null && heldObject.holdInHand && !isChargingThrow) ReleaseHeldObject();
             else DropRightHandItem();
@@ -708,7 +710,11 @@ public class Cube_Player_Movement : MonoBehaviour
             spear.TryStab(transform);
         }
 
-        if (GameInput.GetKeyDown(chargeKey) && !(spear != null && spear.IsStabbing))
+        if (GameInput.GetKeyDown(chargeKey) && StoryItem.BlocksDrop(heldObject))
+        {
+            // story items (crafting book, camera) can't be thrown or dropped: no charging
+        }
+        else if (GameInput.GetKeyDown(chargeKey) && !(spear != null && spear.IsStabbing))
         {
             isChargingThrow = true;
             throwChargeStartTime = Time.time;

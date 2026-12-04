@@ -103,6 +103,7 @@ GameObject:
   - component: {fileID: 5381797798232301596}
   - component: {fileID: 1919643404865466914}
   - component: {fileID: 4581142335727052288}
+  - component: {fileID: 7155184066137329969}
   m_Layer: 0
   m_Name: Video Camera
   m_TagString: Untagged
@@ -271,11 +272,15 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   watchKey: 114
+  previousKey: 113
+  nextKey: 101
+  pauseKey: 112
+  walkWhileWatching: 1
   batteryItem: Battery
   secondsPerBattery: 300
   startCharge: 0
   uploadSeconds: 2
-  viewDistance: 0.17
+  screenFill: 0.42
   viewOffset: {x: 0, y: -0.005}
   raiseSeconds: 0.35
   screenRenderer: {fileID: 2814198220278145394}
@@ -285,6 +290,26 @@ MonoBehaviour:
   switchOnSound: {fileID: 0}
   switchOffSound: {fileID: 0}
   uploadSound: {fileID: 0}
+--- !u!114 &7155184066137329969
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5429265451258185305}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9496f1a54baf84240ad1e6171cb270d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::StoryItem
+  storyName: Video Camera
+  description: 'A battered camcorder with a flip-out screen. It still works - if it has a battery.
+
+
+    Hold it and press R to upload memory chips and watch the old recordings.'
+  canBeDropped: 0
+  inspectEuler: {x: 12, y: 215, z: 0}
+  order: 1
 --- !u!1 &6016778714095632595
 GameObject:
   m_ObjectHideFlags: 0

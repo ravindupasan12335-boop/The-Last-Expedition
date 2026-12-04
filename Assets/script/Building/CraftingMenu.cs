@@ -4,6 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// Press B (or the Crafting button in the Tab inventory) to open the crafting / building notebook.
+/// Locked until the player picks up the Crafting Book, if the scene has one (see CraftingBookObject).
 /// Items (axe, spear...) are crafted in your hands: Craft -> materials are used, a progress bar runs for the
 /// recipe's Craft Time, then you get the item. Structures (campfire...) are placed as a blueprint instead.
 /// It lists every Build Recipe in Resources/Building/Recipes
@@ -56,6 +57,7 @@ public class CraftingMenu : MonoBehaviour
 
     public void Open()
     {
+        if (!IsOpen && CraftingBookObject.Locked) { BuildingPlacer.ShowMessage(CraftingBookObject.LockedMessage, 3f); return; }   // crafting book not found yet
         InventoryUIController newInventory = FindAnyObjectByType<InventoryUIController>();
         if (newInventory != null && newInventory.IsOpen) newInventory.SetInventoryOpen(false);
         if (IsOpen || InventoryUI.AnyOpen) return;

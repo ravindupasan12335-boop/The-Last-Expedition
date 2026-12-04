@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 /// Simple save game (one slot per scene), used by shelters (F > Save game) and loaded with F9 or from a shelter.
 /// Saves: where the player is, health / hunger / water / stamina, the stackable inventory items (Stick x5, Stone x3...),
 /// the time of day, the weather, and every finished shelter (with its durability).
-/// Also: memory chips picked up, videos uploaded into the video camera and its battery charge.
+/// Also: whether the crafting book was found, memory chips picked up, videos uploaded into the video camera and its battery charge.
 /// Not saved (yet): hand / hotbar tools, items lying in the world, unfinished blueprints.
 /// File: Application.persistentDataPath/save_[scene].json
 /// </summary>
@@ -28,6 +28,7 @@ public static class SaveSystem
         public List<string> chipsCarried = new List<string>();
         public List<Video> videos = new List<Video>();
         public float cameraCharge = -1f;
+        public bool craftingUnlocked;
     }
 
     static Data pending;
@@ -61,6 +62,7 @@ public static class SaveSystem
         foreach (VideoCameraObject.Recording r in VideoCameraObject.Library) d.videos.Add(new Video { id = r.id, title = r.title, file = r.file, note = r.note });
         var cam = UnityEngine.Object.FindAnyObjectByType<VideoCameraObject>(FindObjectsInactive.Include);
         if (cam != null) d.cameraCharge = cam.Charge;
+        d.craftingUnlocked = CraftingBookObject.Unlocked;
         try
         {
             File.WriteAllText(PathFor(d.scene), JsonUtility.ToJson(d, true));
@@ -152,6 +154,7 @@ public static class SaveSystem
         foreach (string id in d.chipsCarried) { MemoryChipObject c = MemoryChipObject.Find(id); if (c != null) c.Collect(false); }
         var cam = UnityEngine.Object.FindAnyObjectByType<VideoCameraObject>(FindObjectsInactive.Include);
         if (cam != null && d.cameraCharge >= 0f) cam.Charge = d.cameraCharge;
+        if (d.craftingUnlocked) CraftingBookObject.Unlock();
         foreach (Shelter sh in d.shelters)
         {
             var prefab = Resources.Load<GameObject>("Building/Shelters/" + sh.id);
