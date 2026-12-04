@@ -109,7 +109,7 @@ public class GhostSlot : MonoBehaviour, IInteractable
         var counter = FindAnyObjectByType<InventoryItemCounter>();
         var inv = FindAnyObjectByType<PlayerInventory>();
         int n = counter != null ? counter.GetResourceCount(itemID) : 0;
-        if (inv != null) n += inv.CountMatching(o => Matches(o, itemID));
+        if (inv != null) n += inv.CountMatching(o => Matches(o, itemID)) + inv.StackCountInSlots(itemID);   // + sticks... stacked in hand slots
         return n;
     }
 
@@ -118,9 +118,10 @@ public class GhostSlot : MonoBehaviour, IInteractable
     {
         InventoryItemCounter counter = player != null ? player.GetComponent<InventoryItemCounter>() : null;
         if (counter == null) counter = FindAnyObjectByType<InventoryItemCounter>();
-        if (counter != null && counter.GetResourceCount(itemID) > 0 && counter.RemoveItem(itemID, 1)) return true;
         PlayerInventory inv = player != null ? player.GetComponent<PlayerInventory>() : null;
         if (inv == null) inv = FindAnyObjectByType<PlayerInventory>();
+        int stacked = inv != null ? inv.StackCountInSlots(itemID) : 0;   // sticks... stacked in hand slots
+        if (counter != null && counter.GetResourceCount(itemID) + stacked > 0 && counter.RemoveItem(itemID, 1)) return true;
         return inv != null && inv.TryConsume(o => Matches(o, itemID));
     }
 

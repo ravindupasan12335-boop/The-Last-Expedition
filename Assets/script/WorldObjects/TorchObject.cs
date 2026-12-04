@@ -3,7 +3,13 @@ using UnityEngine;
 /// <summary>
 /// BRANCH: a torch. Grab it with F (it goes into your hand like a rock), G throws it.
 /// It gives light (a Light is created at the top of the model if none is assigned), flickers like fire,
-/// and can burn out. While holding it, the Toggle Key lights / puts it out.
+/// shows its Flame Effect (fire particles) while lit, and can burn out.
+/// FIRE TORCH rules (Light Only From Fire on):
+///   - It starts OUT: you have to light it yourself at a burning campfire - hold it and press F on the
+///     campfire, or hold the head into the flames.
+///   - The Toggle Key (R) only puts it out.
+///   - Rain puts it out (unless you are under a shelter / roof), and it can't be lit in the rain.
+///   - A lit torch held at an unlit campfire lights the campfire (F).
 /// Hand position, size in hand, grip and sway are on the Liftable Object script.
 /// </summary>
 [RequireComponent(typeof(Rigidbody))]
@@ -41,6 +47,19 @@ public class TorchObject : WorldObject
     public KeyCode toggleKey = KeyCode.R;
     [Tooltip("Only lit while in your hand (goes out when dropped / thrown).")]
     public bool onlyLitWhenHeld = false;
+    [Tooltip("A real fire torch: R can't light it, only a burning campfire can (F on the fire, or hold it into the flames).")]
+    public bool lightOnlyFromFire = true;
+    [Tooltip("Lights by itself when its flame end is this close to a burning campfire (metres, 0 = only with F).")]
+    [Min(0f)] public float lightFromFireDistance = 0.9f;
+
+    [Header("Torch: Rain")]
+    [Tooltip("Rain puts the flame out (not under a shelter or a roof), and it can't be lit while it rains on it.")]
+    public bool goesOutInRain = true;
+    [Tooltip("Seconds of rain on the flame before it goes out.")]
+    [Min(0f)] public float secondsInRainToGoOut = 2.5f;
+    [Tooltip("Rain lighter than this doesn't matter.")]
+    [Range(0f, 1f)] public float minRain = 0.15f;
+    public AudioClip hissSound;
     public AudioClip igniteSound;
     public AudioClip extinguishSound;
 
@@ -48,9 +67,15 @@ public class TorchObject : WorldObject
     float fuelLeft;
     float noiseSeed;
     bool lit;
+    float rainTimer, nextRainCheck, nextFireCheck;
+    bool rainOnFlame;
 
     public bool IsLit => lit;
     public float FuelLeft => fuelLeft;
+    /// <summary>Is rain falling on the flame right now (not sheltered)?</summary>
+    public bool IsInRain => rainOnFlame;
+    /// <summary>World position of the flame (the top of the torch).</summary>
+    public Vector3 FlamePosition => torchLight != null ? torchLight.transform.position : transform.TransformPoint(FlameLocalPosition());
 
     void Reset()
     {
@@ -104,8 +129,20 @@ public class TorchObject : WorldObject
     void Update()
     {
         bool held = liftable != null && liftable.IsHeld;
+        UpdateRain();
 
-        if (held && toggleKey != KeyCode.None && GameInput.GetKeyDown(toggleKey)) SetLit(!lit, true);
+        if (held && toggleKey != KeyCode.None && GameInput.GetKeyDown(toggleKey))
+        {
+            if (lit) SetLit(false, true);
+            else if (lightOnlyFromFire) BuildingPlacer.ShowMessage("Light the torch at a burning campfire", 2f);
+            else TryLight(true);
+        }
+        if (!lit && lightFromFireDistance > 0f && Time.time >= nextFireCheck)
+        {
+            nextFireCheck = Time.time + 0.2f;
+            CampfireObject fire = CampfireObject.LitFireNear(FlamePosition, lightFromFireDistance);
+            if (fire != null && TryLight(true) && held) BuildingPlacer.ShowMessage("Torch lit", 1.5f);
+        }
         if (onlyLitWhenHeld && lit && !held) SetLit(false, true);
         if (onlyLitWhenHeld && !lit && held && litOnStart && fuelLeftOk) SetLit(true, true);
 
@@ -129,6 +166,63 @@ public class TorchObject : WorldObject
 
     bool fuelLeftOk => burnTime <= 0f || fuelLeft > 0f;
 
+    /// <summary>Rain on the flame: counts up and puts it out.</summary>
+    void UpdateRain()
+    {
+        if (!goesOutInRain) { rainOnFlame = false; return; }
+        if (Time.time >= nextRainCheck)
+        {
+            nextRainCheck = Time.time + 0.25f;
+            rainOnFlame = ShelterObject.RainNow() >= minRain && !IsCovered();
+        }
+        if (!lit || !rainOnFlame) { rainTimer = 0f; return; }
+        rainTimer += Time.deltaTime;
+        if (rainTimer < secondsInRainToGoOut) return;
+        rainTimer = 0f;
+        PlaySound(hissSound, FlamePosition);
+        SetLit(false, true);
+        if (liftable != null && liftable.IsHeld) BuildingPlacer.ShowMessage("The rain put your torch out", 2f);
+    }
+
+    /// <summary>A shelter, a roof or anything solid above the flame keeps the rain off.</summary>
+    bool IsCovered()
+    {
+        Vector3 p = FlamePosition;
+        if (ShelterObject.IsSheltered(p)) return true;
+        Transform player = liftable != null && liftable.IsHeld ? FindPlayerRoot() : null;
+        foreach (RaycastHit h in Physics.RaycastAll(p + Vector3.up * 0.3f, Vector3.up, 25f, ~0, QueryTriggerInteraction.Ignore))
+        {
+            Transform t = h.collider.transform;
+            if (t.IsChildOf(transform) || (player != null && t.IsChildOf(player))) continue;
+            if (h.collider.attachedRigidbody != null && !h.collider.attachedRigidbody.isKinematic) continue; // loose items
+            return true;
+        }
+        return false;
+    }
+
+    static Transform FindPlayerRoot()
+    {
+        var p = FindAnyObjectByType<Cube_Player_Movement>();
+        return p != null ? p.transform : null;
+    }
+
+    /// <summary>
+    /// Tries to light the torch (from a campfire or, without Light Only From Fire, by itself).
+    /// Fails in the rain or without fuel. Returns true if it is lit now.
+    /// </summary>
+    public bool TryLight(bool showWhy)
+    {
+        if (lit) return true;
+        if (!fuelLeftOk) { if (showWhy) BuildingPlacer.ShowMessage("The torch is burnt out", 2f); return false; }
+        if (goesOutInRain && ShelterObject.RainNow() >= minRain && !IsCovered())
+        {
+            if (showWhy) BuildingPlacer.ShowMessage("Too wet - you can't light the torch in the rain", 2f);
+            return false;
+        }
+        SetLit(true, true);
+        return true;
+    }
+
     /// <summary>Lights or puts out the torch.</summary>
     public void SetLit(bool on, bool playSound)
     {
@@ -143,7 +237,11 @@ public class TorchObject : WorldObject
             torchLight.range = range;
             torchLight.shadows = shadows;
         }
-        if (flameEffect != null) flameEffect.SetActive(on);
+        if (flameEffect != null)
+        {
+            flameEffect.SetActive(on);
+            if (on) foreach (ParticleSystem ps in flameEffect.GetComponentsInChildren<ParticleSystem>(true)) ps.Play(true);
+        }
     }
 
     /// <summary>Adds fuel (seconds). Relights it if it had burnt out and is in hand.</summary>

@@ -11,6 +11,7 @@ using UnityEngine.InputSystem;
 /// <summary>
 /// The inventory window (Tab).
 ///   Left: the BAG grid (everything you carry that isn't in a hand slot), one slot per item with its count.
+///         Only once the BACKPACK is found: before that the grid is hidden and everything goes in the hand slots.
 ///   Right: the 4 HAND SLOTS (the same 4 slots shown at the bottom of the screen while playing), above the item
 ///          picture / details. Only hand items (rock, coconut, axe...) in these slots can be held (keys 1-4).
 /// Click a slot to see its name, picture and description (from its InventoryItemData in Resources/Items).
@@ -91,6 +92,7 @@ public class InventoryUIController : MonoBehaviour
     private Button inspectButton;
     private int hoveredSlotIndex = -1;
     private bool isOpen;
+    private GameObject bagLockedLabel;
     private InventoryItemCounter counter;
     private PlayerInventory hotbar;
 
@@ -335,8 +337,38 @@ public class InventoryUIController : MonoBehaviour
         }
     }
 
+    /// <summary>No backpack: the bag grid is hidden and a note says to find one.</summary>
+    void UpdateBagLock()
+    {
+        if (gridContainer == null) return;
+        bool hasBag = hotbar == null || hotbar.HasBackpack;   // no player (UI test scene): show the bag
+        if (gridContainer.gameObject.activeSelf != hasBag) gridContainer.gameObject.SetActive(hasBag);
+        if (!hasBag && bagLockedLabel == null) MakeBagLockedLabel();
+        if (bagLockedLabel != null && bagLockedLabel.activeSelf == hasBag) bagLockedLabel.SetActive(!hasBag);
+        if (!hasBag && !IsHand(selectedSlotIndex)) selectedSlotIndex = totalSlots;   // select hand slot 1 instead
+    }
+
+    void MakeBagLockedLabel()
+    {
+        var grid = (RectTransform)gridContainer;
+        var label = new GameObject("Bag_Locked", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
+        var rt = label.rectTransform;
+        rt.SetParent(grid.parent, false);
+        rt.anchorMin = grid.anchorMin; rt.anchorMax = grid.anchorMax; rt.pivot = grid.pivot;
+        rt.anchoredPosition = grid.anchoredPosition; rt.sizeDelta = grid.sizeDelta;
+        rt.SetSiblingIndex(grid.GetSiblingIndex() + 1);
+        label.text = "NO BAG\n\n<size=70%>Find a backpack to carry more.\nUntil then everything has to fit in your 4 hand slots.</size>";
+        label.fontSize = 34;
+        label.alignment = TextAlignmentOptions.Center;
+        label.textWrappingMode = TextWrappingModes.Normal;
+        label.color = new Color(1f, 1f, 1f, 0.75f);
+        label.raycastTarget = false;
+        bagLockedLabel = label.gameObject;
+    }
+
     public void RefreshInventoryUI()
     {
+        UpdateBagLock();
         var owned = new List<string>();
         if (counter != null) owned.AddRange(counter.BagItemNames);
         else foreach (InventoryItemData d in items) if (d != null) owned.Add(d.itemName);
@@ -494,9 +526,10 @@ public class InventoryUIController : MonoBehaviour
         InventorySlotUI slot = hit != null ? hit.GetComponentInParent<InventorySlotUI>() : null;
         if (slot != null && allSlots.Contains(slot)) return slot;
 
-        // Fallback: test the slot rectangles directly.
+        // Fallback: test the slot rectangles directly (not the hidden bag grid).
         foreach (InventorySlotUI s in allSlots)
         {
+            if (!s.gameObject.activeInHierarchy) continue;
             if (RectTransformUtility.RectangleContainsScreenPoint((RectTransform)s.transform, e.position, e.pressEventCamera))
                 return s;
         }
@@ -519,6 +552,7 @@ public class InventoryUIController : MonoBehaviour
         var corners = new Vector3[4];
         foreach (InventorySlotUI s in slots)
         {
+            if (!s.gameObject.activeInHierarchy) continue;
             ((RectTransform)s.transform).GetWorldCorners(corners);
             Vector2 a = RectTransformUtility.WorldToScreenPoint(cam, corners[0]);
             Vector2 b = RectTransformUtility.WorldToScreenPoint(cam, corners[2]);
@@ -794,18 +828,9 @@ public class InventoryUIController : MonoBehaviour
         title.rectTransform.anchoredPosition = new Vector2(0f, 6f);
         title.rectTransform.sizeDelta = new Vector2(0f, 30f);
 
-        for (int i = 0; i < n; i++)
-        {
-            InventorySlotUI slot = Instantiate(slotPrefab, row);
-            slot.name = $"Story_Slot_{i + 1}";
-            var rt = (RectTransform)slot.transform;
-            rt.anchorMin = rt.anchorMax = new Vector2(0f, 0.5f);
-            rt.pivot = new Vector2(0f, 0.5f);
-            rt.sizeDelta = new Vector2(storySlotSize, storySlotSize);
-            rt.anchoredPosition = new Vector2(i * (storySlotSize + storySlotGap), 0f);
-            slot.Initialize(StoryBase + i, SelectStory, InspectStory);
-            storySlots.Add(slot);
-        }
+        storyRow = row;
+        for (int i = 0; i < n; i++) AddStorySlot();
+        LayoutStorySlots();
 
         var go = new GameObject("Inspect_Button", typeof(RectTransform), typeof(Image), typeof(Button));
         var brt = (RectTransform)go.transform;
@@ -830,10 +855,45 @@ public class InventoryUIController : MonoBehaviour
         go.SetActive(false);
     }
 
+    RectTransform storyRow;
+
+    void AddStorySlot()
+    {
+        int i = storySlots.Count;
+        InventorySlotUI slot = Instantiate(slotPrefab, storyRow);
+        slot.name = $"Story_Slot_{i + 1}";
+        var rt = (RectTransform)slot.transform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0f, 0.5f);
+        rt.pivot = new Vector2(0f, 0.5f);
+        slot.Initialize(StoryBase + i, SelectStory, InspectStory);
+        storySlots.Add(slot);
+    }
+
+    /// <summary>More story items than slots (many notes): the slots get smaller so they all fit in the row.</summary>
+    void LayoutStorySlots()
+    {
+        int n = storySlots.Count;
+        if (n == 0 || storyRow == null) return;
+        float width = storyRow.sizeDelta.x;
+        float size = Mathf.Min(storySlotSize, (width - (n - 1) * storySlotGap) / n);
+        float used = n * size + (n - 1) * storySlotGap;
+        for (int i = 0; i < n; i++)
+        {
+            var rt = (RectTransform)storySlots[i].transform;
+            rt.sizeDelta = new Vector2(size, size);
+            rt.anchoredPosition = new Vector2((width - used) * 0.5f + i * (size + storySlotGap), 0f);
+        }
+    }
+
     void RefreshStory()
     {
         if (storySlots.Count == 0) return;
         storyOwned = StoryItem.Owned();
+        if (storyOwned.Count > storySlots.Count)
+        {
+            while (storySlots.Count < storyOwned.Count) AddStorySlot();
+            LayoutStorySlots();
+        }
         if (selectedStory >= storyOwned.Count) selectedStory = -1;
         for (int i = 0; i < storySlots.Count; i++)
         {

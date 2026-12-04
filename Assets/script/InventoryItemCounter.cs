@@ -10,6 +10,7 @@ using UnityEngine.Events;
 ///   1. The 4-slot hotbar (PlayerInventory): every slot's item counts as 1 of its Object Name.
 ///   2. Stackable resources you add from code: AddItem("Wood", 3), RemoveItem("Wood", 1)...
 ///      (for things that don't need a hand slot: wood from trees, stones, berries...)
+///      Without the backpack there is no bag: AddItem puts them in a hand slot instead (0 added = slots full).
 ///
 /// Read:   GetCount("Rock"), HasItem("Wood", 5), Counts (all names -> amounts), ItemNames
 /// Listen: onInventoryChanged (Inspector UnityEvent) or the InventoryChanged C# event.
@@ -142,6 +143,8 @@ public class InventoryItemCounter : MonoBehaviour
     public int AddItem(string itemName, int amount = 1)
     {
         if (string.IsNullOrWhiteSpace(itemName) || amount <= 0) return 0;
+        // No backpack = no bag: it has to fit in a hand slot (stacks with the same item, or an empty slot).
+        if (hotbar != null && !hotbar.HasBackpack) return hotbar.AddStackToSlots(itemName, amount);
         ItemStack stack = FindResource(itemName);
         if (stack == null) { stack = new ItemStack { itemName = itemName.Trim(), amount = 0 }; resources.Add(stack); }
         int before = stack.amount;
@@ -209,6 +212,7 @@ public class InventoryItemCounter : MonoBehaviour
     public void RegisterCarriedObject(string itemName, GameObject obj)
     {
         if (obj == null || string.IsNullOrWhiteSpace(itemName)) return;
+        if (hotbar != null && !hotbar.HasBackpack && hotbar.AttachToStack(itemName, obj)) return;   // it went into a hand slot
         string key = Key(itemName);
         if (!carriedObjects.TryGetValue(key, out List<GameObject> list)) carriedObjects[key] = list = new List<GameObject>();
         list.Add(obj);

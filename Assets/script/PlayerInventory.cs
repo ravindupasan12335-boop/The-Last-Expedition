@@ -10,6 +10,9 @@ using UnityEngine;
 /// - Hand items can only be held from one of these slots.
 /// - F on a hand item: it goes into a free slot and into your hand. Already have one in a slot, or all 4 slots full:
 ///   it goes into the bag (the inventory grid) instead.
+/// - NO BACKPACK (BackpackObject not found yet): there is no bag. Everything has to fit in the 4 slots: small items
+///   (sticks, nuts, batteries...) stack in a slot ("Stick x5"), and when all 4 slots are full nothing more can be
+///   picked up. Finding the backpack unlocks the bag (the inventory grid).
 /// - 1 / 2 / 3 / 4: take out the item in that slot (the current one is put away).
 /// - G drop / throw: the item leaves its slot (the next one of the same kind comes out of the bag).
 /// - F while holding a coconut: it is put in the bag.
@@ -60,6 +63,55 @@ public class PlayerInventory : MonoBehaviour
     InventoryItemCounter counter;
 
     public int ActiveSlot => activeSlot;
+
+    /// <summary>Has the player found the backpack? Without it there is no bag, only the 4 slots.</summary>
+    public bool HasBackpack => BackpackObject.Unlocked;
+
+    /// <summary>Called by BackpackObject when the backpack is picked up (or a save game changes it).</summary>
+    public void OnBackpackChanged()
+    {
+        Log(HasBackpack ? "Backpack found: the bag (inventory grid) is unlocked" : "No backpack: only the 4 hand slots");
+        NotifyChanged();
+    }
+
+    static void ShowSlotsFull() => BuildingPlacer.ShowMessage("Hand slots full - find a backpack to carry more", 2f);
+
+    /// <summary>
+    /// No backpack: a stackable item (stick, nut...) goes into a hand slot instead of the bag. Joins a slot that
+    /// already has that item, otherwise takes an empty slot (not the one in hand if another is free).
+    /// Returns how many were added (0 = all slots full).
+    /// </summary>
+    public int AddStackToSlots(string itemName, int amount)
+    {
+        if (string.IsNullOrWhiteSpace(itemName) || amount <= 0) return 0;
+        int target = -1;
+        for (int i = 0; i < SlotCount && target < 0; i++)
+            if (slots[i].IsResource && SameName(slots[i].resName, itemName)) target = i;
+        for (int i = 0; i < SlotCount && target < 0; i++)
+            if (i != activeSlot && slots[i].IsEmpty) target = i;
+        if (target < 0 && slots[activeSlot].IsEmpty) target = activeSlot;
+        if (target < 0) { ShowSlotsFull(); Log($"Hand slots full - can't pick up {itemName}"); return 0; }
+
+        Slot s = slots[target];
+        if (!s.IsResource) { s.resName = itemName.Trim(); s.resCount = 0; s.resObjects = new List<GameObject>(); }
+        s.resCount += amount;
+        Log($"{itemName} x{amount} -> slot {target + 1} (now {s.resCount})");
+        NotifyChanged();
+        return amount;
+    }
+
+    /// <summary>No backpack: remembers the hidden world object of a stack in a slot (so it can be dropped again).</summary>
+    public bool AttachToStack(string itemName, GameObject obj)
+    {
+        if (obj == null) return false;
+        foreach (Slot s in slots)
+        {
+            if (!s.IsResource || !SameName(s.resName, itemName)) continue;
+            s.resObjects.Add(obj);
+            return true;
+        }
+        return false;
+    }
 
     // Old "spare copies" list. New spares go into the bag (InventoryItemCounter) instead; kept for compatibility.
     readonly List<LiftableObject> stored = new List<LiftableObject>();
@@ -151,9 +203,11 @@ public class PlayerInventory : MonoBehaviour
         if (obj == null || !obj.CanBeLiftedByRay()) return false;
         if (IndexOf(obj) >= 0 || stored.Contains(obj)) return false;
 
-        // Already have one of these in a slot, or no free slot: it goes into the bag.
         int target = FindSlotForNewItem();
-        if (IndexOfName(obj.objectName) >= 0 || target < 0)
+        if (!HasBackpack && target < 0) { ShowSlotsFull(); Log($"Hand slots full - can't pick up {obj.objectName}"); return false; }
+
+        // Already have one of these in a slot, or no free slot: it goes into the bag (only with the backpack).
+        if (HasBackpack && (IndexOfName(obj.objectName) >= 0 || target < 0))
         {
             if (!PutInBag(obj)) { Log($"Can't pick up {obj.objectName}"); return false; }
             Log($"Picked up {obj.objectName} -> bag (you have {CountByName(obj.objectName)})");
@@ -287,7 +341,7 @@ public class PlayerInventory : MonoBehaviour
     bool PutInBag(LiftableObject obj)
     {
         InventoryItemCounter bag = Bag;
-        if (bag == null || obj == null) return false;
+        if (bag == null || obj == null || !HasBackpack) return false;
         obj.gameObject.SetActive(false);
         bag.AddItem(obj.objectName, 1);
         bag.RegisterCarriedObject(obj.objectName, obj.gameObject);
@@ -409,6 +463,7 @@ public class PlayerInventory : MonoBehaviour
         if (!Valid(index)) return false;
         Slot s = slots[index];
         if (s.IsEmpty) return true;
+        if (!HasBackpack) { BuildingPlacer.ShowMessage("No bag yet - find a backpack", 1.5f); return false; }
         if (s.isAxe)
         {
             BuildingPlacer.ShowMessage("The axe stays in a hand slot", 1.5f);
@@ -433,6 +488,7 @@ public class PlayerInventory : MonoBehaviour
     public bool MoveToBag(LiftableObject obj, InventoryItemCounter bag)
     {
         if (obj == null || bag == null) return false;
+        if (!HasBackpack) { BuildingPlacer.ShowMessage("No bag yet - find a backpack", 1.5f); return false; }
         int idx = IndexOf(obj);
         if (idx >= 0)
         {

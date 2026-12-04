@@ -29,6 +29,8 @@ public static class SaveSystem
         public List<Video> videos = new List<Video>();
         public float cameraCharge = -1f;
         public bool craftingUnlocked;
+        public bool backpackUnlocked;
+        public List<string> notesFound = new List<string>();
     }
 
     static Data pending;
@@ -55,6 +57,11 @@ public static class SaveSystem
         if (counter != null)
             foreach (InventoryItemCounter.ItemStack st in counter.resources)
                 if (st != null && st.amount > 0) d.items.Add(new Stack { item = st.itemName, amount = st.amount });
+        var hotbar = UnityEngine.Object.FindAnyObjectByType<PlayerInventory>();
+        if (hotbar != null)   // stacks sitting in hand slots (sticks x5...): the only place they can be without a backpack
+            for (int i = 0; i < PlayerInventory.SlotCount; i++)
+                if (!hotbar.IsSlotEmpty(i) && !hotbar.IsSlotHoldable(i))
+                    d.items.Add(new Stack { item = hotbar.GetSlotName(i), amount = hotbar.GetSlotCount(i) });
         foreach (ShelterObject sh in ShelterObject.All)
             if (sh != null && !string.IsNullOrEmpty(sh.saveId))
                 d.shelters.Add(new Shelter { id = sh.saveId, position = sh.transform.position, rotation = sh.transform.rotation, durability = sh.durability });
@@ -63,6 +70,8 @@ public static class SaveSystem
         var cam = UnityEngine.Object.FindAnyObjectByType<VideoCameraObject>(FindObjectsInactive.Include);
         if (cam != null) d.cameraCharge = cam.Charge;
         d.craftingUnlocked = CraftingBookObject.Unlocked;
+        d.backpackUnlocked = BackpackObject.Unlocked;
+        d.notesFound.AddRange(NoteObject.FoundIds);
         try
         {
             File.WriteAllText(PathFor(d.scene), JsonUtility.ToJson(d, true));
@@ -131,11 +140,13 @@ public static class SaveSystem
         if (day != null && d.dayProgress >= 0f) day.SetCycleProgress(d.dayProgress);
         var weather = UnityEngine.Object.FindAnyObjectByType<WeatherController>();
         if (weather != null && d.weather >= 0) weather.SetWeather((WeatherType)d.weather, true);
+        // The backpack first: without it the items go into the hand slots instead of the bag.
+        BackpackObject.SetUnlocked(d.backpackUnlocked);
         var counter = UnityEngine.Object.FindAnyObjectByType<InventoryItemCounter>();
         if (counter != null)
         {
             foreach (string name in new List<string>(counter.BagItemNames)) counter.SetItem(name, 0);
-            foreach (Stack st in d.items) counter.SetItem(st.item, st.amount);
+            foreach (Stack st in d.items) counter.AddItem(st.item, st.amount);
         }
         // memory chips and the videos already uploaded into the camera
         MemoryChipObject.Carried.Clear();
@@ -155,6 +166,7 @@ public static class SaveSystem
         var cam = UnityEngine.Object.FindAnyObjectByType<VideoCameraObject>(FindObjectsInactive.Include);
         if (cam != null && d.cameraCharge >= 0f) cam.Charge = d.cameraCharge;
         if (d.craftingUnlocked) CraftingBookObject.Unlock();
+        NoteObject.RestoreFound(d.notesFound);
         foreach (Shelter sh in d.shelters)
         {
             var prefab = Resources.Load<GameObject>("Building/Shelters/" + sh.id);
