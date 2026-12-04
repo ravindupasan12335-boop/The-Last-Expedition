@@ -64,6 +64,22 @@ public class InventoryItemObject : WorldObject, IInteractable
         PlaySound(pickupSound, transform.position);
         SpawnEffect(pickupEffect, transform.position, Vector3.up);
         if (logPickup) Debug.Log($"[Inventory] Picked up {ItemName} x{added} (now {counter.GetCount(ItemName)})", this);
-        Destroy(gameObject);
+        // Hidden, not destroyed: dragging it out of the inventory window drops this same object again.
+        amount = added;
+        gameObject.SetActive(false);
+        counter.RegisterCarriedObject(ItemName, gameObject);
+    }
+
+    /// <summary>Puts a carried item back into the world (dropped from the inventory window).</summary>
+    public void ReturnToWorld(Vector3 position, Quaternion rotation, Vector3 velocity)
+    {
+        collected = false;
+        transform.SetPositionAndRotation(position, rotation);
+        gameObject.SetActive(true);
+        if (TryGetComponent(out Rigidbody body) && !body.isKinematic)
+        {
+            body.linearVelocity = velocity;
+            body.angularVelocity = Vector3.zero;
+        }
     }
 }

@@ -123,7 +123,6 @@ GameObject:
   m_Component:
   - component: {fileID: 4323874242942266198}
   - component: {fileID: 3697592979070758600}
-  - component: {fileID: 9128382565150589260}
   m_Layer: 0
   m_Name: Stick_Item
   m_TagString: Untagged
@@ -174,48 +173,3 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 3
---- !u!114 &9128382565150589260
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2037851898719455769}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: bc07be61dde49da459c299ad128ce5bd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::InventoryItemObject
-  displayName: Stick
-  description: 
-  breakable: 0
-  hitsToBreak: 3
-  spawnOnBreak: []
-  spawnCount: {x: 2, y: 4}
-  spawnScatter: 0.3
-  spawnBurstSpeed: 2
-  hitEffect: {fileID: 0}
-  breakEffect: {fileID: 0}
-  effectLifetime: 3
-  hitSound: {fileID: 0}
-  breakSound: {fileID: 0}
-  soundVolume: 1
-  hitShakeAngle: 0
-  hitShakeDuration: 0.2
-  paintScaleRange: {x: 0.85, y: 1.15}
-  paintRandomYRotation: 1
-  paintRandomTilt: 20
-  paintAlignToSurface: 1
-  paintSinkDepth: 0
-  paintSpacing: 0.3
-  onHit:
-    m_PersistentCalls:
-      m_Calls: []
-  onBreak:
-    m_PersistentCalls:
-      m_Calls: []
-  itemName: Stick
-  amount: 1
-  pickupSound: {fileID: 0}
-  pickupEffect: {fileID: 0}
-  logPickup: 1

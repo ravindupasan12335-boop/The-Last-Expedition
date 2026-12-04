@@ -151,15 +151,40 @@ public class InventoryItemCounter : MonoBehaviour
         return stack.amount - before;
     }
 
-    /// <summary>Removes a stackable resource. Returns false (and removes nothing) if there isn't enough.</summary>
+    /// <summary>
+    /// Removes a stackable resource: from the bag first, then from stacks sitting in the hand slots
+    /// (e.g. palm leaves dragged into slot 3). Returns false (and removes nothing) if there isn't enough.
+    /// </summary>
     public bool RemoveItem(string itemName, int amount = 1)
     {
+        if (amount <= 0) return true;
         ItemStack stack = FindResource(itemName);
-        if (stack == null || stack.amount < amount) return false;
-        stack.amount -= amount;
-        if (stack.amount <= 0) resources.Remove(stack);
+        int inBag = stack != null ? stack.amount : 0;
+        int inSlots = hotbar != null ? hotbar.StackCountInSlots(itemName) : 0;
+        if (inBag + inSlots < amount) return false;
+
+        int fromBag = Mathf.Min(inBag, amount);
+        if (stack != null)
+        {
+            stack.amount -= fromBag;
+            if (stack.amount <= 0) resources.Remove(stack);
+        }
+        if (amount - fromBag > 0) hotbar.TakeStackFromSlots(itemName, amount - fromBag);
         Recount();
         return true;
+    }
+
+    /// <summary>Items in the bag only (the inventory grid), not the ones in the 4 hand slots. Stable order.</summary>
+    public List<string> BagItemNames
+    {
+        get
+        {
+            var list = new List<string>();
+            foreach (ItemStack s in resources)
+                if (s != null && s.amount > 0 && !list.Exists(n => Key(n) == Key(s.itemName))) list.Add(s.itemName.Trim());
+            list.Sort(StringComparer.OrdinalIgnoreCase);
+            return list;
+        }
     }
 
     /// <summary>Sets a resource to an exact amount (0 removes it).</summary>
@@ -173,6 +198,31 @@ public class InventoryItemCounter : MonoBehaviour
             stack.amount = maxStack > 0 ? Mathf.Min(amount, maxStack) : amount;
         }
         Recount();
+    }
+
+    // ---------------------------------------------------------------- picked-up world objects (for dropping again)
+
+    // Inventory-only pickups (nuts, food...) are hidden instead of destroyed, so they can be dropped back into the world.
+    readonly Dictionary<string, List<GameObject>> carriedObjects = new Dictionary<string, List<GameObject>>();
+
+    /// <summary>Remembers the (now hidden) world object a resource came from.</summary>
+    public void RegisterCarriedObject(string itemName, GameObject obj)
+    {
+        if (obj == null || string.IsNullOrWhiteSpace(itemName)) return;
+        string key = Key(itemName);
+        if (!carriedObjects.TryGetValue(key, out List<GameObject> list)) carriedObjects[key] = list = new List<GameObject>();
+        list.Add(obj);
+    }
+
+    /// <summary>Takes back one hidden world object of this item (null if none were kept).</summary>
+    public GameObject TakeCarriedObject(string itemName)
+    {
+        if (!carriedObjects.TryGetValue(Key(itemName), out List<GameObject> list)) return null;
+        list.RemoveAll(o => o == null);
+        if (list.Count == 0) return null;
+        GameObject obj = list[list.Count - 1];
+        list.RemoveAt(list.Count - 1);
+        return obj;
     }
 
     ItemStack FindResource(string itemName)
@@ -201,7 +251,7 @@ public class InventoryItemCounter : MonoBehaviour
         if (countHotbarItems && hotbar != null)
         {
             for (int i = 0; i < PlayerInventory.SlotCount; i++)
-                if (!hotbar.IsSlotEmpty(i)) Add(hotbar.GetSlotName(i), 1);
+                if (!hotbar.IsSlotEmpty(i)) Add(hotbar.GetSlotName(i), hotbar.GetSlotCount(i));
             foreach (LiftableObject extra in hotbar.StoredItems) if (extra != null) Add(extra.objectName, 1); // extra copies in the bag
         }
         foreach (ItemStack s in resources) if (s != null) Add(s.itemName, s.amount);

@@ -78,6 +78,9 @@ public class FirstPersonViewModel : MonoBehaviour
     public float swingHitRadius = 0.15f;
     public float swingForce = 6f;
     public LayerMask swingHitMask = ~0;
+    [Tooltip("Damage one axe hit does to a palm tree (random between min and max, both included).")]
+    public int minTreeDamage = 20;
+    public int maxTreeDamage = 30;
     public Vector3 windUpEuler = new Vector3(-35f, 15f, 10f);
     public Vector3 windUpOffset = new Vector3(0.05f, 0.08f, -0.05f);
     public Vector3 strikeEuler = new Vector3(75f, -25f, -15f);
@@ -278,6 +281,13 @@ public class FirstPersonViewModel : MonoBehaviour
             if (h.rigidbody != null && !h.rigidbody.isKinematic)
             {
                 h.rigidbody.AddForceAtPosition(from.forward * swingForce, h.point, ForceMode.Impulse);
+            }
+            HarvestablePalmTree tree = h.collider.GetComponentInParent<HarvestablePalmTree>();
+            if (tree != null)
+            {
+                // Int Random.Range excludes the max, so +1 makes e.g. 20-30 include 30.
+                tree.TakeAxeDamage(Random.Range(minTreeDamage, maxTreeDamage + 1));
+                break;
             }
             h.collider.SendMessageUpwards("OnAxeHit", h, SendMessageOptions.DontRequireReceiver);
             break;
