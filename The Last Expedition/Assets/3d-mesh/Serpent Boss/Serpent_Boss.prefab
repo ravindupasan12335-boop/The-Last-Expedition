@@ -1,0 +1,203 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &8295159977778696469
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 472117602127218667}
+  - component: {fileID: 3332391265263346968}
+  - component: {fileID: 6818706975358194237}
+  - component: {fileID: 2566174551372421478}
+  m_Layer: 0
+  m_Name: Serpent_Boss
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &472117602127218667
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8295159977778696469}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1970438628969202867}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!54 &3332391265263346968
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8295159977778696469}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
+--- !u!114 &6818706975358194237
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8295159977778696469}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0955c5ce84ac0b6418a75a756103d1c2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SerpentBossAI
+  bossName: Golden Serpent
+  maxHealth: 600
+  health: 600
+  swingDamage: 15
+  stabDamage: 20
+  thrownDamage: 10
+  minThrownSpeed: 4
+  wakeRange: 16
+  arenaRadius: 30
+  attackPause: {x: 1, y: 2}
+  phase2At: 0.5
+  phase2Speed: 1.2
+  slitherSpeed: 3
+  turnSpeed: 75
+  diveCooldown: 14
+  undergroundTime: {x: 1, y: 1.8}
+  biteDamage: 18
+  slamDamage: 28
+  tailDamage: 20
+  diveDamage: 30
+  emergeDamage: 25
+  venomDamage: 10
+  poolDamage: 6
+  knockback: 6
+  dirtMaterial: {fileID: 2100000, guid: 01f842fed7417364696176d29ed66374, type: 2}
+  venomMaterial: {fileID: 2100000, guid: ab8598ac77557244c9250147d53642b8, type: 2}
+  poolMaterial: {fileID: 2100000, guid: 621b6a6929bbca94394c3600f9016d45, type: 2}
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  onWake:
+    m_PersistentCalls:
+      m_Calls: []
+  onPhase2:
+    m_PersistentCalls:
+      m_Calls: []
+  onDeath:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &2566174551372421478
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8295159977778696469}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 55ab9845f8e34de41b7410b358e09fe3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SerpentRagdoll
+  totalMass: 250
+  bend: 60
+  twist: 35
+  hitSpeed: 4
+  linearDamping: 0.15
+  angularDamping: 0.6
+--- !u!1001 &2076966483675030360
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 472117602127218667}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: a75fe46f95ca66a46b38c4af555d6297, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: a75fe46f95ca66a46b38c4af555d6297, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: a75fe46f95ca66a46b38c4af555d6297, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: a75fe46f95ca66a46b38c4af555d6297, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: a75fe46f95ca66a46b38c4af555d6297, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: a75fe46f95ca66a46b38c4af555d6297, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: a75fe46f95ca66a46b38c4af555d6297, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: a75fe46f95ca66a46b38c4af555d6297, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: a75fe46f95ca66a46b38c4af555d6297, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: a75fe46f95ca66a46b38c4af555d6297, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: a75fe46f95ca66a46b38c4af555d6297, type: 3}
+      propertyPath: m_Name
+      value: Serpent_Boss
+      objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: a75fe46f95ca66a46b38c4af555d6297, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: 990c2b41565a70e408e90f8fb0233331, type: 2}
+    - target: {fileID: 5866666021909216657, guid: a75fe46f95ca66a46b38c4af555d6297, type: 3}
+      propertyPath: m_CullingMode
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a75fe46f95ca66a46b38c4af555d6297, type: 3}
+--- !u!4 &1970438628969202867 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: a75fe46f95ca66a46b38c4af555d6297, type: 3}
+  m_PrefabInstance: {fileID: 2076966483675030360}
+  m_PrefabAsset: {fileID: 0}

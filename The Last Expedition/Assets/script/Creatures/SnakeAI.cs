@@ -40,15 +40,19 @@ public class SnakeAI : MonoBehaviour
 
     [Header("Attack")]
     [Tooltip("The snake rears up into its Ready (threat) pose when the player comes this close (metres).")]
-    [Min(0.1f)] public float alertRange = 6f;
-    [Tooltip("It strikes as soon as the player is this close (metres).")]
+    [Min(0.1f)] public float alertRange = 4f;
+    [Tooltip("It strikes as soon as the player is this close (metres). Never further than it can bite " +
+             "(Strike Reach + Strike Lunge).")]
     [Min(0.1f)] public float attackRange = 2.5f;
     [Tooltip("It calms down (back to Idle) when the player is further than this.")]
-    [Min(0.1f)] public float calmRange = 8f;
-    [Tooltip("A strike hurts the player only if they are within this distance when the bite lands (after the lunge).")]
+    [Min(0.1f)] public float calmRange = 6f;
+    [Tooltip("A strike hurts the player if they are within this distance when the bite lands (after the lunge), or if " +
+             "the snake's head touches them.")]
     [Min(0.1f)] public float strikeReach = 1.5f;
     [Tooltip("How far (metres) the snake shoots forward toward the player during a strike.")]
     [Min(0f)] public float strikeLunge = 1f;
+    [Tooltip("How fast the strike plays. 1 = normal, 2 = twice as fast.")]
+    [Range(0.5f, 4f)] public float strikeSpeed = 1.7f;
     [Tooltip("Seconds between strikes while the player stays in range.")]
     [Min(0f)] public float attackCooldown = 1f;
     [Tooltip("Only strikes when facing the player within this angle (degrees).")]
@@ -73,7 +77,7 @@ public class SnakeAI : MonoBehaviour
     [Tooltip("Speed the slither animation up / down to match how fast the snake is moving.")]
     public bool syncAnimationToSpeed = true;
     [Tooltip("Seconds it keeps fleeing after the last hit.")]
-    [Min(0f)] public float fleeDuration = 4f;
+    [Min(0f)] public float fleeDuration = 1.5f;
     [Tooltip("Layers it walks on / collides with while fleeing.")]
     public LayerMask groundMask = ~0;
 
@@ -117,6 +121,7 @@ public class SnakeAI : MonoBehaviour
     float deadTime;
     bool sinking;
     SnakeRagdoll ragdoll;
+    Transform headBone;
     Vector3 lastHitPoint, lastHitDir;
     // Which way the head points, in this object's local space (the FBX faces +X, the prefab +Z).
     Vector3 localForward = Vector3.forward;
@@ -166,6 +171,7 @@ public class SnakeAI : MonoBehaviour
             if (hips == null && t.name.StartsWith("Hips")) hips = t;
             if (head == null && t.name.StartsWith("BN_Head_01")) head = t;
         }
+        headBone = head;
         if (hips != null && head != null)
         {
             Vector3 d = transform.InverseTransformDirection(head.position - hips.position);
@@ -236,7 +242,7 @@ public class SnakeAI : MonoBehaviour
                 if (dist > calmRange) { SetState(State.Idle); break; }
                 float off = Face(p.position - transform.position);
                 // Stepped into the attack zone: strike straight away (once facing), then every Attack Cooldown.
-                if (dist <= attackRange && off <= strikeFacingAngle && Time.time >= nextStrikeTime)
+                if (dist <= StrikeStartRange && off <= strikeFacingAngle && Time.time >= nextStrikeTime)
                     StartStrike(p, dist);
                 break;
             }
@@ -276,7 +282,7 @@ public class SnakeAI : MonoBehaviour
         animator.SetBool(AlertHash, s == State.Ready || s == State.Strike);
         animator.SetBool(FleeHash, s == State.Flee);
         if (s != State.Strike) animator.ResetTrigger(StrikeHash);
-        animator.speed = s == State.Dead ? 0f : 1f;
+        animator.speed = s == State.Dead ? 0f : s == State.Strike ? strikeSpeed : 1f;
     }
 
     void Die()
@@ -327,6 +333,9 @@ public class SnakeAI : MonoBehaviour
 
     // ------------------------------------------------------------------ attack
 
+    // Only strike from where the lunge can bring the player inside the bite (a little spare for a moving player).
+    float StrikeStartRange => Mathf.Min(attackRange, (strikeReach + strikeLunge) * 0.95f);
+
     void StartStrike(Transform p, float dist)
     {
         SetState(State.Strike);
@@ -336,14 +345,14 @@ public class SnakeAI : MonoBehaviour
         Vector3 to = p.position - transform.position;
         to.y = 0f;
         // Lunge just far enough to bring the player inside the reach (never past them).
-        float lunge = Mathf.Clamp(dist - strikeReach * 0.6f, 0f, strikeLunge);
+        float lunge = Mathf.Clamp(dist - strikeReach * 0.9f, 0f, strikeLunge);
         lungeTarget = lungeStart + (to.sqrMagnitude > 1e-6f ? to.normalized : Forward) * lunge;
         if (animator != null && animator.runtimeAnimatorController != null) animator.SetTrigger(StrikeHash);
     }
 
     void UpdateStrike(Transform p)
     {
-        strikeTime += Time.deltaTime;
+        strikeTime += Time.deltaTime * strikeSpeed;
         float phase = strikeTime / StrikeClipLength;
 
         // Small aim correction during the wind-up only.
@@ -356,10 +365,12 @@ public class SnakeAI : MonoBehaviour
         pos.y = transform.position.y;
         transform.position = GroundFollow(pos, 20f);
 
-        if (!strikeHitDone && phase >= strikeHitMoment)
+        // The bite lands at strikeHitMoment, and keeps counting while the head is stretched out.
+        if (!strikeHitDone && p != null && phase >= strikeHitMoment && phase <= strikeHitMoment + 0.2f
+            && (FlatDistance(p.position) <= strikeReach || HeadTouches(p)))
         {
             strikeHitDone = true;
-            if (p != null && FlatDistance(p.position) <= strikeReach) HitPlayer();
+            HitPlayer();
         }
 
         if (phase >= 1f)
@@ -367,6 +378,19 @@ public class SnakeAI : MonoBehaviour
             nextStrikeTime = Time.time + attackCooldown;
             SetState(State.Ready);
         }
+    }
+
+    const float BiteTouch = 0.2f; // metres from the head bone that still count as touching (the snout sticks out)
+
+    bool HeadTouches(Transform p)
+    {
+        if (headBone == null) return false;
+        foreach (Collider c in p.root.GetComponentsInChildren<Collider>())
+        {
+            if (!c.enabled || c.isTrigger) continue;
+            if ((c.ClosestPoint(headBone.position) - headBone.position).sqrMagnitude <= BiteTouch * BiteTouch) return true;
+        }
+        return false;
     }
 
     void HitPlayer()
