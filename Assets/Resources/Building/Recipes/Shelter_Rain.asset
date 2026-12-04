@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3696ab751a87d4a47a623d9386851b17, type: 3}
+  m_Name: Shelter_Rain
+  m_EditorClassIdentifier: Assembly-CSharp::BuildRecipe
+  kind: 0
+  recipeName: Rain Shelter
+  description: A simple roof on four poles. Keeps the rain off. Needs 6 sticks for the frame, then 4 palm leaves for the roof.
+  category: Shelter
+  icon: {fileID: 0}
+  resultPrefab: {fileID: 0}
+  resultAmount: 1
+  craftTime: 5
+  previewPrefab: {fileID: 6788764428414021524, guid: 88944554c9a7fad44be50707be464afb, type: 3}
+  ghostPrefab: {fileID: 5946269041176018335, guid: aacb8e450bf8e68429200a9371131e72, type: 3}
+  finalPrefab: {fileID: 7229067390557351746, guid: 592db4e299e1cfa4a95bb3628673aff2, type: 3}
+  snapType: 0
+  clearanceHalfSize: {x: 1.3831238, y: 0.4, z: 2.244786}
+  maxSlope: 20
+  maxPlaceDistance: 10
+  requirements:
+  - itemName: Stick
+    amount: 6
+  - itemName: Palm Leaf
+    amount: 4

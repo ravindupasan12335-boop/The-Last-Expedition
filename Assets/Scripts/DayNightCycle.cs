@@ -80,6 +80,16 @@ public class DayNightCycle : MonoBehaviour
 
     private float cycleTimer;
 
+    /// <summary>Where the day is (0 = sunrise, day until the day fraction, then night). Used by sleeping and saving.</summary>
+    public void SetCycleProgress(float progress)
+    {
+        cycleTimer = Mathf.Repeat(progress, 1f) * TotalSeconds;
+        CycleProgress = cycleTimer / TotalSeconds;
+    }
+
+    /// <summary>Real seconds in one full day + night.</summary>
+    public float FullDaySeconds => TotalSeconds;
+
     private void Awake()
     {
         if (directionalLight == null)

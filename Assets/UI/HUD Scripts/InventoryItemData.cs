@@ -67,16 +67,19 @@ public class InventoryItemData : ScriptableObject
     /// <summary>The item data for this counted name (from Resources/Items), or null.</summary>
     public static InventoryItemData Find(string itemName)
     {
-        if (byName == null)
+        var map = byName;
+        if (map == null)
         {
-            byName = new Dictionary<string, InventoryItemData>();
+            // Built in a local first: loading the assets can run OnValidate, which clears byName half-way.
+            map = new Dictionary<string, InventoryItemData>();
             foreach (InventoryItemData d in Resources.LoadAll<InventoryItemData>("Items"))
-                if (d != null && !string.IsNullOrEmpty(d.itemName)) byName[Key(d.itemName)] = d;
+                if (d != null && !string.IsNullOrEmpty(d.itemName)) map[Key(d.itemName)] = d;
+            byName = map;
         }
-        if (byName.TryGetValue(Key(itemName), out InventoryItemData found)) return found;
+        if (map.TryGetValue(Key(itemName), out InventoryItemData found)) return found;
         // "Stone_10" -> try without trailing numbers too.
         string k = Key(itemName).TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
-        return byName.TryGetValue(k, out found) ? found : null;
+        return map.TryGetValue(k, out found) ? found : null;
     }
 
     /// <summary>The item data, or a plain one made on the fly (name only) so every item can be shown.</summary>
@@ -88,7 +91,8 @@ public class InventoryItemData : ScriptableObject
         d.name = itemName;
         d.itemName = itemName;
         d.description = "";
-        byName[Key(itemName)] = d;
+        if (byName == null) Find(itemName);
+        if (byName != null) byName[Key(itemName)] = d;
         return d;
     }
 

@@ -13,6 +13,8 @@ public class GhostSlot : MonoBehaviour, IInteractable
     public string requiredItemID = "Stick";
     [Tooltip("What it looks like once filled.")]
     public Material solidMaterial;
+    [Tooltip("Only for pieces made of several materials (e.g. wood + rope): one per material, in order. Empty = use Solid Material.")]
+    public Material[] solidMaterials;
     [Tooltip("Played when the piece is filled.")]
     public AudioClip placeSound;
     [Range(0f, 1f)] public float placeVolume = 1f;
@@ -27,7 +29,7 @@ public class GhostSlot : MonoBehaviour, IInteractable
     {
         meshRenderer = GetComponent<MeshRenderer>();
         parentBuilding = GetComponentInParent<GhostBuilding>();
-        if (meshRenderer != null && !isFilled) meshRenderer.sharedMaterial = BuildMaterials.Ghost;
+        if (meshRenderer != null && !isFilled) PaintAll(BuildMaterials.Ghost);
     }
 
     /// <summary>Fills the piece if the item matches (the item is NOT taken from the inventory here).</summary>
@@ -38,7 +40,8 @@ public class GhostSlot : MonoBehaviour, IInteractable
         isFilled = true;
         if (meshRenderer != null)
         {
-            if (solidMaterial != null) meshRenderer.sharedMaterial = solidMaterial;
+            if (solidMaterials != null && solidMaterials.Length > 0) meshRenderer.sharedMaterials = solidMaterials;
+            else if (solidMaterial != null) meshRenderer.sharedMaterial = solidMaterial;
             meshRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
         }
         if (placeSound != null) AudioSource.PlayClipAtPoint(placeSound, transform.position, placeVolume);
@@ -126,7 +129,17 @@ public class GhostSlot : MonoBehaviour, IInteractable
     {
         if (hovered == on || isFilled || meshRenderer == null) return;
         hovered = on;
-        meshRenderer.sharedMaterial = on ? BuildMaterials.GhostHover : BuildMaterials.Ghost;
+        PaintAll(on ? BuildMaterials.GhostHover : BuildMaterials.Ghost);
+    }
+
+    /// Every material slot of the piece gets the same (ghost / highlight) material.
+    void PaintAll(Material m)
+    {
+        int n = Mathf.Max(1, meshRenderer.sharedMaterials.Length);
+        if (n == 1) { meshRenderer.sharedMaterial = m; return; }
+        var mats = new Material[n];
+        for (int i = 0; i < n; i++) mats[i] = m;
+        meshRenderer.sharedMaterials = mats;
     }
 
     static bool SameItem(string a, string b) =>
