@@ -22,6 +22,8 @@ public class StoryItem : MonoBehaviour
     public Vector3 inspectEuler = new Vector3(20f, 150f, 0f);
     [Tooltip("Order in the STORY ITEMS row (lower = further left).")]
     public int order = 0;
+    [Tooltip("Kept in the crafting book (the MISSING PAGES bookmark) instead of the inventory. Notes set this.")]
+    public bool inJournal = false;
 
     static readonly List<StoryItem> all = new List<StoryItem>();
     /// <summary>Every story item in the loaded scenes.</summary>
@@ -71,11 +73,16 @@ public class StoryItem : MonoBehaviour
         Changed?.Invoke();
     }
 
-    /// <summary>Story items the player has, in row order.</summary>
-    public static List<StoryItem> Owned()
+    /// <summary>Story items the player has, in row order (for the inventory: not the pages kept in the crafting book).</summary>
+    public static List<StoryItem> Owned() => Collect(false);
+
+    /// <summary>Collected pages kept in the crafting book's MISSING PAGES bookmark (the notes), in order.</summary>
+    public static List<StoryItem> JournalPages() => Collect(true);
+
+    static List<StoryItem> Collect(bool journal)
     {
         var list = new List<StoryItem>();
-        foreach (StoryItem s in all) if (s != null && s.Collected) list.Add(s);
+        foreach (StoryItem s in all) if (s != null && s.Collected && s.inJournal == journal) list.Add(s);
         list.Sort((a, b) => a.order != b.order ? a.order.CompareTo(b.order) : string.CompareOrdinal(a.Title, b.Title));
         return list;
     }

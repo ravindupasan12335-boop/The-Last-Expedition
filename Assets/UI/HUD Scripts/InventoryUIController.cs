@@ -102,6 +102,8 @@ public class InventoryUIController : MonoBehaviour
     private Canvas rootCanvas;
 
     public bool IsOpen => isOpen;
+    /// <summary>The playing HUD (hotbar...) that is hidden while an inventory window is open.</summary>
+    public GameObject MainHud => mainHudContainer;
 
     bool IsHand(int index) => index >= totalSlots && index < totalSlots + PlayerInventory.SlotCount;
     int HandIndex(int index) => index - totalSlots;
@@ -148,6 +150,12 @@ public class InventoryUIController : MonoBehaviour
 
     private void Update()
     {
+        // The backpack window (BackpackInventoryBridge) is the inventory now: this one stays closed.
+        if (BackpackInventoryBridge.Active)
+        {
+            if (isOpen) SetInventoryOpen(false);
+            return;
+        }
         if (WasTabPressedThisFrame())
         {
             SetInventoryOpen(!isOpen);
@@ -183,6 +191,7 @@ public class InventoryUIController : MonoBehaviour
 
     public void SetInventoryOpen(bool open)
     {
+        if (open && !isOpen && !BackpackObject.InventoryAllowed()) return;   // no backpack yet
         if (open)
         {
             CraftingMenu menu = FindAnyObjectByType<CraftingMenu>();
@@ -634,87 +643,11 @@ public class InventoryUIController : MonoBehaviour
     void DropSlotItem(int index)
     {
         if (index < 0 || index >= slotAssignment.Length || slotAssignment[index] == null || counter == null) return;
-        string itemName = slotAssignment[index];
-        int total = counter.GetResourceCount(itemName);
-        int dropped = 0;
-        for (int i = 0; i < total; i++)
-        {
-            if (!DropOne(itemName, dropped)) break;
-            dropped++;
-        }
-
-        if (dropped > 0) BuildingPlacer.ShowMessage(dropped > 1 ? $"Dropped {itemName} x{dropped}" : $"Dropped {itemName}", 1.5f);
-        else BuildingPlacer.ShowMessage($"{itemName} can't be dropped");
+        InventoryActions.DropBagItem(counter, slotAssignment[index], dropForwardDistance);
         RefreshInventoryUI();
     }
 
-    void DropHandSlot(int hand)
-    {
-        if (hotbar == null || hotbar.IsSlotEmpty(hand)) return;
-        string itemName = hotbar.GetSlotName(hand);
-        int dropped = hotbar.DropSlot(hand, n => { GetDropPoint(n, out Vector3 p, out _, out _); return p; }, DropVelocity());
-        if (dropped > 0) BuildingPlacer.ShowMessage(dropped > 1 ? $"Dropped {itemName} x{dropped}" : $"Dropped {itemName}", 1.5f);
-        else BuildingPlacer.ShowMessage($"{itemName} can't be dropped");
-    }
-
-    /// <summary>Drops one bag item (the same object that was picked up, or its World Prefab).</summary>
-    bool DropOne(string itemName, int n)
-    {
-        if (counter.GetResourceCount(itemName) <= 0) return false;
-        GetDropPoint(n, out Vector3 pos, out Quaternion rot, out Vector3 vel);
-
-        GameObject kept = counter.TakeCarriedObject(itemName);
-        if (kept != null && StoryItem.BlocksDrop(kept.transform)) { counter.RegisterCarriedObject(itemName, kept); return false; }   // story items stay
-        if (kept != null)
-        {
-            int amount = 1;
-            InventoryItemObject pickup = kept.GetComponent<InventoryItemObject>();
-            if (pickup != null) amount = Mathf.Max(1, pickup.amount);
-            amount = Mathf.Min(amount, counter.GetResourceCount(itemName));
-            if (!counter.RemoveItem(itemName, amount)) { counter.RegisterCarriedObject(itemName, kept); return false; }
-            if (pickup != null) { pickup.amount = amount; pickup.ReturnToWorld(pos, rot, vel); }
-            else
-            {
-                kept.transform.SetPositionAndRotation(pos, rot);
-                kept.SetActive(true);
-                if (kept.TryGetComponent(out Rigidbody body) && !body.isKinematic) body.linearVelocity = vel;
-            }
-            return true;
-        }
-
-        // Nothing was kept (e.g. wood from a chopped tree): spawn the item's World Prefab if it has one.
-        InventoryItemData data = InventoryItemData.Find(itemName);
-        if (data != null && data.worldPrefab != null && counter.RemoveItem(itemName, 1))
-        {
-            GameObject spawned = Instantiate(data.worldPrefab, pos, rot);
-            if (spawned.TryGetComponent(out Rigidbody body) && !body.isKinematic) body.linearVelocity = vel;
-            return true;
-        }
-        return false;
-    }
-
-    Vector3 DropVelocity()
-    {
-        GetDropPoint(0, out _, out _, out Vector3 v);
-        return v;
-    }
-
-    void GetDropPoint(int n, out Vector3 pos, out Quaternion rot, out Vector3 vel)
-    {
-        Transform player = counter != null ? counter.transform : transform;
-        Transform view = Camera.main != null ? Camera.main.transform : player;
-        Vector3 fwd = Vector3.ProjectOnPlane(view.forward, Vector3.up);
-        if (fwd.sqrMagnitude < 0.0001f) fwd = player.forward;
-        fwd.Normalize();
-        Vector3 right = Vector3.Cross(Vector3.up, fwd);
-
-        // Spread several dropped items a little so they don't spawn inside each other.
-        float side = ((n % 5) - 2) * 0.25f;
-        float back = (n / 5) * 0.3f;
-        pos = player.position + Vector3.up * 1.0f + fwd * (dropForwardDistance + back) + right * side;
-        rot = Quaternion.LookRotation(fwd, Vector3.up);
-        vel = fwd * 1.5f;
-    }
+    void DropHandSlot(int hand) => InventoryActions.DropHandSlot(hotbar, counter, hand, dropForwardDistance);
 
     // ---------------------------------------------------------------- using
 
@@ -727,31 +660,7 @@ public class InventoryUIController : MonoBehaviour
             return;
         }
         if (index < 0 || index >= spawnedSlots.Count || slotAssignment[index] == null) return;
-        InventoryItemData data = spawnedSlots[index].CurrentItem;
-        if (data == null) return;
-        if (!data.consumable)
-        {
-            BuildingPlacer.ShowMessage($"{data.itemName} can't be used like that");
-            return;
-        }
-        string itemName = slotAssignment[index];
-        if (!RemoveOne(itemName)) return;
-
-        SurvivalStats stats = SurvivalStats.Instance;
-        if (stats != null) stats.Restore(data.hungerRestore, data.waterRestore, data.healthRestore, data.staminaRestore);
-        if (data.useSound != null && Camera.main != null) AudioSource.PlayClipAtPoint(data.useSound, Camera.main.transform.position);
-        BuildingPlacer.ShowMessage($"{data.useVerb} {data.itemName}   {data.EffectsText}", 2f);
-        RefreshInventoryUI();
-    }
-
-    /// <summary>Takes one of this item out of the bag (it is used up).</summary>
-    bool RemoveOne(string itemName)
-    {
-        if (counter == null || counter.GetResourceCount(itemName) <= 0) return false;
-        if (!counter.RemoveItem(itemName, 1)) return false;
-        GameObject kept = counter.TakeCarriedObject(itemName);
-        if (kept != null) Destroy(kept);
-        return true;
+        if (InventoryActions.UseBagItem(counter, slotAssignment[index])) RefreshInventoryUI();
     }
 
     private void UpdateDetailsPanel(InventoryItemData item, int count, bool inHandSlot)

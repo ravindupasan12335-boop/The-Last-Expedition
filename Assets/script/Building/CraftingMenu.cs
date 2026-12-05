@@ -28,6 +28,12 @@ public class CraftingMenu : MonoBehaviour
 
     BuildRecipe crafting;
     float craftT;
+    bool inJournal;   // shown in the Crafting Journal (CraftingJournalBridge) instead of the built-in panel
+
+    /// <summary>Every recipe in the menu (Resources/Building/Recipes + the list above), sorted by name.</summary>
+    public IReadOnlyList<BuildRecipe> Recipes { get { if (all.Count == 0) LoadRecipes(); return all; } }
+    /// <summary>The recipe being crafted right now (null = none).</summary>
+    public BuildRecipe CraftingNow => crafting;
 
     readonly List<BuildRecipe> all = new List<BuildRecipe>();
     InventoryItemCounter counter;
@@ -38,7 +44,9 @@ public class CraftingMenu : MonoBehaviour
     bool cursorVisibleBefore;
     GUIStyle title, nameStyle, body, req, button, tab;
 
-    void Start()
+    void Start() => LoadRecipes();
+
+    void LoadRecipes()
     {
         all.Clear();
         foreach (BuildRecipe r in recipes) if (r != null && !all.Contains(r)) all.Add(r);
@@ -60,6 +68,7 @@ public class CraftingMenu : MonoBehaviour
         if (!IsOpen && CraftingBookObject.Locked) { BuildingPlacer.ShowMessage(CraftingBookObject.LockedMessage, 3f); return; }   // crafting book not found yet
         InventoryUIController newInventory = FindAnyObjectByType<InventoryUIController>();
         if (newInventory != null && newInventory.IsOpen) newInventory.SetInventoryOpen(false);
+        BackpackInventoryBridge.CloseIfOpen();
         if (IsOpen || InventoryUI.AnyOpen) return;
         if (placer == null) placer = FindAnyObjectByType<BuildingPlacer>();
         if (placer != null && placer.IsPlacing) placer.CancelPlacing();
@@ -69,12 +78,14 @@ public class CraftingMenu : MonoBehaviour
         cursorVisibleBefore = Cursor.visible;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
+        inJournal = CraftingJournalBridge.TryOpen(this);   // the Crafting Journal shows the recipes, if the scene has one
     }
 
     public void Close()
     {
         if (!IsOpen) return;
         IsOpen = false;
+        if (inJournal) { inJournal = false; CraftingJournalBridge.CloseJournal(); }
         InventoryUI.OtherMenuOpen = false;
         Cursor.lockState = cursorBefore == CursorLockMode.None ? CursorLockMode.Locked : cursorBefore;
         Cursor.visible = cursorBefore == CursorLockMode.None ? false : cursorVisibleBefore;
@@ -85,7 +96,8 @@ public class CraftingMenu : MonoBehaviour
         if (IsOpen) Close();
     }
 
-    void Build(BuildRecipe r)
+    /// <summary>Craft (Item) or start placing (Structure) this recipe - the menu's Craft / Build button.</summary>
+    public void Build(BuildRecipe r)
     {
         if (r.kind == BuildRecipe.Kind.Item) { StartCrafting(r); return; }
         Close();
@@ -93,7 +105,8 @@ public class CraftingMenu : MonoBehaviour
         if (placer != null) placer.StartPlacing(r);
     }
 
-    static bool HasAll(BuildRecipe r)
+    /// <summary>True if the player has every material this recipe needs.</summary>
+    public static bool HasAll(BuildRecipe r)
     {
         if (r.requirements == null) return true;
         foreach (BuildRecipe.Requirement q in r.requirements)
@@ -157,7 +170,7 @@ public class CraftingMenu : MonoBehaviour
     void OnGUI()
     {
         if (IsCrafting) DrawCraftingBar();
-        if (!IsOpen) return;
+        if (!IsOpen || inJournal) return;
         if (counter == null) counter = FindAnyObjectByType<InventoryItemCounter>();
         MakeStyles();
 

@@ -24,7 +24,7 @@ public class StoryItemInspector : MonoBehaviour
 
     GameObject overlay;
     RawImage view;
-    TextMeshProUGUI title, body, hint;
+    TextMeshProUGUI title, body, hint, tag;
     RenderTexture rt;
     StoryItem current;
     Quaternion rotation;
@@ -101,8 +101,10 @@ public class StoryItemInspector : MonoBehaviour
         current = item;
         title.text = item.Title;
         body.text = string.IsNullOrWhiteSpace(item.description) ? "" : item.description.Trim();
+        if (tag != null) tag.text = item.inJournal ? "MISSING PAGE" : "STORY ITEM";
+        string readAgain = item.inJournal ? "read again in the crafting book (B > Missing Pages)" : "read again in the inventory (Tab)";
         hint.text = fromWorld
-            ? "Drag: turn      Scroll: zoom      F / Esc: put away  -  read again in the inventory (Tab)"
+            ? "Drag: turn      Scroll: zoom      F / Esc: put away  -  " + readAgain
             : "Drag: turn      Scroll: zoom      Esc / right click: close";
 
         EnsureStage();
@@ -344,7 +346,7 @@ public class StoryItemInspector : MonoBehaviour
         hint = Text(ort, "Hint", 24, FontStyles.Normal, new Vector2(0.65f, 0.08f), new Vector2(0.96f, 0.16f));
         hint.alignment = TextAlignmentOptions.BottomLeft;
         hint.color = new Color(1f, 1f, 1f, 0.55f);
-        var tag = Text(ort, "Tag", 24, FontStyles.Bold, new Vector2(0.65f, 0.86f), new Vector2(0.96f, 0.9f));
+        tag = Text(ort, "Tag", 24, FontStyles.Bold, new Vector2(0.65f, 0.86f), new Vector2(0.96f, 0.9f));
         tag.text = "STORY ITEM";
         tag.alignment = TextAlignmentOptions.BottomLeft;
         tag.color = new Color(0.95f, 0.75f, 0.35f);

@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3696ab751a87d4a47a623d9386851b17, type: 3}
+  m_Name: Shelter_PalmRoof
+  m_EditorClassIdentifier: Assembly-CSharp::BuildRecipe
+  kind: 0
+  recipeName: Palm Leaf Roof
+  description: 'Covers a finished shelter frame with palm leafs: aim at the frame, left click, then add the leaves (F). Keeps the rain off. Repaired with palm leafs. Leaves: Rain Shelter 4, Lean-to Shelter 6, A-Frame Shelter 12.'
+  category: Shelter
+  icon: {fileID: 0}
+  resultPrefab: {fileID: 0}
+  resultAmount: 1
+  craftTime: 5
+  previewPrefab: {fileID: 5139225522812098258, guid: d4fee30b5de8fd140a7224a5e56b2265, type: 3}
+  ghostPrefab: {fileID: 8166190486605964461, guid: b01d4bf266b08c2489a5801fdb72b68b, type: 3}
+  finalPrefab: {fileID: 7619197994152492559, guid: 48857545d4c3ef74c9d17e7caa41ce6a, type: 3}
+  snapType: 2
+  clearanceHalfSize: {x: 0.6, y: 0.4, z: 0.6}
+  maxSlope: 90
+  maxPlaceDistance: 10
+  requirements:
+  - itemName: Palm Leaf
+    amount: 4

@@ -4,13 +4,13 @@ using UnityEngine;
 
 /// <summary>
 /// A finished shelter (frame + leaf roof). Built from the crafting menu (B > Shelter) in two steps, like Green Hell:
-/// first the stick frame blueprint, then palm leaves on the roof.
+/// first the frame blueprint (sticks, bamboo or wood), then leaves on the roof (palm or banana).
 ///
 ///   Keeps Rain Off  standing under the roof keeps you dry (see RainExposure).
 ///   Can Sleep       F > Sleep: skips to the next morning (or rests a few hours by day), refills stamina, heals a bit,
 ///                   and you get hungry / thirsty for the time that passed.
 ///   Can Save        F > Save Game (SaveSystem). F9 loads the last save.
-///   Durability      wears out over the in-game days, faster in rain. F > Repair with a Palm Leaf.
+///   Durability      wears out over the in-game days, faster in rain. F > Repair with a Palm Leaf or a Banana Leaf.
 ///                   At zero the roof falls apart and only the frame is left (fill its leaves again).
 /// </summary>
 public class ShelterObject : MonoBehaviour, IInteractable
@@ -33,8 +33,8 @@ public class ShelterObject : MonoBehaviour, IInteractable
     [Range(0f, 1f)] public float durability = 1f;
     [Tooltip("What is left when it falls apart (the frame with an empty leaf blueprint). Empty = nothing is left.")]
     public GameObject brokenPrefab;
-    [Tooltip("Item used to repair it, and how much one item repairs (0..1).")]
-    public string repairItem = "Palm Leaf";
+    [Tooltip("Item used to repair it, and how much one item repairs (0..1). Several: \"Palm Leaf / Banana Leaf\".")]
+    public string repairItem = "Palm Leaf / Banana Leaf";
     [Range(0.05f, 1f)] public float repairAmount = 0.35f;
 
     [Header("Area under the roof (local, filled in by the setup tool)")]
@@ -110,6 +110,7 @@ public class ShelterObject : MonoBehaviour, IInteractable
         {
             GameObject left = Instantiate(brokenPrefab, transform.position, transform.rotation);
             left.name = brokenPrefab.name;
+            GhostBuilding.CopyLooks(gameObject, left);   // a bamboo frame stays bamboo
         }
         BuildingPlacer.ShowMessage($"Your {shelterName} fell apart: add new leaves to the roof", 4f);
         Destroy(gameObject);
@@ -140,7 +141,7 @@ public class ShelterObject : MonoBehaviour, IInteractable
     void Repair()
     {
         if (durability >= 0.999f) { BuildingPlacer.ShowMessage("It doesn't need repairing"); return; }
-        if (!GhostSlot.TakeOne(repairItem)) { BuildingPlacer.ShowMessage($"You need a {repairItem} to repair it"); return; }
+        if (!GhostSlot.TakeOne(repairItem)) { BuildingPlacer.ShowMessage($"You need a {string.Join(" or a ", GhostSlot.Options(repairItem))} to repair it"); return; }
         durability = Mathf.Min(1f, durability + repairAmount);
         SurvivalStats.SpendWork();
         BuildingPlacer.ShowMessage($"Repaired ({Mathf.RoundToInt(durability * 100f)}%)");

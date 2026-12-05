@@ -53,6 +53,19 @@ public class BackpackObject : WorldObject, IInteractable
     /// Gives (or takes away, for an older save game) the backpack: hides / shows every backpack in the world
     /// and tells the inventory whether it has a bag.
     /// </summary>
+    public const string NoBackpackMessage = "You need a backpack to open the inventory";
+
+    /// <summary>
+    /// The inventory (Tab) only opens once the backpack is found. False (and a message) without it.
+    /// Scenes without a player (UI test scenes) always allow it.
+    /// </summary>
+    public static bool InventoryAllowed(bool showMessage = true)
+    {
+        if (Unlocked || FindAnyObjectByType<PlayerInventory>() == null) return true;
+        if (showMessage) BuildingPlacer.ShowMessage(NoBackpackMessage, 2f);
+        return false;
+    }
+
     public static void SetUnlocked(bool unlocked)
     {
         Unlocked = unlocked;

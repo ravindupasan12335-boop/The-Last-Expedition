@@ -3,8 +3,9 @@ using UnityEngine;
 
 /// <summary>
 /// BRANCH: a story note (papers, a letter, a page of a diary...). Look at it and press F: it is picked up,
-/// it opens in the 3D Inspect view (turn it, zoom, read its text) and goes into STORY ITEMS in the inventory
-/// (Tab), where it can be read and inspected again like any story item. Found notes are saved with the game.
+/// it opens in the 3D Inspect view (turn it, zoom, read its text) and goes into the crafting book under the
+/// MISSING PAGES bookmark (B), where READ opens it again. It is not listed in the inventory. Found notes are saved
+/// with the game.
 ///
 /// Write the story in Note Text. Give every note in a scene its own Note Id (filled in automatically).
 /// Needs a Story Item script too (added automatically) - its Description is the note's text.
@@ -68,6 +69,7 @@ public class NoteObject : WorldObject, IInteractable
         s.storyName = noteTitle;
         s.description = noteText;
         s.canBeDropped = false;
+        s.inJournal = true;   // found notes go into the crafting book (MISSING PAGES), not the inventory
         if (s.order == 0) s.order = 10;
         // Show the written side of the page to the Inspect view (the paper lies flat, face up).
         if (s.inspectEuler == new Vector3(20f, 150f, 0f)) s.inspectEuler = NoteInspectEuler;
@@ -81,7 +83,7 @@ public class NoteObject : WorldObject, IInteractable
         Read(this);
     }
 
-    /// <summary>Takes the note out of the world and into STORY ITEMS.</summary>
+    /// <summary>Takes the note out of the world and into the crafting book (MISSING PAGES).</summary>
     public void Collect(bool showInInventory)
     {
         if (!string.IsNullOrEmpty(noteId)) found.Add(noteId);

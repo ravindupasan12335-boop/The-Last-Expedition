@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Shelter_Rain
   m_EditorClassIdentifier: Assembly-CSharp::BuildRecipe
   kind: 0
-  recipeName: Rain Shelter
-  description: A simple roof on four poles. Keeps the rain off. Needs 6 sticks for the frame, then 4 palm leaves for the roof.
+  recipeName: Rain Shelter Frame
+  description: 'A simple roof on four poles: keeps the rain off. Step 1: build the frame from 6 wood or bamboo. Step 2: cover it with a Palm Leaf Roof or a Banana Leaf Roof (4 leaves).'
   category: Shelter
   icon: {fileID: 0}
   resultPrefab: {fileID: 0}
@@ -28,7 +28,5 @@ MonoBehaviour:
   maxSlope: 20
   maxPlaceDistance: 10
   requirements:
-  - itemName: Stick
+  - itemName: Wood / Bamboo
     amount: 6
-  - itemName: Palm Leaf
-    amount: 4

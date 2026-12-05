@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 656da25b3a0b8744aa7126a1ec20218f, type: 3}
+  m_Name: recipe_duct_tape
+  m_EditorClassIdentifier: Assembly-CSharp::LastExpedition.UI.Crafting.CraftingRecipeData
+  recipeId: recipe_duct_tape
+  resultItem: {fileID: 11400000, guid: d8b925e44d3369641a9529292ebae942, type: 2}
+  resultAmount: 1
+  pageIcon: {fileID: 0}
+  description: Torn cloth soaked in resin. Sticks to almost anything and mends everything else.
+  ingredients:
+  - item: {fileID: 11400000, guid: b7f22396b3c45aa42b0398eb59a4993d, type: 2}
+    amount: 2
+  - item: {fileID: 11400000, guid: 609d44e67a0375443a96c283487ccd30, type: 2}
+    amount: 1

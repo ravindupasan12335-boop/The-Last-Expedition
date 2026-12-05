@@ -915,6 +915,16 @@ public class Cube_Player_Movement : MonoBehaviour
             return;
         }
 
+        // F on a highlighted blueprint piece fills it, even while carrying something (a stick in hand is used up).
+        {
+            BuildingPlacer placer = BuildingPlacer.Instance;
+            GhostSlot aimed = placer != null && !placer.IsPlacing ? placer.HoveredSlot : null;
+            Camera aimCam = aimed == null ? GetActiveCamera() : null;
+            if (aimCam != null)
+                aimed = GhostSlot.FindAimed(aimCam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)), placer != null ? placer.hintRange : 4f, transform);
+            if (aimed != null) { aimed.Interact(this); return; }
+        }
+
         // F while holding a coconut: put it in the inventory (Fresh / Empty Coconut).
         if (heldObject != null && inventory != null && heldObject.GetComponent<CoconutObject>() != null)
         {
@@ -947,6 +957,7 @@ public class Cube_Player_Movement : MonoBehaviour
         foreach (RaycastHit h in Physics.RaycastAll(ray, interactRange, ~0, QueryTriggerInteraction.Collide))
         {
             if (h.collider.transform.IsChildOf(transform)) continue;
+            if (h.collider.isTrigger && h.collider.GetComponent<SnapPoint>() != null) continue;   // a frame's roof aim target
             if (h.distance < bestDist) { bestDist = h.distance; hit = h; found = true; }
         }
         IInteractable interactable = found ? PreferredInteractable(hit.collider) : null;

@@ -40,8 +40,11 @@ public class BuildingPlacer : MonoBehaviour
     Cube_Player_Movement player;
     GhostSlot hoveredSlot;
     GUIStyle hintStyle;
+    GameObject previewSource;
 
     public bool IsPlacing => currentPreview != null;
+    /// <summary>The blueprint piece highlighted right now (F fills exactly this one).</summary>
+    public GhostSlot HoveredSlot => hoveredSlot != null && !hoveredSlot.isFilled ? hoveredSlot : null;
     public static BuildingPlacer Instance => instance;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -85,15 +88,7 @@ public class BuildingPlacer : MonoBehaviour
             return;
         }
         recipe = r;
-        currentPreview = Instantiate(r.previewPrefab);
-        currentPreview.name = r.recipeName + " (Preview)";
-        // A preview never collides or gets hit by rays.
-        foreach (Collider c in currentPreview.GetComponentsInChildren<Collider>(true)) Destroy(c);
-        foreach (MonoBehaviour m in currentPreview.GetComponentsInChildren<MonoBehaviour>(true)) m.enabled = false;
-        currentPreview.layer = 2; // Ignore Raycast
-        foreach (Transform t in currentPreview.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = 2;
-        BuildMaterials.Paint(currentPreview, BuildMaterials.Invalid);
-        paintedValid = false;
+        UsePreview(r.previewPrefab);
         canPlace = false;
 
         // Free hands (like Green Hell) so left click places instead of swinging a tool.
@@ -105,10 +100,30 @@ public class BuildingPlacer : MonoBehaviour
         ShowMessage($"Place {r.recipeName}: left click place, mouse wheel rotate, right click cancel", 4f);
     }
 
+    /// Shows this prefab as the preview (a snap point can offer its own, e.g. a roof made for that frame).
+    void UsePreview(GameObject prefab)
+    {
+        if (currentPreview != null && previewSource == prefab) return;
+        bool wasActive = currentPreview == null || currentPreview.activeSelf;
+        if (currentPreview != null) Destroy(currentPreview);
+        previewSource = prefab;
+        currentPreview = Instantiate(prefab);
+        currentPreview.name = recipe.recipeName + " (Preview)";
+        // A preview never collides or gets hit by rays.
+        foreach (Collider c in currentPreview.GetComponentsInChildren<Collider>(true)) Destroy(c);
+        foreach (MonoBehaviour m in currentPreview.GetComponentsInChildren<MonoBehaviour>(true)) m.enabled = false;
+        currentPreview.layer = 2; // Ignore Raycast
+        foreach (Transform t in currentPreview.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = 2;
+        BuildMaterials.Paint(currentPreview, BuildMaterials.Invalid);
+        paintedValid = false;
+        currentPreview.SetActive(wasActive);
+    }
+
     public void CancelPlacing()
     {
         if (currentPreview != null) Destroy(currentPreview);
         currentPreview = null;
+        previewSource = null;
         recipe = null;
         snapTarget = null;
     }
@@ -138,7 +153,9 @@ public class BuildingPlacer : MonoBehaviour
 
     void Place()
     {
-        GameObject ghost = Instantiate(recipe.ghostPrefab, currentPreview.transform.position, currentPreview.transform.rotation);
+        SnapPoint.Option option = snapTarget != null ? snapTarget.For(recipe) : null;
+        GameObject ghostPrefab = option != null && option.ghostPrefab != null ? option.ghostPrefab : recipe.ghostPrefab;
+        GameObject ghost = Instantiate(ghostPrefab, currentPreview.transform.position, currentPreview.transform.rotation);
         ghost.name = recipe.recipeName + " (Blueprint)";
         if (ghost.TryGetComponent(out GhostBuilding gb))
         {
@@ -167,11 +184,17 @@ public class BuildingPlacer : MonoBehaviour
         {
             foreach (RaycastHit h in Sorted(Physics.RaycastAll(ray, maxDist, ~0, QueryTriggerInteraction.Collide)))
             {
-                if (!h.collider.TryGetComponent(out SnapPoint sp) || sp.Occupied || sp.accepts != recipe.snapType) continue;
-                snapTarget = sp;
-                currentPreview.SetActive(true);
-                currentPreview.transform.SetPositionAndRotation(sp.transform.position, sp.transform.rotation);
-                SetValid(true, null);
+                SnapPoint sp = SnapPoint.Of(h.collider);
+                if (sp == null || sp.Occupied || !sp.Fits(recipe)) continue;
+                SnapTo(sp);
+                return;
+            }
+            // standing inside a big snap target (a shelter frame): the ray starts inside it and doesn't report it
+            foreach (Collider c in Physics.OverlapSphere(ray.GetPoint(1f), 0.05f, ~0, QueryTriggerInteraction.Collide))
+            {
+                SnapPoint sp = SnapPoint.Of(c);
+                if (sp == null || sp.Occupied || !sp.Fits(recipe)) continue;
+                SnapTo(sp);
                 return;
             }
         }
@@ -199,7 +222,12 @@ public class BuildingPlacer : MonoBehaviour
         Quaternion rot = Quaternion.Euler(0f, currentRotationY, 0f);
         currentPreview.transform.SetPositionAndRotation(ground.point, rot);
 
-        if (recipe.snapType != SnapType.None) { SetValid(false, $"Aim at a {recipe.snapType} snap point of a built frame"); return; }
+        if (recipe.snapType != SnapType.None)
+        {
+            SetValid(false, recipe.snapType == SnapType.Roof ? "Aim at a finished shelter frame (build the frame first)"
+                                                             : $"Aim at a {recipe.snapType} snap point of a built frame");
+            return;
+        }
         if (Vector3.Angle(ground.normal, Vector3.up) > recipe.maxSlope) { SetValid(false, "Too steep"); return; }
 
         // 3. Is the space free? (ignores the ground itself, the player and see-through blueprints)
@@ -236,13 +264,7 @@ public class BuildingPlacer : MonoBehaviour
         {
             if (player == null) player = FindAnyObjectByType<Cube_Player_Movement>();
             Ray ray = new Ray(cam.transform.position, cam.transform.forward);
-            foreach (RaycastHit h in Sorted(Physics.RaycastAll(ray, hintRange, ~0, QueryTriggerInteraction.Collide)))
-            {
-                if (player != null && h.collider.transform.IsChildOf(player.transform)) continue;
-                h.collider.TryGetComponent(out slot);
-                if (slot != null && slot.isFilled) slot = null;
-                break;
-            }
+            slot = GhostSlot.FindAimed(ray, hintRange, player != null ? player.transform : null);
         }
         if (slot != hoveredSlot)
         {
@@ -250,6 +272,16 @@ public class BuildingPlacer : MonoBehaviour
             hoveredSlot = slot;
             if (hoveredSlot != null) hoveredSlot.SetHovered(true);
         }
+    }
+
+    void SnapTo(SnapPoint sp)
+    {
+        snapTarget = sp;
+        SnapPoint.Option o = sp.For(recipe);
+        UsePreview(o != null && o.previewPrefab != null ? o.previewPrefab : recipe.previewPrefab);
+        currentPreview.SetActive(true);
+        currentPreview.transform.SetPositionAndRotation(sp.transform.position, sp.transform.rotation);
+        SetValid(true, null);
     }
 
     static RaycastHit[] Sorted(RaycastHit[] hits)

@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Shelter_LeanTo
   m_EditorClassIdentifier: Assembly-CSharp::BuildRecipe
   kind: 0
-  recipeName: Lean-to Shelter
-  description: A quick lean-to. Keeps the rain off, sleep and save here. Wears out fast. 10 sticks for the frame, then 6 palm leaves.
+  recipeName: Lean-to Shelter Frame
+  description: 'A quick lean-to: keeps the rain off, sleep and save here, wears out fast. Step 1: build the frame from 10 wood or bamboo. Step 2: cover it with a Palm Leaf Roof or a Banana Leaf Roof (6 leaves).'
   category: Shelter
   icon: {fileID: 0}
   resultPrefab: {fileID: 0}
@@ -28,7 +28,5 @@ MonoBehaviour:
   maxSlope: 20
   maxPlaceDistance: 10
   requirements:
-  - itemName: Stick
+  - itemName: Wood / Bamboo
     amount: 10
-  - itemName: Palm Leaf
-    amount: 6

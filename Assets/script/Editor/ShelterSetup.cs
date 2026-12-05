@@ -8,14 +8,18 @@ using UnityEngine;
 /// Tools > The Last Expedition > Building > Setup Shelters
 /// Builds the three Green Hell style shelters from the frame models in Assets/3d-mesh/Shelters (Shelter_Frame_7/8/9.fbx):
 ///
-///   Rain Shelter     (frame 7)  6 sticks + 4 palm leaves   keeps the rain off                       medium durability
-///   Lean-to Shelter  (frame 8) 10 sticks + 6 palm leaves   keeps the rain off, sleep, save           low durability
-///   A-Frame Shelter  (frame 9) 16 sticks + 12 palm leaves  keeps the rain off, sleep, save           high durability
+///   Rain Shelter     (frame 7)  6 poles + 4 leaves    keeps the rain off                       medium durability
+///   Lean-to Shelter  (frame 8) 10 poles + 6 leaves    keeps the rain off, sleep, save           low durability
+///   A-Frame Shelter  (frame 9) 16 poles + 12 leaves   keeps the rain off, sleep, save           high durability
 ///
-/// Building one (crafting menu B > Shelter):
-///   1. Place the blueprint, fill every see-through frame piece with a Stick (F).
-///   2. The frame appears with see-through palm leaves on the roof: fill each with a Palm Leaf (F).
-///   3. The finished shelter (ShelterObject): F opens Sleep / Save / Load / Repair.
+/// Building one (crafting menu B > Shelter), two recipes:
+///   1. "<Shelter> Frame": place the blueprint, fill every see-through pole with Wood or Bamboo (F).
+///      Bamboo poles look like bamboo, and if most of them are bamboo the whole frame is bamboo.
+///      The bare frame is left standing (no roof yet: it doesn't keep the rain off).
+///   2. "Palm Leaf Roof" or "Banana Leaf Roof": aim at the built frame, left click, and fill every see-through
+///      leaf with that leaf (F). Then the frame + roof become the finished shelter.
+///   3. The finished shelter (ShelterObject): F opens Sleep / Save / Load / Repair (with the roof's leaf).
+///      When it falls apart the bare frame is left: put a new roof on it.
 ///
 /// Made: meshes in Assets/3d-mesh/Shelters/Generated, prefabs in Assets/PREFABS/Building/Shelters,
 /// finished shelters in Resources/Building/Shelters (needed to load saves), recipes in Resources/Building/Recipes.
@@ -32,11 +36,11 @@ public static class ShelterSetup
     static readonly Tier[] Tiers =
     {
         new Tier { model = 7, id = "Shelter_Rain", name = "Rain Shelter", sticks = 6, leaves = 4, sleep = false, save = false, days = 3f, rainWear = 2f,
-                   description = "A simple roof on four poles. Keeps the rain off. Needs 6 sticks for the frame, then 4 palm leaves for the roof." },
+                   description = "A simple roof on four poles: keeps the rain off. Step 1: build the frame from 6 wood or bamboo. Step 2: cover it with a Palm Leaf Roof or a Banana Leaf Roof (4 leaves)." },
         new Tier { model = 8, id = "Shelter_LeanTo", name = "Lean-to Shelter", sticks = 10, leaves = 6, sleep = true, save = true, days = 1.5f, rainWear = 2.5f,
-                   description = "A quick lean-to. Keeps the rain off, sleep and save here. Wears out fast. 10 sticks for the frame, then 6 palm leaves." },
+                   description = "A quick lean-to: keeps the rain off, sleep and save here, wears out fast. Step 1: build the frame from 10 wood or bamboo. Step 2: cover it with a Palm Leaf Roof or a Banana Leaf Roof (6 leaves)." },
         new Tier { model = 9, id = "Shelter_AFrame", name = "A-Frame Shelter", sticks = 16, leaves = 12, sleep = true, save = true, days = 10f, rainWear = 1.5f,
-                   description = "A strong A-frame hut. Keeps the rain off, sleep and save here, and lasts a long time. 16 sticks for the frame, then 12 palm leaves." },
+                   description = "A strong A-frame hut: keeps the rain off, sleep and save here, lasts a long time. Step 1: build the frame from 16 wood or bamboo. Step 2: cover it with a Palm Leaf Roof or a Banana Leaf Roof (12 leaves)." },
     };
 
     const float Scale = 0.6f;            // the pack's viking tents are huge: this makes them survival-hut sized
@@ -47,6 +51,9 @@ public static class ShelterSetup
     const string FinalDir = "Assets/Resources/Building/Shelters";
     const string RecipeDir = "Assets/Resources/Building/Recipes";
     const string LeafPrefab = "Assets/PREFABS/Palm_Leaf.prefab";
+    // What fills the frame and the roof (" / " = any of them). Bamboo and Banana Leaf get their own look.
+    const string PoleItems = "Wood / Bamboo";
+    const string BambooTex = "Assets/Vegetation/Bamboo/Textures/Bamboo_Culm";
 
     [MenuItem("Tools/The Last Expedition/Building/Setup Shelters")]
     public static void Setup()
@@ -54,12 +61,18 @@ public static class ShelterSetup
         if (EditorApplication.isPlaying) { Debug.LogWarning("ShelterSetup: stop Play mode first."); return; }
         foreach (string d in new[] { GenDir, ModelDir + "/Materials", PrefabDir, FinalDir, RecipeDir }) Folder(d);
         Material wood = MakeMaterial("Shelter_Wood"), rope = MakeMaterial("Shelter_Rope");
+        bamboo = MakeBambooMaterial();
         GetLeaf(out Mesh leafMesh, out Material leafMat, out Matrix4x4 leafBase);
+        bananaLeaf = MakeLeafMaterial(true);
+        MakeRoofKinds(leafMat, bananaLeaf);
         var log = new List<string>();
         foreach (Tier t in Tiers) log.Add(Build(t, wood, rope, leafMesh, leafMat, leafBase));
+        FinishRoofRecipes();
         AssetDatabase.SaveAssets();
         Debug.Log("ShelterSetup: done\n" + string.Join("\n", log));
     }
+
+    static Material bamboo, bananaLeaf;
 
     // ------------------------------------------------------------------ one shelter
 
@@ -124,56 +137,130 @@ public static class ShelterSetup
         Material[] frameMats = fullFrame.subMeshCount > 1 ? new[] { wood, rope } : new[] { wood };
         Material outlineMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Resources/Building/M_GhostOutline.mat") ?? BuildMaterials.Ghost;
 
-        // Finished shelter
-        var fin = new GameObject(t.id);
-        Part(fin, "Frame", fullFrame, frameMats, true);
-        Part(fin, "Roof", fullRoof, new[] { leafMat }, true);
-        var so = fin.AddComponent<ShelterObject>();
-        so.shelterName = t.name; so.saveId = t.id; so.keepsRainOff = true; so.canSleep = t.sleep; so.canSave = t.save;
-        so.durabilityDays = t.days; so.rainWearMultiplier = t.rainWear; so.repairItem = "Palm Leaf";
-        so.coverCenter = roof.coverCenter; so.coverHalfSize = roof.coverHalf;
-        GameObject finalPrefab = Save(fin, $"{FinalDir}/{t.id}.prefab");
+        // The bare frame (what the frame blueprint becomes, and what's left when the roof falls apart).
+        // Aim a roof recipe at it: its snap point offers the palm / banana roof blueprint made for this shape.
+        string framePath = $"{PrefabDir}/{t.id}_Frame.prefab";
+        GameObject framePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(framePath);
+        if (framePrefab == null) framePrefab = Save(new GameObject(t.id + "_Frame"), framePath);   // placeholder: the shelters point at it
 
-        // Frame done, roof to fill with palm leaves
+        // Finished shelters, one per roof
+        GameObject Finished(RoofKind k)
+        {
+            var fin = new GameObject(t.id + k.suffix);
+            Part(fin, "Frame", fullFrame, frameMats, true);
+            Part(fin, "Roof", fullRoof, new[] { k.mat }, true);
+            var so = fin.AddComponent<ShelterObject>();
+            so.shelterName = t.name; so.saveId = t.id + k.suffix; so.keepsRainOff = true; so.canSleep = t.sleep; so.canSave = t.save;
+            so.durabilityDays = t.days; so.rainWearMultiplier = t.rainWear; so.repairItem = k.item;
+            so.coverCenter = roof.coverCenter; so.coverHalfSize = roof.coverHalf;
+            so.brokenPrefab = framePrefab;
+            return Save(fin, $"{FinalDir}/{t.id}{k.suffix}.prefab");
+        }
+
+        var snapOptions = new List<SnapPoint.Option>();
+        foreach (RoofKind k in roofKinds)
+        {
+            GameObject finished = Finished(k);
+            // roof blueprint: just the leaf pieces, each needs this one leaf
+            var rg = new GameObject($"{t.id}_{k.id}_Ghost");
+            var rgb = rg.AddComponent<GhostBuilding>(); rgb.finalPrefab = finished; rgb.replacesSnapped = true;
+            int ln = 0;
+            foreach (Mesh lm in leafMeshes) Slot(rg, $"Leaf {++ln}", lm, k.item, new[] { k.mat });
+            GameObject roofGhost = Save(rg, $"{PrefabDir}/{t.id}_{k.id}_Ghost.prefab");
+            var rpv = new GameObject($"{t.id}_{k.id}_Preview");
+            Part(rpv, "Roof", fullRoof, new[] { k.mat }, false);
+            GameObject roofPreview = Save(rpv, $"{PrefabDir}/{t.id}_{k.id}_Preview.prefab");
+            snapOptions.Add(new SnapPoint.Option { recipe = k.recipe, previewPrefab = roofPreview, ghostPrefab = roofGhost });
+            if (k.recipe.ghostPrefab == null || t == Tiers[0]) { k.recipe.ghostPrefab = roofGhost; k.recipe.previewPrefab = roofPreview; k.recipe.finalPrefab = finished; }
+            k.counts.Add($"{t.name} {leafMeshes.Count}");
+            k.min = Mathf.Min(k.min, leafMeshes.Count);
+        }
+
         var stage = new GameObject(t.id + "_Frame");
-        var gb2 = stage.AddComponent<GhostBuilding>(); gb2.finalPrefab = finalPrefab;
         Part(stage, "Frame", fullFrame, frameMats, true);
-        int n = 0;
-        foreach (Mesh lm in leafMeshes) Slot(stage, $"Palm Leaf {++n}", lm, "Palm Leaf", new[] { leafMat }, 0.6f);
-        GameObject framePrefab = Save(stage, $"{PrefabDir}/{t.id}_Frame.prefab");
+        var snapGo = new GameObject("Roof Snap") { layer = 2 };   // Ignore Raycast: other aiming looks through it
+        snapGo.transform.SetParent(stage.transform, false);
+        snapGo.AddComponent<SphereCollider>();
+        var snap = snapGo.AddComponent<SnapPoint>();
+        // aim target = the whole frame (looking between the poles, or standing inside it, still finds it)
+        float aim = Mathf.Max(size.x, size.z) * 0.5f;
+        snap.accepts = SnapType.Roof; snap.radius = aim;
+        var sc = snapGo.GetComponent<SphereCollider>();
+        sc.isTrigger = true; sc.radius = aim; sc.center = Vector3.up * size.y * 0.5f;
+        snap.options = snapOptions.ToArray();
+        framePrefab = Save(stage, framePath);
 
-        // When the roof falls apart, the frame is left
-        var finEdit = PrefabUtility.LoadPrefabContents($"{FinalDir}/{t.id}.prefab");
-        finEdit.GetComponent<ShelterObject>().brokenPrefab = framePrefab;
-        PrefabUtility.SaveAsPrefabAsset(finEdit, $"{FinalDir}/{t.id}.prefab");
-        PrefabUtility.UnloadPrefabContents(finEdit);
-
-        // Blueprint: stick pieces + faint outline of the whole shelter
+        // Blueprint: pole pieces + faint outline of the frame (the roof is its own recipe, afterwards)
         var ghost = new GameObject(t.id + "_Ghost");
         var gb = ghost.AddComponent<GhostBuilding>(); gb.finalPrefab = framePrefab;
         Part(ghost, "Outline Frame", fullFrame, frameMats.Select(_ => outlineMat).ToArray(), false);
-        Part(ghost, "Outline Roof", fullRoof, new[] { outlineMat }, false);
-        n = 0;
-        foreach (Mesh sm in stickMeshes) Slot(ghost, $"Stick {++n}", sm, "Stick", sm.subMeshCount > 1 ? new[] { wood, rope } : new[] { wood }, 0.3f);
+        int n = 0;
+        foreach (Mesh sm in stickMeshes)
+        {
+            bool roped = sm.subMeshCount > 1;
+            Slot(ghost, $"Pole {++n}", sm, PoleItems, roped ? new[] { wood, rope } : new[] { wood },
+                 "Frame", "Bamboo", roped ? new[] { bamboo, rope } : new[] { bamboo });
+        }
         GameObject ghostPrefab = Save(ghost, $"{PrefabDir}/{t.id}_Ghost.prefab");
 
-        // Preview while placing
+        // Preview while placing: the frame only
         var prev = new GameObject(t.id + "_Preview");
         Part(prev, "Frame", fullFrame, frameMats, false);
-        Part(prev, "Roof", fullRoof, new[] { leafMat }, false);
         GameObject previewPrefab = Save(prev, $"{PrefabDir}/{t.id}_Preview.prefab");
 
-        // Recipe (keeps your changes to text / icon; amounts follow the table above)
+        // Recipe (keeps your changes to the icon; amounts and text follow the table above)
         string rp = $"{RecipeDir}/{t.id}.asset";
         var r = AssetDatabase.LoadAssetAtPath<BuildRecipe>(rp);
-        if (r == null) { r = ScriptableObject.CreateInstance<BuildRecipe>(); r.recipeName = t.name; r.description = t.description; AssetDatabase.CreateAsset(r, rp); }
+        if (r == null) { r = ScriptableObject.CreateInstance<BuildRecipe>(); AssetDatabase.CreateAsset(r, rp); }
+        r.recipeName = t.name + " Frame";
+        r.description = t.description;
         r.kind = BuildRecipe.Kind.Structure; r.category = "Shelter";
         r.previewPrefab = previewPrefab; r.ghostPrefab = ghostPrefab; r.finalPrefab = framePrefab;
         r.snapType = SnapType.None; r.maxSlope = 20f; r.maxPlaceDistance = 10f;
         r.clearanceHalfSize = new Vector3(size.x * 0.4f, 0.4f, size.z * 0.4f);
-        r.requirements = new[] { new BuildRecipe.Requirement { itemName = "Stick", amount = stickMeshes.Count }, new BuildRecipe.Requirement { itemName = "Palm Leaf", amount = leafMeshes.Count } };
+        r.requirements = new[] { new BuildRecipe.Requirement { itemName = PoleItems, amount = stickMeshes.Count } };
         EditorUtility.SetDirty(r);
-        return $"{t.name}: {size.x:0.0} x {size.y:0.0} x {size.z:0.0} m, {pieces.Count} parts -> {stickMeshes.Count} stick pieces, roof {roof.cells.Count} cells -> {leafMeshes.Count} leaf pieces, cover {roof.coverHalf * 2f}";
+        return $"{t.name}: {size.x:0.0} x {size.y:0.0} x {size.z:0.0} m, {pieces.Count} parts -> {stickMeshes.Count} pole pieces, roof {roof.cells.Count} cells -> {leafMeshes.Count} leaf pieces, cover {roof.coverHalf * 2f}";
+    }
+
+    // ------------------------------------------------------------------ roofs (their own recipes, placed on a built frame)
+
+    class RoofKind
+    {
+        public string id, name, item, suffix; public Material mat; public BuildRecipe recipe;
+        public List<string> counts = new List<string>(); public int min = int.MaxValue;
+    }
+    static List<RoofKind> roofKinds;
+
+    static void MakeRoofKinds(Material palm, Material banana)
+    {
+        roofKinds = new List<RoofKind>
+        {
+            new RoofKind { id = "PalmRoof", name = "Palm Leaf Roof", item = "Palm Leaf", suffix = "", mat = palm },
+            new RoofKind { id = "BananaRoof", name = "Banana Leaf Roof", item = "Banana Leaf", suffix = "_Banana", mat = banana },
+        };
+        foreach (RoofKind k in roofKinds)
+        {
+            string rp = $"{RecipeDir}/Shelter_{k.id}.asset";
+            k.recipe = AssetDatabase.LoadAssetAtPath<BuildRecipe>(rp);
+            if (k.recipe == null) { k.recipe = ScriptableObject.CreateInstance<BuildRecipe>(); AssetDatabase.CreateAsset(k.recipe, rp); }
+            k.recipe.ghostPrefab = null;
+        }
+    }
+
+    static void FinishRoofRecipes()
+    {
+        foreach (RoofKind k in roofKinds)
+        {
+            BuildRecipe r = k.recipe;
+            r.recipeName = k.name;
+            r.kind = BuildRecipe.Kind.Structure; r.category = "Shelter";
+            r.description = $"Covers a finished shelter frame with {k.item.ToLower()}s: aim at the frame, left click, then add the leaves (F). " +
+                            $"Keeps the rain off. Repaired with {k.item.ToLower()}s. Leaves: {string.Join(", ", k.counts)}.";
+            r.snapType = SnapType.Roof; r.maxPlaceDistance = 10f; r.maxSlope = 90f;
+            r.requirements = new[] { new BuildRecipe.Requirement { itemName = k.item, amount = k.min == int.MaxValue ? 1 : k.min } };
+            EditorUtility.SetDirty(r);
+        }
     }
 
     // ------------------------------------------------------------------ roof scan
@@ -356,24 +443,27 @@ public static class ShelterSetup
         mesh.SetVertices(v); mesh.SetUVs(0, uv); mesh.SetTriangles(tri, 0);
         mesh.RecalculateNormals(); mesh.RecalculateTangents(); mesh.RecalculateBounds();
         baseM = Matrix4x4.identity;
-        mat = MakeLeafMaterial();
+        mat = MakeLeafMaterial(false);
     }
 
     /// Green palm-leaf material: darker by the midrib, lighter and a bit yellow at the leaflet tips. Both faces drawn.
-    static Material MakeLeafMaterial()
+    /// banana = the banana-leaf roof: brighter, yellower green with pale ribs and torn brown edges.
+    static Material MakeLeafMaterial(bool banana)
     {
-        string texPath = $"{ModelDir}/Textures/Shelter_Leaf_BaseColor.png", path = $"{ModelDir}/Materials/Shelter_Leaf.mat";
+        string id = banana ? "Shelter_BananaLeaf" : "Shelter_Leaf";
+        string texPath = $"{ModelDir}/Textures/{id}_BaseColor.png", path = $"{ModelDir}/Materials/{id}.mat";
         const int W = 64, H = 128;
         var tex = new Texture2D(W, H, TextureFormat.RGB24, false);
         var rnd = new System.Random(7);
         Color rib = new Color(0.36f, 0.42f, 0.16f), dark = new Color(0.12f, 0.30f, 0.08f), light = new Color(0.30f, 0.50f, 0.13f), dry = new Color(0.55f, 0.52f, 0.22f);
+        if (banana) { rib = new Color(0.62f, 0.66f, 0.36f); dark = new Color(0.20f, 0.42f, 0.10f); light = new Color(0.42f, 0.62f, 0.16f); dry = new Color(0.50f, 0.40f, 0.18f); }
         for (int y = 0; y < H; y++)
             for (int x = 0; x < W; x++)
             {
                 float u = x / (W - 1f), t = y / (H - 1f);
                 Color c = u < 0.04f ? rib : Color.Lerp(dark, light, Mathf.SmoothStep(0f, 1f, u));
                 c = Color.Lerp(c, dry, Mathf.Clamp01((u - 0.85f) * 3f) * 0.5f + t * 0.12f);
-                float n = ((float)rnd.NextDouble() - 0.5f) * 0.05f + Mathf.Sin(u * 90f) * 0.015f;   // fine veins
+                float n = ((float)rnd.NextDouble() - 0.5f) * 0.05f + (banana ? Mathf.Sin(t * 160f) * 0.02f : Mathf.Sin(u * 90f) * 0.015f);   // fine veins (banana: across the leaf)
                 tex.SetPixel(x, y, new Color(c.r + n, c.g + n, c.b + n * 0.5f));
             }
         System.IO.File.WriteAllBytes(texPath, tex.EncodeToPNG());
@@ -388,6 +478,25 @@ public static class ShelterSetup
         m.SetFloat("_Smoothness", 0.25f); m.SetFloat("_Metallic", 0f);
         m.SetFloat("_Cull", 0f);   // Render Face: Both
         m.doubleSidedGI = true;
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    /// Frame material for bamboo poles: the bamboo culm textures (Tools > ... > Setup Bamboo And Banana makes them).
+    static Material MakeBambooMaterial()
+    {
+        string path = $"{ModelDir}/Materials/Shelter_Bamboo.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, path); }
+        var bc = AssetDatabase.LoadAssetAtPath<Texture2D>(BambooTex + "_BaseColor.png");
+        if (bc == null) Debug.LogWarning($"ShelterSetup: {BambooTex}_BaseColor.png is missing: bamboo frames will be plain.");
+        m.SetTexture("_BaseMap", bc); m.SetTexture("_MainTex", bc);
+        m.SetColor("_BaseColor", bc != null ? Color.white : new Color(0.75f, 0.68f, 0.38f));
+        var n = AssetDatabase.LoadAssetAtPath<Texture2D>(BambooTex + "_Normal.png");
+        m.SetTexture("_BumpMap", n); if (n != null) m.EnableKeyword("_NORMALMAP");
+        var g = AssetDatabase.LoadAssetAtPath<Texture2D>(BambooTex + "_MetallicGloss.png");
+        m.SetTexture("_MetallicGlossMap", g); if (g != null) m.EnableKeyword("_METALLICSPECGLOSSMAP");
+        m.SetFloat("_Smoothness", g != null ? 0.8f : 0.35f); m.SetFloat("_Metallic", 0f);
         EditorUtility.SetDirty(m);
         return m;
     }
@@ -460,7 +569,8 @@ public static class ShelterSetup
         return go;
     }
 
-    static void Slot(GameObject root, string name, Mesh mesh, string item, Material[] solid, float minThickness)
+    static void Slot(GameObject root, string name, Mesh mesh, string item, Material[] solid,
+                     string finishedPart = "", string lookItem = null, Material[] lookMats = null)
     {
         var go = new GameObject(name);
         go.transform.SetParent(root.transform, false);
@@ -468,15 +578,17 @@ public static class ShelterSetup
         var mr = go.AddComponent<MeshRenderer>();
         mr.sharedMaterials = Enumerable.Repeat(BuildMaterials.Ghost, mesh.subMeshCount).ToArray();
         mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        var box = go.AddComponent<BoxCollider>();
-        Vector3 s = mesh.bounds.size * 1.1f;
-        Vector3 c = mesh.bounds.center;
-        if (s.y < minThickness) { c.y -= (minThickness - s.y) * 0.4f; s.y = minThickness; }  // reachable from below through the sticks
-        box.center = c; box.size = s; box.isTrigger = true;
+        // Aim target = the piece's own shape (a box around a slanted pole covered its neighbours and stole the aim).
+        // Thin poles are still easy to hit: GhostSlot.FindAimed also takes a piece just beside the crosshair.
+        var mc = go.AddComponent<MeshCollider>();
+        mc.sharedMesh = mesh; mc.convex = true; mc.isTrigger = true;
         var slot = go.AddComponent<GhostSlot>();
         slot.requiredItemID = item;
         slot.solidMaterial = solid[0];
         slot.solidMaterials = solid.Length > 1 ? solid : new Material[0];
+        slot.finishedPart = finishedPart;
+        slot.looks = lookItem != null && lookMats != null && lookMats[0] != null
+            ? new[] { new GhostSlot.Look { item = lookItem, materials = lookMats } } : new GhostSlot.Look[0];
     }
 
     static Material MakeMaterial(string name)
