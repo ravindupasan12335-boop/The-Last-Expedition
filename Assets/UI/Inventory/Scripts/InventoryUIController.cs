@@ -283,6 +283,7 @@ namespace LastExpedition.UI.Inventory
             if (_isOpen) return;
 
             _isOpen = true;
+            MenuHud.Opened(this);
             _previousCursorLockMode = Cursor.lockState;
             _previousCursorVisible = Cursor.visible;
 
@@ -343,6 +344,7 @@ namespace LastExpedition.UI.Inventory
             if (!_isOpen) return;
 
             _isOpen = false;
+            MenuHud.Closed(this);
             Cursor.lockState = _previousCursorLockMode;
             Cursor.visible = _previousCursorVisible;
 
@@ -367,6 +369,7 @@ namespace LastExpedition.UI.Inventory
                 yield return new WaitForEndOfFrame();
                 if (!_isOpen) yield break;
                 CaptureAndBlurBackground();
+                MenuHud.Covered(this);
             }
 
             yield return AnimateTabFade(targetAlpha: 1f, disableRootOnFinish: false);
@@ -448,6 +451,7 @@ namespace LastExpedition.UI.Inventory
         private void OpenInventoryImmediate()
         {
             _isOpen = true;
+            MenuHud.Opened(this);
             _previousCursorLockMode = Cursor.lockState;
             _previousCursorVisible = Cursor.visible;
 
@@ -487,6 +491,7 @@ namespace LastExpedition.UI.Inventory
         private void HideInventoryImmediate()
         {
             _isOpen = false;
+            MenuHud.Closed(this);
             if (_rootCanvasGroup != null)
             {
                 _rootCanvasGroup.alpha = 0f;

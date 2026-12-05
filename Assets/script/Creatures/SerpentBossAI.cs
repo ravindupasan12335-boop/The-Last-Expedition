@@ -575,8 +575,8 @@ public class SerpentBossAI : MonoBehaviour
         onDeath?.Invoke();
     }
 
-    void OnAxeHit(RaycastHit hit) => TakeDamage(swingDamage, HitDir(hit));
-    void OnSpearHit(RaycastHit hit) => TakeDamage(stabDamage, HitDir(hit));
+    void OnAxeHit(RaycastHit hit) => TakeDamage(ItemDurability.Damage(swingDamage), HitDir(hit));
+    void OnSpearHit(RaycastHit hit) => TakeDamage(ItemDurability.Damage(stabDamage), HitDir(hit));
 
     Vector3 HitDir(RaycastHit hit)
     {
@@ -589,7 +589,7 @@ public class SerpentBossAI : MonoBehaviour
         if (c.rigidbody == null || c.rigidbody.isKinematic) return;
         if (c.collider.GetComponentInParent<Cube_Player_Movement>() != null) return;
         if (c.relativeVelocity.magnitude < minThrownSpeed) return;
-        TakeDamage(thrownDamage, -c.relativeVelocity.normalized);
+        TakeDamage(ItemDurability.Thrown(c, thrownDamage), -c.relativeVelocity.normalized);
     }
 
     // ------------------------------------------------------------------ effects

@@ -158,13 +158,16 @@ public abstract class WorldObject : MonoBehaviour
     /// convex Mesh Collider, existing Mesh Colliders are made convex (a non-convex one on a moving Rigidbody is
     /// ignored by physics, so the object falls through the ground). Nothing at all = a Box Collider on the root.
     /// Thin objects get continuous collision so they don't fall through thin ground.
+    /// A Box / Sphere / Capsule Collider on the root itself is kept as the only one.
     /// </summary>
     public static void EnsureGrabbableColliders(GameObject root)
     {
         bool any = false;
+        // A collider on the root itself (e.g. one box fitted around food) already covers the model: no extra mesh colliders.
+        bool rootCovers = root.TryGetComponent(out Collider rootCol) && !(rootCol is MeshCollider);
         foreach (MeshFilter mf in root.GetComponentsInChildren<MeshFilter>(true))
         {
-            if (mf.sharedMesh == null) continue;
+            if (mf.sharedMesh == null || rootCovers) continue;
             if (mf.TryGetComponent(out Collider existing)) { any = true; continue; }
             var mc = mf.gameObject.AddComponent<MeshCollider>();
             mc.sharedMesh = mf.sharedMesh;

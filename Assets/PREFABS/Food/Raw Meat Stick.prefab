@@ -11,7 +11,6 @@ GameObject:
   - component: {fileID: 1581353092076430006}
   - component: {fileID: 5804927003667918076}
   - component: {fileID: 2668313097995464036}
-  - component: {fileID: 4205865766575993370}
   m_Layer: 0
   m_Name: Stick
   m_TagString: Untagged
@@ -91,28 +90,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!64 &4205865766575993370
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2085492878840436018}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 1
-  m_CookingOptions: 30
-  m_Mesh: {fileID: -5570833316162070030, guid: 611061d55380f6f4197773cfb6f923eb, type: 3}
 --- !u!1 &6322884375597982944
 GameObject:
   m_ObjectHideFlags: 0
@@ -124,7 +101,6 @@ GameObject:
   - component: {fileID: 3466765592541884853}
   - component: {fileID: 7186685448075858277}
   - component: {fileID: 5633816051690445168}
-  - component: {fileID: 593308528896421485}
   m_Layer: 0
   m_Name: Food
   m_TagString: Untagged
@@ -204,28 +180,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!64 &593308528896421485
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6322884375597982944}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 1
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 9036181148622177254, guid: e85d9174d25de3a419bb4cee368d79d9, type: 3}
 --- !u!1 &8512849603735554661
 GameObject:
   m_ObjectHideFlags: 0
@@ -235,6 +189,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7785829597168416768}
+  - component: {fileID: 66733970413328183}
   - component: {fileID: 1659294254811510642}
   - component: {fileID: 7676315696673252091}
   - component: {fileID: 6314487085725094319}
@@ -262,6 +217,27 @@ Transform:
   - {fileID: 3466765592541884853}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &66733970413328183
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8512849603735554661}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.28418952, y: 0.048979755, z: 0.70000005}
+  m_Center: {x: 0, y: 0.024489878, z: 0}
 --- !u!54 &1659294254811510642
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -302,6 +278,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LiftableObject
   objectName: Raw Meat Stick
+  attackPower: 0
+  maxDurability: 0
+  durability: -1
   weight: 0.5
   maxRayLiftWeight: 12
   baseFollowSpeed: 14

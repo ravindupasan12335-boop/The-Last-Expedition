@@ -765,7 +765,7 @@ public class PlayerInventory : MonoBehaviour
 
     void OnGUI()
     {
-        if (!showHud) return;
+        if (!showHud || MenuHud.Covering) return;   // the menu's blurred background shows it instead
         const float w = 110f, h = 34f, gap = 6f;
         float total = SlotCount * w + (SlotCount - 1) * gap;
         float x = (Screen.width - total) * 0.5f;
@@ -776,6 +776,17 @@ public class PlayerInventory : MonoBehaviour
             bool sel = i == activeSlot;
             GUI.color = sel ? (activeOut ? new Color(1f, 0.85f, 0.3f) : new Color(0.8f, 0.8f, 0.8f)) : new Color(1f, 1f, 1f, 0.6f);
             GUI.Box(r, $"{i + 1}  {SlotLabel(i)}");
+            LiftableObject it = slots[i].item;
+            if (it != null && it.HasDurability)
+            {
+                // durability bar along the bottom of the slot (green -> red)
+                float f = it.DurabilityFraction;
+                Rect bar = new Rect(r.x + 6f, r.yMax - 7f, r.width - 12f, 3f);
+                GUI.color = new Color(0f, 0f, 0f, 0.6f);
+                GUI.DrawTexture(bar, Texture2D.whiteTexture);
+                GUI.color = Color.Lerp(new Color(0.9f, 0.25f, 0.15f), new Color(0.35f, 0.85f, 0.3f), f);
+                GUI.DrawTexture(new Rect(bar.x, bar.y, bar.width * f, bar.height), Texture2D.whiteTexture);
+            }
         }
         GUI.color = Color.white;
     }

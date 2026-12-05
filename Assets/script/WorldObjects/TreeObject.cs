@@ -10,6 +10,17 @@ using UnityEngine;
 /// </summary>
 public class TreeObject : WorldObject
 {
+    /// <summary>Only the stone axe, the fire axe and the machete damage trees (not rocks, spears or other tools).</summary>
+    public override void Hit(Vector3 point, Vector3 direction, int amount = 1)
+    {
+        if (!ItemDurability.CanChopNow)
+        {
+            if (ItemDurability.HandHitNow) BuildingPlacer.ShowMessage("You need an axe or a machete to chop trees", 2f);
+            return;
+        }
+        base.Hit(point, direction, amount);
+    }
+
     [Header("Tree: Falling")]
     [Tooltip("Fall over before turning into logs. Off = break instantly.")]
     public bool fallWhenChopped = true;

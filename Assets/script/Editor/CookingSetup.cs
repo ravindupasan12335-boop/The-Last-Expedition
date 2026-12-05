@@ -19,6 +19,11 @@ public static class CookingSetup
 {
     const string ItemDir = "Assets/Resources/Items";
     const string PrefabDir = "Assets/PREFABS/Food";
+    // Thinnest a food collider may be (metres): thinner boxes slip through the ground.
+    const float MinThickness = 0.04f;
+    /// <summary>Pickup items are made this much bigger than their model (1 = the model's own size).</summary>
+    public const float ItemScale = 1.5f;
+
     const string FoodFbx = "Assets/3d-mesh/survival+porps/foods/models/all food.fbx";
 
     [MenuItem("Tools/The Last Expedition/Food/Setup Cooking (Meat + Fish)")]
@@ -255,9 +260,11 @@ public static class CookingSetup
         Vector3 c = (min + max) * 0.5f;
         model.transform.localPosition = -new Vector3(c.x, min.y, c.z);
 
-        var col = model.AddComponent<MeshCollider>();
-        col.sharedMesh = mesh;
-        col.convex = true;
+        // One box around the model (a convex mesh collider of a thin fish / meat jitters and falls through the ground).
+        Vector3 boxSize = Vector3.Max(max - min, Vector3.one * MinThickness);
+        var col = root.AddComponent<BoxCollider>();
+        col.size = boxSize;
+        col.center = new Vector3(0f, boxSize.y * 0.5f, 0f);
 
         var item = root.AddComponent<InventoryItemObject>(); // adds the Rigidbody
         item.displayName = name;
@@ -270,6 +277,7 @@ public static class CookingSetup
         }
 
         string path = $"{PrefabDir}/{name}.prefab";
+        root.transform.localScale = Vector3.one * ItemScale;
         GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
         Object.DestroyImmediate(root);
         return prefab;
@@ -362,12 +370,12 @@ public static class CookingSetup
         stick.transform.position += shift;
         model.transform.position += shift;
 
-        foreach (MeshFilter mf in root.GetComponentsInChildren<MeshFilter>())
-        {
-            var col = mf.gameObject.AddComponent<MeshCollider>();
-            col.sharedMesh = mf.sharedMesh;
-            col.convex = true;
-        }
+        // One box around stick + food (two convex mesh colliders of thin parts were jittery).
+        foreach (Collider old in root.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(old);
+        Vector3 boxSize = Vector3.Max(all.size, Vector3.one * MinThickness);
+        var col = root.AddComponent<BoxCollider>();
+        col.center = root.transform.InverseTransformPoint(all.center + shift);
+        col.size = boxSize;
 
         var body = root.AddComponent<Rigidbody>();
         body.mass = 0.4f;

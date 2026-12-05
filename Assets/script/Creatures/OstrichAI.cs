@@ -378,8 +378,8 @@ public class OstrichAI : MonoBehaviour
         onDeath?.Invoke();
     }
 
-    void OnAxeHit(RaycastHit hit) => TakeDamage(swingDamage, HitDir(hit));
-    void OnSpearHit(RaycastHit hit) => TakeDamage(stabDamage, HitDir(hit));
+    void OnAxeHit(RaycastHit hit) => TakeDamage(ItemDurability.Damage(swingDamage), HitDir(hit));
+    void OnSpearHit(RaycastHit hit) => TakeDamage(ItemDurability.Damage(stabDamage), HitDir(hit));
 
     Vector3 HitDir(RaycastHit hit)
     {
@@ -395,7 +395,7 @@ public class OstrichAI : MonoBehaviour
         if (collision.rigidbody == null || collision.rigidbody.isKinematic) return;
         if (collision.collider.GetComponentInParent<Cube_Player_Movement>() != null) return;
         if (collision.relativeVelocity.magnitude < minThrownSpeed) return;
-        TakeDamage(thrownDamage, -collision.relativeVelocity.normalized);
+        TakeDamage(ItemDurability.Thrown(collision, thrownDamage), -collision.relativeVelocity.normalized);
     }
 
     void OnDrawGizmosSelected()

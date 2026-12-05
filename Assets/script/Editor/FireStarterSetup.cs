@@ -17,6 +17,9 @@ public static class FireStarterSetup
     const string MatDir = PrefabDir + "/Materials";
     const string ItemDir = "Assets/Resources/Items";
     const int MatchesPerBox = 5;
+    /// <summary>Pickup items are made this much bigger than their model (1 = the model's own size).</summary>
+    public const float ItemScale = 1.5f;
+
     const string BitsModel = "Assets/3d-mesh/survival+porps/bits/bits.blend";
     const string BitsMaterial = "Assets/3d-mesh/survival+porps/bits/textures/pbr/New Material.mat";
 
@@ -154,6 +157,7 @@ public static class FireStarterSetup
 
     static GameObject Save(GameObject root, string path)
     {
+        root.transform.localScale = Vector3.one * ItemScale;
         GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, path);
         if (EditorSceneManager.IsPreviewScene(root.scene)) PrefabUtility.UnloadPrefabContents(root);
         else Object.DestroyImmediate(root);

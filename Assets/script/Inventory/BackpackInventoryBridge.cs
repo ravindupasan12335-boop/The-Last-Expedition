@@ -280,11 +280,22 @@ public class BackpackInventoryBridge : MonoBehaviour
         InventoryItemData data = InventoryItemData.FindOrMake(itemName);
         bool inHand = hotbar != null && hotbar.IsSlotInHand(hand);
         string text = InventoryActions.DescribeItem(data, true, KeyCode.None);
+        string stats = StatsText(hotbar != null ? hotbar.GetSlotItem(hand) : null);
+        if (stats.Length > 0) text = stats + (string.IsNullOrEmpty(text) ? "" : "\n\n" + text);
         text += (string.IsNullOrEmpty(text) ? "" : "\n\n") +
                 (inHand ? $"Hand slot {hand + 1}: in your hand." : $"Hand slot {hand + 1}: press {hand + 1} to take it out.");
         BackpackItem item = Cached("hand:" + itemName, itemName);
         item.SetRuntimeData(data != null ? data.itemName : itemName, IconOf(data, itemName), text);
         return item;
+    }
+
+    /// <summary>"Attack 25   Durability 40/60 (67%)" for a hand item (empty if it has neither).</summary>
+    static string StatsText(LiftableObject l)
+    {
+        if (l == null) return "";
+        string s = l.attackPower > 0f ? $"Attack {l.attackPower:0.#}" : "";
+        if (l.HasDurability) s += (s.Length > 0 ? "   " : "") + $"Durability {l.DurabilityText} ({Mathf.RoundToInt(l.DurabilityFraction * 100f)}%)";
+        return s;
     }
 
     BackpackItem BagItem(string itemName, InventoryItemData data)

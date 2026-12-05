@@ -218,6 +218,13 @@ public class InventoryItemCounter : MonoBehaviour
         list.Add(obj);
     }
 
+    /// <summary>Every hidden world object kept in the bag (for saving the tools in it).</summary>
+    public IEnumerable<GameObject> AllCarriedObjects()
+    {
+        foreach (List<GameObject> list in carriedObjects.Values)
+            foreach (GameObject g in list) if (g != null) yield return g;
+    }
+
     /// <summary>Takes back one hidden world object of this item (null if none were kept).</summary>
     public GameObject TakeCarriedObject(string itemName)
     {

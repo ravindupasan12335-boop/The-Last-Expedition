@@ -46,6 +46,8 @@ public class BuildRecipe : ScriptableObject
     [Min(1)] public int resultAmount = 1;
     [Tooltip("Seconds it takes to craft.")]
     [Min(0f)] public float craftTime = 5f;
+    [Tooltip("Tools / weapons: how many hits it lasts before it breaks. 0 = never breaks.")]
+    [Min(0)] public int durability = 0;
 
     [Header("Structure prefabs (Kind = Structure)")]
     public GameObject previewPrefab;

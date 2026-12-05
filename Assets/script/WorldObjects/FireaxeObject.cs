@@ -264,20 +264,21 @@ public class FireaxeObject : WorldObject
 
     void DoHit()
     {
-        Transform from = cam != null ? cam.transform : transform;
-        RaycastHit[] hits = Physics.SphereCastAll(from.position, swingHitRadius, from.forward, swingRange, swingHitMask, QueryTriggerInteraction.Ignore);
-        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+        // Through the crosshair: exactly what it points at, else the closest thing near it.
+        Ray ray = WeaponAim.CrosshairRay(player, cam != null ? cam.transform : transform);
+        RaycastHit[] hits = WeaponAim.Cast(ray, swingHitRadius, swingRange, swingHitMask, transform, player != null ? player.transform : null);
         foreach (RaycastHit h in hits)
         {
             if (player != null && h.transform.IsChildOf(player.transform)) continue;
             if (h.transform.IsChildOf(transform)) continue; // not the fire axe itself
             if (h.rigidbody != null && !h.rigidbody.isKinematic)
             {
-                h.rigidbody.AddForceAtPosition(from.forward * swingForce, h.point, ForceMode.Impulse);
+                h.rigidbody.AddForceAtPosition(ray.direction * swingForce, h.point, ForceMode.Impulse);
             }
 
             PlaySound(swingHitSound, h.point);
             SpawnEffect(swingHitEffect, h.point, -h.normal);
+            ItemDurability.Wear(gameObject);   // one use (crafted tools break after their recipe's Durability)
 
             HarvestablePalmTree tree = ChopsPalmTrees ? h.collider.GetComponentInParent<HarvestablePalmTree>() : null;
             if (tree != null)
@@ -286,6 +287,7 @@ public class FireaxeObject : WorldObject
                 break;
             }
 
+            ItemDurability.BeginHit(gameObject);   // animals take this item's Attack Power
             WorldObject target = h.collider.GetComponentInParent<WorldObject>();
             if (target != null) target.Hit(h.point, -h.normal, hitsPerSwing);
             else h.collider.SendMessageUpwards("OnAxeHit", h, SendMessageOptions.DontRequireReceiver); // anything else that reacts to the axe
@@ -294,7 +296,10 @@ public class FireaxeObject : WorldObject
     }
 
     /// <summary>Only the fire axe itself chops palm trees; tools and the machete built on this script don't.</summary>
-    protected virtual bool ChopsPalmTrees => GetType() == typeof(FireaxeObject);
+    protected virtual bool ChopsPalmTrees => CanChopTrees;
+
+    /// <summary>Damages trees: the fire axe and the machete (not the hammer / wrench / screwdriver... tools).</summary>
+    public bool CanChopTrees => !(this is ToolObject);
 
     protected virtual void OnDisable()
     {

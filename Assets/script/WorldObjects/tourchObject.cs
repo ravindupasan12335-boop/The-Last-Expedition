@@ -4,6 +4,7 @@ using UnityEngine;
 /// BRANCH: a flashlight ("torch"). Grab it with F (it goes into your hand), G throws it.
 /// While holding it, the Toggle Key (R) turns the light on / off.
 /// The light can flicker now and then (like a dying battery): how often, how long and how strong are all variables.
+/// Runs on 9V Batteries from the inventory (Uses Batteries): R puts one in when it's empty; no battery = no light.
 /// It does NOT touch the colliders' physics material (unlike Rock Object).
 /// Hand position, size in hand, grip and sway are on the Liftable Object script.
 /// </summary>
@@ -58,10 +59,21 @@ public class tourchObject : WorldObject
     [Range(0f, 0.5f)] public float shimmer = 0.03f;
 
     [Header("Flashlight: Battery")]
-    [Tooltip("Seconds of light before the battery is empty (0 = never runs out).")]
+    [Tooltip("Seconds of light one battery gives (0 = never runs out; with Uses Batteries, 0 = 10 minutes).")]
     public float batteryTime = 0f;
     [Tooltip("When the battery is below this many seconds it flickers much more often.")]
     public float lowBatteryTime = 20f;
+    [Tooltip("Runs on 9V Batteries from the inventory: R with an empty flashlight puts one in (none = it can't turn on), " +
+             "and a new one goes in when it runs out. Off = Battery Time just runs down.")]
+    public bool usesBatteries = true;
+    [Tooltip("Inventory item that powers it (several options: separated by /, the first one you have is used).")]
+    public string batteryItem = "9V Battery/Battery";
+    [Tooltip("Charge at the start (seconds). -1 = a full battery, 0 = empty (needs a battery first).")]
+    public float startCharge = 0f;
+
+    const float DefaultBatterySeconds = 600f;
+    /// <summary>Seconds of light from one full battery (0 = never runs out).</summary>
+    public float Capacity => usesBatteries ? (batteryTime > 0f ? batteryTime : DefaultBatterySeconds) : batteryTime;
 
     LiftableObject liftable;
     bool isOn;
@@ -94,7 +106,7 @@ public class tourchObject : WorldObject
     {
         liftable = GetComponent<LiftableObject>();
         noiseSeed = Random.value * 100f;
-        batteryLeft = batteryTime;
+        batteryLeft = usesBatteries ? (startCharge < 0f ? Capacity : Mathf.Min(startCharge, Capacity)) : batteryTime;
         EnsureLight();
         SetOn(onAtStart, false);
         ScheduleNextFlicker();
@@ -163,16 +175,30 @@ public class tourchObject : WorldObject
     {
         bool held = liftable != null && liftable.IsHeld;
 
-        if (toggleKey != KeyCode.None && (held || !toggleOnlyWhenHeld) && GameInput.GetKeyDown(toggleKey)) SetOn(!isOn, true);
+        if (toggleKey != KeyCode.None && (held || !toggleOnlyWhenHeld) && GameInput.GetKeyDown(toggleKey))
+        {
+            if (isOn) SetOn(false, true);
+            else TurnOnByHand(held);
+        }
         if (turnOffWhenDropped && wasHeld && !held && isOn) SetOn(false, true);
         wasHeld = held;
 
         if (!isOn || flashLight == null) return;
 
-        if (batteryTime > 0f)
+        if (Capacity > 0f)
         {
             batteryLeft -= Time.deltaTime;
-            if (batteryLeft <= 0f) { batteryLeft = 0f; SetOn(false, true); return; }
+            if (batteryLeft <= 0f)
+            {
+                batteryLeft = 0f;
+                if (usesBatteries && InsertBattery()) { if (held) BuildingPlacer.ShowMessage("Flashlight battery empty: put in a new 9V Battery", 2.5f); }
+                else
+                {
+                    SetOn(false, true);
+                    if (held) BuildingPlacer.ShowMessage("The flashlight's battery is empty: find a 9V Battery", 3f);
+                    return;
+                }
+            }
         }
 
         float k = 1f + (Mathf.PerlinNoise(noiseSeed, Time.time * 5f) * 2f - 1f) * shimmer;
@@ -197,7 +223,7 @@ public class tourchObject : WorldObject
     void ScheduleNextFlicker()
     {
         float wait = RandomRange(flickerEvery);
-        if (batteryTime > 0f && batteryLeft < lowBatteryTime) wait *= 0.25f; // dying battery: flickers a lot
+        if (Capacity > 0f && batteryLeft < lowBatteryTime) wait *= 0.25f; // dying battery: flickers a lot
         nextFlickerAt = Mathf.Max(flickerEndsAt, Time.time) + wait;
     }
 
@@ -206,7 +232,7 @@ public class tourchObject : WorldObject
     /// <summary>Turns the light on / off.</summary>
     public void SetOn(bool on, bool playSound)
     {
-        if (on && batteryTime > 0f && batteryLeft <= 0f) on = false;
+        if (on && Capacity > 0f && batteryLeft <= 0f) on = false;
         if (playSound && on != isOn) PlaySound(on ? switchOnSound : switchOffSound, transform.position);
         isOn = on;
         if (flashLight != null) flashLight.enabled = on;
@@ -217,9 +243,36 @@ public class tourchObject : WorldObject
     /// <summary>Refills the battery (seconds).</summary>
     public void Recharge(float seconds)
     {
-        if (batteryTime <= 0f) return;
-        batteryLeft = Mathf.Min(batteryTime, batteryLeft + seconds);
+        if (Capacity <= 0f) return;
+        batteryLeft = Mathf.Min(Capacity, batteryLeft + seconds);
     }
+
+    /// <summary>R on a flashlight that's off: an empty one gets a battery from the inventory first.</summary>
+    void TurnOnByHand(bool held)
+    {
+        if (Capacity > 0f && batteryLeft <= 0f)
+        {
+            if (!usesBatteries || !InsertBattery())
+            {
+                BuildingPlacer.ShowMessage(usesBatteries ? "The flashlight needs a 9V Battery" : "The flashlight's battery is empty", 2.5f);
+                return;
+            }
+            BuildingPlacer.ShowMessage("You put a 9V Battery in the flashlight", 2f);
+        }
+        SetOn(true, true);
+        if (held && Capacity > 0f && usesBatteries) BuildingPlacer.ShowMessage($"Flashlight battery {Mathf.CeilToInt(batteryLeft / Capacity * 100f)}%", 1.5f);
+    }
+
+    /// <summary>Uses up one battery from the inventory and fills the flashlight. False if you have none.</summary>
+    bool InsertBattery()
+    {
+        if (!GhostSlot.TakeOne(batteryItem)) return false;
+        batteryLeft = Capacity;
+        return true;
+    }
+
+    /// <summary>Charge left, for saving (seconds).</summary>
+    public float Charge { get => batteryLeft; set => batteryLeft = Mathf.Clamp(value, 0f, Mathf.Max(Capacity, 0f)); }
 
     void OnValidate()
     {

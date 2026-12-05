@@ -9,7 +9,8 @@ using UnityEngine.SceneManagement;
 /// Saves: where the player is, health / hunger / water / stamina, the stackable inventory items (Stick x5, Stone x3...),
 /// the time of day, the weather, and every finished shelter (with its durability).
 /// Also: whether the crafting book was found, memory chips picked up, videos uploaded into the video camera and its battery charge.
-/// Not saved (yet): hand / hotbar tools, items lying in the world, unfinished blueprints.
+/// Also: the tools in the 4 hand slots and in the bag (axe, spear, torch...) with their durability.
+/// Not saved (yet): items lying in the world, unfinished blueprints.
 /// File: Application.persistentDataPath/save_[scene].json
 /// </summary>
 public static class SaveSystem
@@ -17,6 +18,7 @@ public static class SaveSystem
     [Serializable] class Stack { public string item; public int amount; }
     [Serializable] class Shelter { public string id; public Vector3 position; public Quaternion rotation; public float durability; }
     [Serializable] class Video { public string id, title, file, note; }
+    [Serializable] class Tool { public string name; public bool axe, inBag; public int maxDurability, durability = -1; public float charge = -1f; }
     [Serializable] class Data
     {
         public string scene, savedAt;
@@ -24,6 +26,7 @@ public static class SaveSystem
         public float health, hunger, water, stamina, wetness;
         public float dayProgress = -1f; public int weather = -1;
         public List<Stack> items = new List<Stack>();
+        public List<Tool> tools = new List<Tool>();
         public List<Shelter> shelters = new List<Shelter>();
         public List<string> chipsCarried = new List<string>();
         public List<Video> videos = new List<Video>();
@@ -62,6 +65,7 @@ public static class SaveSystem
             for (int i = 0; i < PlayerInventory.SlotCount; i++)
                 if (!hotbar.IsSlotEmpty(i) && !hotbar.IsSlotHoldable(i))
                     d.items.Add(new Stack { item = hotbar.GetSlotName(i), amount = hotbar.GetSlotCount(i) });
+        SaveTools(d, hotbar, counter);
         foreach (ShelterObject sh in ShelterObject.All)
             if (sh != null && !string.IsNullOrEmpty(sh.saveId))
                 d.shelters.Add(new Shelter { id = sh.saveId, position = sh.transform.position, rotation = sh.transform.rotation, durability = sh.durability });
@@ -148,6 +152,7 @@ public static class SaveSystem
             foreach (string name in new List<string>(counter.BagItemNames)) counter.SetItem(name, 0);
             foreach (Stack st in d.items) counter.AddItem(st.item, st.amount);
         }
+        LoadTools(d, player, counter);
         // memory chips and the videos already uploaded into the camera
         MemoryChipObject.Carried.Clear();
         VideoCameraObject.Library.Clear();
@@ -176,6 +181,87 @@ public static class SaveSystem
             if (g.TryGetComponent(out ShelterObject so)) so.durability = sh.durability;
         }
         BuildingPlacer.ShowMessage("Game loaded (" + d.savedAt + ")", 3f);
+    }
+
+    // ------------------------------------------------------------------ tools (hand slots + bag)
+
+    static void SaveTools(Data d, PlayerInventory hotbar, InventoryItemCounter counter)
+    {
+        if (hotbar != null)
+            for (int i = 0; i < PlayerInventory.SlotCount; i++)
+            {
+                if (!hotbar.IsSlotHoldable(i)) continue;
+                LiftableObject it = hotbar.GetSlotItem(i);
+                if (it == null) d.tools.Add(new Tool { name = "Axe", axe = true });   // the stone axe (view model)
+                else d.tools.Add(ToolOf(it, false));
+            }
+        if (counter != null)
+            foreach (GameObject g in counter.AllCarriedObjects())
+                if (g.TryGetComponent(out LiftableObject l)) d.tools.Add(ToolOf(l, true));
+    }
+
+    static Tool ToolOf(LiftableObject l, bool inBag)
+    {
+        var t = new Tool { name = l.objectName, inBag = inBag, maxDurability = l.maxDurability, durability = l.durability };
+        if (l.TryGetComponent(out tourchObject flashlight)) t.charge = flashlight.Charge;   // flashlight battery
+        return t;
+    }
+
+    /// <summary>
+    /// Gives the saved tools back. The reloaded scene's own copy is used when there is one (it was picked up before
+    /// saving, so it mustn't lie in the world twice); otherwise a new one is made from its crafting recipe / item prefab.
+    /// Bag tools: their count is already back (the bag stacks); this adds the real object behind it.
+    /// </summary>
+    static void LoadTools(Data d, Cube_Player_Movement player, InventoryItemCounter counter)
+    {
+        var inv = UnityEngine.Object.FindAnyObjectByType<PlayerInventory>();
+        if (inv == null || d.tools == null) return;
+        var used = new HashSet<LiftableObject>();
+        foreach (Tool t in d.tools)
+        {
+            if (t.axe)
+            {
+                HandHeldItem axe = UnityEngine.Object.FindAnyObjectByType<HandHeldItem>();
+                if (axe != null) inv.TryPickUpAxe(axe);
+                continue;
+            }
+            LiftableObject obj = SceneCopy(t.name, used) ?? Spawn(t.name, player);
+            if (obj == null) { Debug.LogWarning("SaveSystem: can't give back the tool " + t.name); continue; }
+            used.Add(obj);
+            if (t.charge >= 0f && obj.TryGetComponent(out tourchObject flashlight)) flashlight.Charge = t.charge;
+            if (t.maxDurability > 0) { obj.maxDurability = t.maxDurability; obj.durability = Mathf.Clamp(t.durability, 0, t.maxDurability); }
+            if (t.inBag && counter != null)
+            {
+                obj.gameObject.SetActive(false);
+                counter.RegisterCarriedObject(t.name, obj.gameObject);
+            }
+            else if (!inv.TryPickUp(obj)) Debug.LogWarning("SaveSystem: no room for the tool " + t.name);
+        }
+        inv.PutAwayActive();
+    }
+
+    static LiftableObject SceneCopy(string name, HashSet<LiftableObject> used)
+    {
+        foreach (LiftableObject l in UnityEngine.Object.FindObjectsByType<LiftableObject>(FindObjectsSortMode.None))
+            if (!used.Contains(l) && !l.IsHeld && l.objectName == name) return l;
+        return null;
+    }
+
+    static LiftableObject Spawn(string name, Cube_Player_Movement player)
+    {
+        GameObject prefab = null;
+        foreach (BuildRecipe r in Resources.LoadAll<BuildRecipe>("Building/Recipes"))
+        {
+            if (r == null || r.resultPrefab == null) continue;
+            var l = r.resultPrefab.GetComponentInChildren<LiftableObject>();
+            if ((l != null && l.objectName == name) || r.resultPrefab.name == name) { prefab = r.resultPrefab; break; }
+        }
+        if (prefab == null) { InventoryItemData data = InventoryItemData.Find(name); if (data != null) prefab = data.worldPrefab; }
+        if (prefab == null) return null;
+        Vector3 at = player != null ? player.transform.position + Vector3.up * 1.5f : Vector3.zero;
+        GameObject g = UnityEngine.Object.Instantiate(prefab, at, Quaternion.identity);
+        g.name = prefab.name;
+        return g.GetComponentInChildren<LiftableObject>();
     }
 
     /// <summary>Runs something one frame later, then removes itself.</summary>

@@ -582,6 +582,43 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 15115445}
   m_CullTransparentMesh: 1
+--- !u!1 &18399291
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 18399292}
+  m_Layer: 0
+  m_Name: Explore Notes
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &18399292
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 18399291}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1178645445}
+  - {fileID: 479536276}
+  - {fileID: 1030298548}
+  - {fileID: 746417220}
+  - {fileID: 1901423455}
+  - {fileID: 888321529}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &33217221
 GameObject:
   m_ObjectHideFlags: 0
@@ -6423,15 +6460,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7393446681679463194, guid: d53d3ea9cd8374b4d9b89da6583e2ffd, type: 3}
       propertyPath: gripPositionOffset.x
-      value: -0.68
+      value: -1.02
       objectReference: {fileID: 0}
     - target: {fileID: 7393446681679463194, guid: d53d3ea9cd8374b4d9b89da6583e2ffd, type: 3}
       propertyPath: gripPositionOffset.y
-      value: -0.05
+      value: -0.075
       objectReference: {fileID: 0}
     - target: {fileID: 7393446681679463194, guid: d53d3ea9cd8374b4d9b89da6583e2ffd, type: 3}
       propertyPath: gripPositionOffset.z
-      value: -0.57
+      value: -0.855
       objectReference: {fileID: 0}
     - target: {fileID: 8031532579050601162, guid: d53d3ea9cd8374b4d9b89da6583e2ffd, type: 3}
       propertyPath: holdEuler.x
@@ -6828,6 +6865,92 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 475089326}
   m_CullTransparentMesh: 1
+--- !u!1001 &479536275
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 18399292}
+    m_Modifications:
+    - target: {fileID: 407263989566886714, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_Name
+      value: Note 02 - Ethan's Past
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 3.94
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.02
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 1.31
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.9222563
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.38657907
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1889273005184305204, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: storyName
+      value: 'Note 02: Ethan''s Past'
+      objectReference: {fileID: 0}
+    - target: {fileID: 1889273005184305204, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: description
+      value: "Day 02 \u2013 December 2, 2026\n\nI've been thinking about Ethan's situation.\n\nHis business failed a few months ago, and apparently, he's accumulated a huge amount of debt.\n\nI remember when he first started that business. He was so confident about becoming successful. He always talked about money, expensive cars and having a better life.\n\nIt's unfortunate how things turned out.\n\nI've offered to help him several times, but he hates accepting help from anyone.\n\nI think losing his business affected him more than he admits.\n\nI hope he eventually understands that failure doesn't make someone worthless."
+      objectReference: {fileID: 0}
+    - target: {fileID: 6477755512799166513, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: noteId
+      value: ryan_note_02
+      objectReference: {fileID: 0}
+    - target: {fileID: 6477755512799166513, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: noteText
+      value: "Day 02 \u2013 December 2, 2026\n\nI've been thinking about Ethan's situation.\n\nHis business failed a few months ago, and apparently, he's accumulated a huge amount of debt.\n\nI remember when he first started that business. He was so confident about becoming successful. He always talked about money, expensive cars and having a better life.\n\nIt's unfortunate how things turned out.\n\nI've offered to help him several times, but he hates accepting help from anyone.\n\nI think losing his business affected him more than he admits.\n\nI hope he eventually understands that failure doesn't make someone worthless."
+      objectReference: {fileID: 0}
+    - target: {fileID: 6477755512799166513, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: noteTitle
+      value: 'Note 02: Ethan''s Past'
+      objectReference: {fileID: 0}
+    - target: {fileID: 6477755512799166513, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: displayName
+      value: Notes
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+--- !u!4 &479536276 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+  m_PrefabInstance: {fileID: 479536275}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &480118658
 GameObject:
   m_ObjectHideFlags: 0
@@ -8507,67 +8630,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 587660112}
   m_CullTransparentMesh: 1
---- !u!1001 &588949699
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 407263989566886714, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
-      propertyPath: m_Name
-      value: StoryNotes_Note
-      objectReference: {fileID: 0}
-    - target: {fileID: 407263989566886714, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
-      propertyPath: m_IsActive
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 3.5932767
-      objectReference: {fileID: 0}
-    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0.032
-      objectReference: {fileID: 0}
-    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 1.0596793
-      objectReference: {fileID: 0}
-    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
 --- !u!1 &596814489
 GameObject:
   m_ObjectHideFlags: 0
@@ -11217,6 +11279,92 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 738025165}
   m_CullTransparentMesh: 1
+--- !u!1001 &746417219
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 18399292}
+    m_Modifications:
+    - target: {fileID: 407263989566886714, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_Name
+      value: Note 04 - My Military Years
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 2.6
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.02
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 1.95
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.9954603
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.09517824
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1889273005184305204, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: storyName
+      value: 'Note 04: My Military Years'
+      objectReference: {fileID: 0}
+    - target: {fileID: 1889273005184305204, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: description
+      value: "Day 04 \u2013 December 4, 2026\n\nSometimes I miss my military days.\n\nThey weren't always easy, but they taught me a lot about myself.\n\nI learned that confidence isn't about being stronger than everyone else. It's about knowing your responsibilities and staying calm when things become difficult.\n\nEthan once told me he wished he could be more like me.\n\nI didn't know what to say.\n\nHonestly, I don't think I'm anything special. I've made plenty of mistakes myself.\n\nI wish he could stop comparing himself to other people. He has his own qualities, and he needs to recognize them."
+      objectReference: {fileID: 0}
+    - target: {fileID: 6477755512799166513, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: noteId
+      value: ryan_note_04
+      objectReference: {fileID: 0}
+    - target: {fileID: 6477755512799166513, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: noteText
+      value: "Day 04 \u2013 December 4, 2026\n\nSometimes I miss my military days.\n\nThey weren't always easy, but they taught me a lot about myself.\n\nI learned that confidence isn't about being stronger than everyone else. It's about knowing your responsibilities and staying calm when things become difficult.\n\nEthan once told me he wished he could be more like me.\n\nI didn't know what to say.\n\nHonestly, I don't think I'm anything special. I've made plenty of mistakes myself.\n\nI wish he could stop comparing himself to other people. He has his own qualities, and he needs to recognize them."
+      objectReference: {fileID: 0}
+    - target: {fileID: 6477755512799166513, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: noteTitle
+      value: 'Note 04: My Military Years'
+      objectReference: {fileID: 0}
+    - target: {fileID: 6477755512799166513, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: displayName
+      value: Notes
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+--- !u!4 &746417220 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+  m_PrefabInstance: {fileID: 746417219}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &750860786
 GameObject:
   m_ObjectHideFlags: 0
@@ -11610,15 +11758,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2330579785434598999, guid: 97eae13d8c53d76429aa286cded98772, type: 3}
       propertyPath: gripPositionOffset.x
-      value: 0.12
+      value: 0.17999999
       objectReference: {fileID: 0}
     - target: {fileID: 2330579785434598999, guid: 97eae13d8c53d76429aa286cded98772, type: 3}
       propertyPath: gripPositionOffset.y
-      value: -0.04
+      value: -0.06
       objectReference: {fileID: 0}
     - target: {fileID: 2330579785434598999, guid: 97eae13d8c53d76429aa286cded98772, type: 3}
       propertyPath: gripPositionOffset.z
-      value: -0.14
+      value: -0.21000001
       objectReference: {fileID: 0}
     - target: {fileID: 2330579785434598999, guid: 97eae13d8c53d76429aa286cded98772, type: 3}
       propertyPath: gripRotationOffset.x
@@ -13746,6 +13894,92 @@ RectTransform:
   m_AnchoredPosition: {x: 0.00015258789, y: 0.00024414062}
   m_SizeDelta: {x: -0.00030518, y: 0.0005}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1001 &888321528
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 18399292}
+    m_Modifications:
+    - target: {fileID: 407263989566886714, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_Name
+      value: Note 06 - I Don't Understand Him Anymore
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 2.18
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.02
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 1.26
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.8503905
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.5261521
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1889273005184305204, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: storyName
+      value: "Note 06 \xB7 Final entry: I Don't Understand Him Anymore"
+      objectReference: {fileID: 0}
+    - target: {fileID: 1889273005184305204, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: description
+      value: "Day 06 \u2013 December 6, 2026\n\nI've been noticing something for quite a while now.\n\nEthan's behaviour towards Sophia isn't normal anymore.\n\nHe remembers every little thing about her. Her favourite songs, the things she likes, even small details that I sometimes forget.\n\nAt first, I thought he was just being a good friend.\n\nBut I've noticed how uncomfortable he becomes whenever Sophia and I show affection towards each other.\n\nOnce, he even made a strange comment about how I don't deserve someone like her.\n\nI didn't want to believe what I was thinking.\n\nI know he's been through a lot recently, especially with his business and financial problems. But I can't keep pretending I don't notice these things.\n\nSophia is my world. I love her more than anything.\n\nI don't know what Ethan is thinking anymore, but I'm starting to feel uncomfortable around him.\n\nI wish things could go back to how they used to be."
+      objectReference: {fileID: 0}
+    - target: {fileID: 6477755512799166513, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: noteId
+      value: ryan_note_06
+      objectReference: {fileID: 0}
+    - target: {fileID: 6477755512799166513, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: noteText
+      value: "Day 06 \u2013 December 6, 2026\n\nI've been noticing something for quite a while now.\n\nEthan's behaviour towards Sophia isn't normal anymore.\n\nHe remembers every little thing about her. Her favourite songs, the things she likes, even small details that I sometimes forget.\n\nAt first, I thought he was just being a good friend.\n\nBut I've noticed how uncomfortable he becomes whenever Sophia and I show affection towards each other.\n\nOnce, he even made a strange comment about how I don't deserve someone like her.\n\nI didn't want to believe what I was thinking.\n\nI know he's been through a lot recently, especially with his business and financial problems. But I can't keep pretending I don't notice these things.\n\nSophia is my world. I love her more than anything.\n\nI don't know what Ethan is thinking anymore, but I'm starting to feel uncomfortable around him.\n\nI wish things could go back to how they used to be."
+      objectReference: {fileID: 0}
+    - target: {fileID: 6477755512799166513, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: noteTitle
+      value: "Note 06 \xB7 Final entry: I Don't Understand Him Anymore"
+      objectReference: {fileID: 0}
+    - target: {fileID: 6477755512799166513, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: displayName
+      value: Notes
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+--- !u!4 &888321529 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+  m_PrefabInstance: {fileID: 888321528}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &892504086
 GameObject:
   m_ObjectHideFlags: 0
@@ -15800,6 +16034,92 @@ MonoBehaviour:
   iconImage: {fileID: 1271445467}
   quantityText: {fileID: 139467305}
   selectedBrackets: {fileID: 803430085}
+--- !u!1001 &1030298547
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 18399292}
+    m_Modifications:
+    - target: {fileID: 407263989566886714, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_Name
+      value: Note 03 - Something Unusual
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 2.89
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.02
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 1.29
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.90024674
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.43538007
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1889273005184305204, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: storyName
+      value: 'Note 03: Something Unusual'
+      objectReference: {fileID: 0}
+    - target: {fileID: 1889273005184305204, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: description
+      value: "Day 03 \u2013 December 3, 2026\n\nSomething has been bothering me recently.\n\nSophia told me that Ethan has been asking her some rather personal questions about our relationship.\n\nI didn't think much about it initially.\n\nBut now that I think about it, I've noticed how he sometimes looks at her when he thinks nobody is watching.\n\nI suspect he might have feelings for her.\n\nI don't want to make things uncomfortable between us. He's my friend, and I don't want to lose that friendship over assumptions.\n\nSophia and I are happy together. I just hope Ethan respects that."
+      objectReference: {fileID: 0}
+    - target: {fileID: 6477755512799166513, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: noteId
+      value: ryan_note_03
+      objectReference: {fileID: 0}
+    - target: {fileID: 6477755512799166513, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: noteText
+      value: "Day 03 \u2013 December 3, 2026\n\nSomething has been bothering me recently.\n\nSophia told me that Ethan has been asking her some rather personal questions about our relationship.\n\nI didn't think much about it initially.\n\nBut now that I think about it, I've noticed how he sometimes looks at her when he thinks nobody is watching.\n\nI suspect he might have feelings for her.\n\nI don't want to make things uncomfortable between us. He's my friend, and I don't want to lose that friendship over assumptions.\n\nSophia and I are happy together. I just hope Ethan respects that."
+      objectReference: {fileID: 0}
+    - target: {fileID: 6477755512799166513, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: noteTitle
+      value: 'Note 03: Something Unusual'
+      objectReference: {fileID: 0}
+    - target: {fileID: 6477755512799166513, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: displayName
+      value: Notes
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+--- !u!4 &1030298548 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+  m_PrefabInstance: {fileID: 1030298547}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1039638639
 GameObject:
   m_ObjectHideFlags: 0
@@ -16830,6 +17150,9 @@ MonoBehaviour:
   shimmer: 0.03
   batteryTime: 0
   lowBatteryTime: 20
+  usesBatteries: 1
+  batteryItem: 9V Battery/Battery
+  startCharge: 0
 --- !u!114 &1100591428
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16843,6 +17166,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LiftableObject
   objectName: Object
+  attackPower: 0
+  maxDurability: 0
+  durability: -1
   weight: 2
   maxRayLiftWeight: 12
   baseFollowSpeed: 14
@@ -17057,15 +17383,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8946614490087517588, guid: 99099c4ecc7b3874692d457bd5f33e38, type: 3}
       propertyPath: m_LocalScale.x
-      value: 1.64
+      value: 2.46
       objectReference: {fileID: 0}
     - target: {fileID: 8946614490087517588, guid: 99099c4ecc7b3874692d457bd5f33e38, type: 3}
       propertyPath: m_LocalScale.y
-      value: 1.64
+      value: 2.46
       objectReference: {fileID: 0}
     - target: {fileID: 8946614490087517588, guid: 99099c4ecc7b3874692d457bd5f33e38, type: 3}
       propertyPath: m_LocalScale.z
-      value: 1.64
+      value: 2.46
       objectReference: {fileID: 0}
     - target: {fileID: 8946614490087517588, guid: 99099c4ecc7b3874692d457bd5f33e38, type: 3}
       propertyPath: m_LocalPosition.x
@@ -17744,15 +18070,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1101023713804537089, guid: 11707a7fc26fad842a7920af01217ce7, type: 3}
       propertyPath: gripPositionOffset.x
-      value: -0.68
+      value: -1.02
       objectReference: {fileID: 0}
     - target: {fileID: 1101023713804537089, guid: 11707a7fc26fad842a7920af01217ce7, type: 3}
       propertyPath: gripPositionOffset.y
-      value: -0.05
+      value: -0.075
       objectReference: {fileID: 0}
     - target: {fileID: 1101023713804537089, guid: 11707a7fc26fad842a7920af01217ce7, type: 3}
       propertyPath: gripPositionOffset.z
-      value: -0.57
+      value: -0.855
       objectReference: {fileID: 0}
     - target: {fileID: 7215025988217456886, guid: 11707a7fc26fad842a7920af01217ce7, type: 3}
       propertyPath: holdEuler.x
@@ -18422,6 +18748,92 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1176892646}
   m_CullTransparentMesh: 1
+--- !u!1001 &1178645444
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 18399292}
+    m_Modifications:
+    - target: {fileID: 407263989566886714, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_Name
+      value: Note 01 - The Three of Us
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 4.876155
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.02
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 2.8240023
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.009571721
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.9999542
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1889273005184305204, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: storyName
+      value: 'Note 01: The Three of Us'
+      objectReference: {fileID: 0}
+    - target: {fileID: 1889273005184305204, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: description
+      value: "Day 01 \u2013 December 1, 2026\n\nI thought it would be nice to write down a little about us.\n\nMy name is Ryan Mitchell. I'm 27 years old, and I previously served in the military. Those years taught me discipline, patience and responsibility.\n\nSophia Bennett is my girlfriend. We've been together for three years now. She's honestly the best thing that has happened to me.\n\nAnd then there's Ethan Carter, our longtime friend. He's a quiet guy, sometimes a little awkward, but we've known each other for years.\n\nWe all have different personalities, but somehow we became good friends.\n\nI hope this expedition brings us even closer."
+      objectReference: {fileID: 0}
+    - target: {fileID: 6477755512799166513, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: noteId
+      value: ryan_note_01
+      objectReference: {fileID: 0}
+    - target: {fileID: 6477755512799166513, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: noteText
+      value: "Day 01 \u2013 December 1, 2026\n\nI thought it would be nice to write down a little about us.\n\nMy name is Ryan Mitchell. I'm 27 years old, and I previously served in the military. Those years taught me discipline, patience and responsibility.\n\nSophia Bennett is my girlfriend. We've been together for three years now. She's honestly the best thing that has happened to me.\n\nAnd then there's Ethan Carter, our longtime friend. He's a quiet guy, sometimes a little awkward, but we've known each other for years.\n\nWe all have different personalities, but somehow we became good friends.\n\nI hope this expedition brings us even closer."
+      objectReference: {fileID: 0}
+    - target: {fileID: 6477755512799166513, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: noteTitle
+      value: 'Note 01: The Three of Us'
+      objectReference: {fileID: 0}
+    - target: {fileID: 6477755512799166513, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: displayName
+      value: Notes
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+--- !u!4 &1178645445 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+  m_PrefabInstance: {fileID: 1178645444}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1191621825
 GameObject:
   m_ObjectHideFlags: 0
@@ -22230,11 +22642,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1067529755214190867, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
       propertyPath: gripPositionOffset.x
-      value: 0.58
+      value: 0.87
       objectReference: {fileID: 0}
     - target: {fileID: 1067529755214190867, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
       propertyPath: gripPositionOffset.y
-      value: -0.01
+      value: -0.015
+      objectReference: {fileID: 0}
+    - target: {fileID: 1067529755214190867, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
+      propertyPath: gripPositionOffset.z
+      value: -0.40500003
       objectReference: {fileID: 0}
     - target: {fileID: 5828184350322246450, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
       propertyPath: m_LocalPosition.x
@@ -22299,6 +22715,10 @@ PrefabInstance:
     - target: {fileID: 8956180480249953367, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
       propertyPath: gripPosition.y
       value: -0.01
+      objectReference: {fileID: 0}
+    - target: {fileID: 8956180480249953367, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
+      propertyPath: gripPosition.z
+      value: -0.27
       objectReference: {fileID: 0}
     - target: {fileID: 8956180480249953367, guid: 1e66383fe74ca6a4c814d12bd4d67b1c, type: 3}
       propertyPath: holdPosition.y
@@ -26309,15 +26729,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 103924768317981584, guid: c9b2f15278feea640812aede58fca54a, type: 3}
       propertyPath: gripPositionOffset.x
-      value: -0.68
+      value: -1.02
       objectReference: {fileID: 0}
     - target: {fileID: 103924768317981584, guid: c9b2f15278feea640812aede58fca54a, type: 3}
       propertyPath: gripPositionOffset.y
-      value: -0.05
+      value: -0.075
       objectReference: {fileID: 0}
     - target: {fileID: 103924768317981584, guid: c9b2f15278feea640812aede58fca54a, type: 3}
       propertyPath: gripPositionOffset.z
-      value: -0.57
+      value: -0.855
       objectReference: {fileID: 0}
     - target: {fileID: 1067618155593763691, guid: c9b2f15278feea640812aede58fca54a, type: 3}
       propertyPath: m_LocalPosition.x
@@ -26558,6 +26978,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LiftableObject
   objectName: spear
+  attackPower: 0
+  maxDurability: 0
+  durability: -1
   weight: 0.5
   maxRayLiftWeight: 12
   baseFollowSpeed: 14
@@ -28357,6 +28780,100 @@ MonoBehaviour:
   nameText: {fileID: 54292325}
   amountText: {fileID: 807202377}
   ownedText: {fileID: 183194369}
+--- !u!1001 &1901423454
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 18399292}
+    m_Modifications:
+    - target: {fileID: 407263989566886714, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_Name
+      value: Note 05 - The Difference Between Us
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 3.162
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.02
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 1.914
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.73305535
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.680169
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1889273005184305204, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: storyName
+      value: 'Note 05: The Difference Between Us'
+      objectReference: {fileID: 0}
+    - target: {fileID: 1889273005184305204, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: description
+      value: "Day 05 \u2013 December 5, 2026\n\nI've started noticing a pattern in Ethan's behaviour.\n\nWhenever I accomplish something or make a decision, he seems uncomfortable.\n\nSometimes he makes sarcastic comments. Other times, he becomes completely silent.\n\nI remember him saying that people like me always get everything easily.\n\nThat really surprised me.\n\nHe doesn't know everything I've been through. Nobody gets through life without difficulties.\n\nSophia thinks he's struggling with his self-confidence.\n\nI agree, but I don't know how to help him anymore."
+      objectReference: {fileID: 0}
+    - target: {fileID: 6477755512799166513, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: noteId
+      value: ryan_note_05
+      objectReference: {fileID: 0}
+    - target: {fileID: 6477755512799166513, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: noteText
+      value: "Day 05 \u2013 December 5, 2026\n\nI've started noticing a pattern in Ethan's behaviour.\n\nWhenever I accomplish something or make a decision, he seems uncomfortable.\n\nSometimes he makes sarcastic comments. Other times, he becomes completely silent.\n\nI remember him saying that people like me always get everything easily.\n\nThat really surprised me.\n\nHe doesn't know everything I've been through. Nobody gets through life without difficulties.\n\nSophia thinks he's struggling with his self-confidence.\n\nI agree, but I don't know how to help him anymore."
+      objectReference: {fileID: 0}
+    - target: {fileID: 6477755512799166513, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: noteTitle
+      value: 'Note 05: The Difference Between Us'
+      objectReference: {fileID: 0}
+    - target: {fileID: 6477755512799166513, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: displayName
+      value: Notes
+      objectReference: {fileID: 0}
+    - target: {fileID: 8785218340615015168, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.172
+      objectReference: {fileID: 0}
+    - target: {fileID: 8785218340615015168, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.221
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+--- !u!4 &1901423455 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 518823233664057763, guid: a0e64655f1ef7054f9d594b384ec60c3, type: 3}
+  m_PrefabInstance: {fileID: 1901423454}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1919126379
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -31438,15 +31955,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6728396036940636088, guid: 6cfb8b374ea788542adc6e4df40c78f6, type: 3}
       propertyPath: gripPositionOffset.x
-      value: -0.68
+      value: -1.02
       objectReference: {fileID: 0}
     - target: {fileID: 6728396036940636088, guid: 6cfb8b374ea788542adc6e4df40c78f6, type: 3}
       propertyPath: gripPositionOffset.y
-      value: -0.05
+      value: -0.075
       objectReference: {fileID: 0}
     - target: {fileID: 6728396036940636088, guid: 6cfb8b374ea788542adc6e4df40c78f6, type: 3}
       propertyPath: gripPositionOffset.z
-      value: -0.57
+      value: -0.855
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -34059,6 +34576,10 @@ PrefabInstance:
       propertyPath: m_Antialiasing
       value: 2
       objectReference: {fileID: 0}
+    - target: {fileID: 8570208474328435950, guid: 1997a18e483588b4c99592cb2e246da5, type: 3}
+      propertyPath: thickness
+      value: -1.06
+      objectReference: {fileID: 0}
     - target: {fileID: 8882849733356463747, guid: 1997a18e483588b4c99592cb2e246da5, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -34156,7 +34677,6 @@ SceneRoots:
   - {fileID: 1668458195}
   - {fileID: 915338266}
   - {fileID: 837408182}
-  - {fileID: 588949699}
   - {fileID: 846206319}
   - {fileID: 1714340978}
   - {fileID: 1734245408}
@@ -34166,3 +34686,4 @@ SceneRoots:
   - {fileID: 290850449}
   - {fileID: 157746688}
   - {fileID: 1600941123}
+  - {fileID: 18399292}

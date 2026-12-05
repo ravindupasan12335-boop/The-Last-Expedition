@@ -8,6 +8,21 @@ public class LiftableObject : MonoBehaviour, IInteractable
     [Tooltip("Name of this object (shown in the Inspector; kept the same as the Display Name on its object script).")]
     public string objectName = "Object";
 
+    [Header("Item Stats (attack power + durability)")]
+    [Tooltip("Damage this item does to animals per hit (swing, stab or throw). 0 = the animal's own default damage for that kind of hit.")]
+    [Min(0f)] public float attackPower = 0f;
+    [Tooltip("How many hits it lasts before it breaks (each swing / stab / thrown hit that lands uses one). 0 = never breaks.")]
+    [Min(0)] public int maxDurability = 0;
+    [Tooltip("Hits left. -1 = full (Max Durability) when it first appears. Shown on the item in the hotbar and the backpack.")]
+    public int durability = -1;
+
+    public bool HasDurability => maxDurability > 0;
+    public float DurabilityFraction => HasDurability ? Mathf.Clamp01((float)durability / maxDurability) : 1f;
+    public string DurabilityText => HasDurability ? $"{Mathf.Max(0, durability)}/{maxDurability}" : "";
+
+    /// <summary>Sets a new durability (e.g. from a crafting recipe) and makes it full.</summary>
+    public void SetDurability(int max) { maxDurability = Mathf.Max(0, max); durability = maxDurability; }
+
     [Header("Weight & Ray Lift Limit")]
     public float weight = 2f;
     public float maxRayLiftWeight = 12f;
@@ -147,6 +162,7 @@ public class LiftableObject : MonoBehaviour, IInteractable
 
     void Awake()
     {
+        if (durability < 0 || durability > maxDurability) durability = maxDurability;
         rb = GetComponent<Rigidbody>();
         itemColliders = GetComponentsInChildren<Collider>();
         rb.mass = Mathf.Max(0.1f, weight);

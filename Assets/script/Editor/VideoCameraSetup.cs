@@ -146,6 +146,7 @@ public static class VideoCameraSetup
         var item = GetOrAdd<InventoryItemObject>(root);
         item.displayName = "9V Battery"; item.itemName = "9V Battery"; item.amount = 1; item.breakable = false; item.hitShakeAngle = 0f;
         item.description = "A 9 volt battery. Powers the video camera.";
+        root.transform.localScale = Vector3.one * FireStarterSetup.ItemScale;   // pickup items are 1.5x their model
         EndPrefab(root, path);
         return "9V Battery: " + path;
     }

@@ -230,6 +230,7 @@ namespace LastExpedition.UI.Crafting
         {
             if (_isOpen) return;
             _isOpen = true;
+            MenuHud.Opened(this);
 
             if (_inventoryController == null)
             {
@@ -281,6 +282,7 @@ namespace LastExpedition.UI.Crafting
             if (!_isOpen) yield break;
 
             CaptureAndBlurBackground();
+            MenuHud.Covered(this);
             yield return FadeJournal(1f, () => _fadeCoroutine = null);
         }
 
@@ -288,6 +290,7 @@ namespace LastExpedition.UI.Crafting
         {
             if (!_isOpen) return;
             _isOpen = false;
+            MenuHud.Closed(this);
 
             Cursor.lockState = _previousCursorLockMode;
             Cursor.visible = _previousCursorVisible;
@@ -606,6 +609,7 @@ namespace LastExpedition.UI.Crafting
         private void OpenJournalImmediate()
         {
             _isOpen = true;
+            MenuHud.Opened(this);
             _previousCursorLockMode = Cursor.lockState;
             _previousCursorVisible = Cursor.visible;
             Cursor.lockState = CursorLockMode.None;
@@ -628,6 +632,7 @@ namespace LastExpedition.UI.Crafting
         private void HideImmediate()
         {
             _isOpen = false;
+            MenuHud.Closed(this);
             if (journalCanvasGroup != null)
             {
                 journalCanvasGroup.alpha = 0f;

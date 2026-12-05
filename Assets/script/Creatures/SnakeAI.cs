@@ -500,10 +500,10 @@ public class SnakeAI : MonoBehaviour
     // ------------------------------------------------------------------ getting hit
 
     // Sent by FirstPersonViewModel (axe) and FireaxeObject / machete swings.
-    void OnAxeHit(RaycastHit hit) => TakeDamage(swingDamage, hit.point, HitDir(hit));
+    void OnAxeHit(RaycastHit hit) => TakeDamage(ItemDurability.Damage(swingDamage), hit.point, HitDir(hit));
 
     // Sent by SpearObject stabs.
-    void OnSpearHit(RaycastHit hit) => TakeDamage(stabDamage, hit.point, HitDir(hit));
+    void OnSpearHit(RaycastHit hit) => TakeDamage(ItemDurability.Damage(stabDamage), hit.point, HitDir(hit));
 
     // Direction from the player to the hit point (the weapon came from the player).
     Vector3 HitDir(RaycastHit hit)
@@ -521,7 +521,7 @@ public class SnakeAI : MonoBehaviour
         if (player != null && collision.transform.IsChildOf(player)) return;
         if (collision.collider.GetComponentInParent<Cube_Player_Movement>() != null) return;
         if (collision.relativeVelocity.magnitude < minThrownSpeed) return;
-        TakeDamage(thrownDamage, collision.GetContact(0).point, -collision.relativeVelocity.normalized);
+        TakeDamage(ItemDurability.Thrown(collision, thrownDamage), collision.GetContact(0).point, -collision.relativeVelocity.normalized);
     }
 
     void OnDrawGizmosSelected()

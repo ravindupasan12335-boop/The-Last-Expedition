@@ -142,7 +142,7 @@ public class CraftingMenu : MonoBehaviour
         }
         crafting = null;
         var made = new List<GameObject>();
-        for (int i = 0; i < r.resultAmount; i++) made.Add(Give(r.resultPrefab));
+        for (int i = 0; i < r.resultAmount; i++) made.Add(Give(r.resultPrefab, r.durability));
         yield return null; // picked-up world items are removed at the end of the frame
         bool allTaken = true;
         foreach (GameObject go in made)
@@ -152,13 +152,18 @@ public class CraftingMenu : MonoBehaviour
     }
 
     /// <summary>Spawns the item next to the player and picks it up as if they pressed F on it.</summary>
-    static GameObject Give(GameObject prefab)
+    static GameObject Give(GameObject prefab, int durability = 0)
     {
         var player = FindAnyObjectByType<Cube_Player_Movement>();
         Transform p = player != null ? player.transform : null;
         Vector3 pos = p != null ? p.position + p.forward * 0.8f + Vector3.up * 1f : Vector3.zero;
         GameObject go = Instantiate(prefab, pos, p != null ? p.rotation : Quaternion.identity);
         go.name = prefab.name;
+        if (durability > 0)
+        {
+            var l = go.GetComponentInChildren<LiftableObject>();
+            if (l != null) l.SetDurability(durability);
+        }
 
         IInteractable pick = go.GetComponentInChildren<InventoryItemObject>();
         if (pick == null) pick = go.GetComponentInChildren<RockObject>();
