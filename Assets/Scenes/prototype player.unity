@@ -25292,7 +25292,7 @@ GameObject:
   - component: {fileID: 1688776492}
   - component: {fileID: 1688776491}
   m_Layer: 0
-  m_Name: Meat
+  m_Name: Raw Meat
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -25310,7 +25310,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bc07be61dde49da459c299ad128ce5bd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::InventoryItemObject
-  displayName: Meat
+  displayName: Raw Meat
   description: 
   breakable: 0
   hitsToBreak: 3
@@ -25338,7 +25338,7 @@ MonoBehaviour:
   onBreak:
     m_PersistentCalls:
       m_Calls: []
-  itemName: Meat
+  itemName: Raw Meat
   amount: 1
   pickupSound: {fileID: 0}
   pickupEffect: {fileID: 0}
@@ -31906,7 +31906,7 @@ GameObject:
   - component: {fileID: 2132238268}
   - component: {fileID: 2132238267}
   m_Layer: 0
-  m_Name: Fried Meat
+  m_Name: Cooked Meat
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -31924,7 +31924,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bc07be61dde49da459c299ad128ce5bd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::InventoryItemObject
-  displayName: Fried Meat
+  displayName: Cooked Meat
   description: 
   breakable: 0
   hitsToBreak: 3
@@ -31952,7 +31952,7 @@ MonoBehaviour:
   onBreak:
     m_PersistentCalls:
       m_Calls: []
-  itemName: Fried Meat
+  itemName: Cooked Meat
   amount: 1
   pickupSound: {fileID: 0}
   pickupEffect: {fileID: 0}
@@ -35017,6 +35017,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 532413000503417680, guid: 1997a18e483588b4c99592cb2e246da5, type: 3}
+      propertyPath: m_Antialiasing
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 532413000503417680, guid: 1997a18e483588b4c99592cb2e246da5, type: 3}
+      propertyPath: m_RenderPostProcessing
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 2156231619447853716, guid: 1997a18e483588b4c99592cb2e246da5, type: 3}
       propertyPath: target
       value: 
@@ -35024,6 +35032,10 @@ PrefabInstance:
     - target: {fileID: 6507519366961982082, guid: 1997a18e483588b4c99592cb2e246da5, type: 3}
       propertyPath: m_Name
       value: Main Camera
+      objectReference: {fileID: 0}
+    - target: {fileID: 7532114660875016945, guid: 1997a18e483588b4c99592cb2e246da5, type: 3}
+      propertyPath: m_Antialiasing
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 8882849733356463747, guid: 1997a18e483588b4c99592cb2e246da5, type: 3}
       propertyPath: m_LocalPosition.x

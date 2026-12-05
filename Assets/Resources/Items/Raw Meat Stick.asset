@@ -10,15 +10,19 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 17551794d2239dc49848d6e3222cecb5, type: 3}
-  m_Name: Fried Meat
+  m_Name: Raw Meat Stick
   m_EditorClassIdentifier: Assembly-CSharp::InventoryItemData
-  itemName: Fried Meat
+  itemName: Raw Meat Stick
   icon: {fileID: 0}
-  description: Meat roasted over a fire. Very filling.
-  consumable: 1
-  useVerb: Eat
-  hungerRestore: 45
+  description: Raw meat pushed onto a stick. Hang it over a lit campfire (F) to cook it - take it off before it burns.
+  consumable: 0
+  useVerb: Use
+  hungerRestore: 0
   waterRestore: 0
-  healthRestore: 5
-  staminaRestore: 10
+  healthRestore: 0
+  staminaRestore: 0
+  sicknessChance: 0
+  sicknessSeconds: 90
+  curesSickness: 0
   useSound: {fileID: 0}
+  worldPrefab: {fileID: 8512849603735554661, guid: e5e345b12bbb6e145bbd7ca1125fcffb, type: 3}

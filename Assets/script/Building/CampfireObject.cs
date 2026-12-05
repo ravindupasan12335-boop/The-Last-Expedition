@@ -5,6 +5,7 @@ using UnityEngine;
 /// While lit: the flame meshes (children named "fire_part...") and their animation show, the light flickers,
 /// and the wood uses the burning material. Out: flames hidden, light off, cold material.
 /// Holding a torch: F on a burning fire lights the torch, F on a cold fire with a burning torch lights the fire.
+/// Carrying Raw Meat: F on a burning fire puts a piece on to cook (CookingFire, added by itself).
 /// </summary>
 public class CampfireObject : MonoBehaviour, IInteractable
 {
@@ -85,8 +86,12 @@ public class CampfireObject : MonoBehaviour, IInteractable
     AudioSource loop;
     float seed;
 
+    CookingFire cooking;
+
     void Awake()
     {
+        cooking = GetComponent<CookingFire>();
+        if (cooking == null) cooking = gameObject.AddComponent<CookingFire>();
         animator = GetComponentInChildren<Animator>();
         ApplyFlames();
         seed = Random.value * 100f;
@@ -170,6 +175,14 @@ public class CampfireObject : MonoBehaviour, IInteractable
                 BuildingPlacer.ShowMessage("You lit the fire with your torch", 1.5f);
                 return;
             }
+        }
+        // Carrying raw meat: cook it (CookingFire). Otherwise light / put out the fire.
+        if (cooking != null && cooking.TryPutMeatOn(player)) return;
+        if (IsLit && cooking != null && cooking.HasMeat)
+        {
+            // Don't put it out by mistake (pressing F once too often while adding meat).
+            BuildingPlacer.ShowMessage("Take the meat off before putting the fire out", 2f);
+            return;
         }
         SetLit(!IsLit, true);
         BuildingPlacer.ShowMessage(IsLit ? "Fire lit" : "Fire put out", 1.5f);

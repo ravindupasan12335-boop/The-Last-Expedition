@@ -133,7 +133,7 @@ public class OstrichAI : MonoBehaviour
         stateTime += Time.deltaTime;
         if (state == State.Dead)
         {
-            if (removeAfter > 0f && stateTime > removeAfter) Destroy(gameObject);
+            if (removeAfter > 0f && stateTime > removeAfter && !AnimalCarcass.KeepsBody(gameObject)) Destroy(gameObject);
             return;
         }
         if (health <= 0f) { Die(Vector3.zero); return; }
@@ -359,6 +359,7 @@ public class OstrichAI : MonoBehaviour
     void Die(Vector3 push)
     {
         if (state == State.Dead) return;
+        AnimalCarcass.OnAnimalDied(gameObject);
         health = 0f;
         SetState(State.Dead);
         if (TryGetComponent(out CreatureRagdoll ragdoll) && ragdoll.Activate(transform.forward * speed, push))

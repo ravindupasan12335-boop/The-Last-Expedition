@@ -32,6 +32,18 @@ public static class InventoryActions
         if (stats != null) stats.Restore(data.hungerRestore, data.waterRestore, data.healthRestore, data.staminaRestore);
         if (data.useSound != null && Camera.main != null) AudioSource.PlayClipAtPoint(data.useSound, Camera.main.transform.position);
         BuildingPlacer.ShowMessage($"{data.useVerb} {data.itemName}   {data.EffectsText}", 2f);
+
+        // Raw / bad food can make you sick; herbs and medicine cure it. (After the eat message so it stays on screen.)
+        if (stats != null)
+        {
+            if (data.curesSickness && stats.IsSick)
+            {
+                stats.CureSickness();
+                BuildingPlacer.ShowMessage($"{data.useVerb} {data.itemName}   You feel better", 2.5f);
+            }
+            else if (data.sicknessChance > 0f && Random.value < data.sicknessChance)
+                stats.MakeSick(data.sicknessSeconds);
+        }
         return true;
     }
 

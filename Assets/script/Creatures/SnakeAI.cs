@@ -205,7 +205,7 @@ public class SnakeAI : MonoBehaviour
         {
             if (removeAfter <= 0f) return;
             float t = Time.time - deadTime;
-            if (t < removeAfter) return; // lying there (ragdoll settling)
+            if (t < removeAfter || AnimalCarcass.KeepsBody(gameObject)) return; // lying there (ragdoll settling)
             if (!sinking)
             {
                 sinking = true;
@@ -288,6 +288,7 @@ public class SnakeAI : MonoBehaviour
     void Die()
     {
         if (state == State.Dead) return;
+        AnimalCarcass.OnAnimalDied(gameObject);
         health = 0f;
         SetState(State.Dead);
         deadTime = Time.time;

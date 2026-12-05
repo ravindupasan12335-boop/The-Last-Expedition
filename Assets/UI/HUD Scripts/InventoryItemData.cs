@@ -31,6 +31,12 @@ public class InventoryItemData : ScriptableObject
     public float healthRestore;
     [Tooltip("How much stamina one gives back.")]
     public float staminaRestore;
+    [Tooltip("Chance (0-1) that eating one makes you sick (raw meat, raw fish...).")]
+    [Range(0f, 1f)] public float sicknessChance;
+    [Tooltip("How long that sickness lasts (seconds).")]
+    [Min(0f)] public float sicknessSeconds = 90f;
+    [Tooltip("Using one ends food sickness (herbs, medicine).")]
+    public bool curesSickness;
     public AudioClip useSound;
 
     [Header("Dropping")]
@@ -49,6 +55,8 @@ public class InventoryItemData : ScriptableObject
             Add("Water", waterRestore);
             Add("Health", healthRestore);
             Add("Stamina", staminaRestore);
+            if (sicknessChance > 0.001f) parts.Add($"Sickness {sicknessChance * 100f:0}%");
+            if (curesSickness) parts.Add("Cures sickness");
             return string.Join("   ", parts);
         }
     }
@@ -97,4 +105,8 @@ public class InventoryItemData : ScriptableObject
     }
 
     void OnValidate() => byName = null; // edits / new assets are picked up
+
+    /// <summary>Forget the name lookup (items were renamed / added). Also done at every Play.</summary>
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    public static void ClearLookup() => byName = null;
 }

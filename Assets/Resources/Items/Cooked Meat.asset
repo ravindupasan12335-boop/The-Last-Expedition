@@ -10,15 +10,19 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 17551794d2239dc49848d6e3222cecb5, type: 3}
-  m_Name: Meat
+  m_Name: Cooked Meat
   m_EditorClassIdentifier: Assembly-CSharp::InventoryItemData
-  itemName: Meat
+  itemName: Cooked Meat
   icon: {fileID: 0}
-  description: Raw meat. Cook it first - raw meat hurts.
+  description: Meat cooked over a campfire. Filling and safe.
   consumable: 1
   useVerb: Eat
-  hungerRestore: 15
+  hungerRestore: 45
   waterRestore: 0
-  healthRestore: -8
-  staminaRestore: 0
+  healthRestore: 5
+  staminaRestore: 10
+  sicknessChance: 0
+  sicknessSeconds: 90
+  curesSickness: 0
   useSound: {fileID: 0}
+  worldPrefab: {fileID: 1483188254189287020, guid: d63a43e6c8937a24eb7c8acd568f264f, type: 3}

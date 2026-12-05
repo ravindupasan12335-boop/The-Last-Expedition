@@ -5,7 +5,8 @@ using UnityEngine;
 /// BRANCH: a bush you can gather Fiber from (Rhapis palm bushes).
 /// Look at it and press F (or hit it with the axe / machete): it shakes and gives "Fibers Per Gather" Fiber,
 /// straight into the inventory (no backpack = it has to fit in a hand slot, like every other resource).
-/// After "Gathers" times it's picked clean (shrinks a little) and grows back after "Regrow Seconds".
+/// After "Gathers" times it's picked clean: it shrinks and sinks away until it's gone (Vanish When Picked Clean),
+/// and grows back after "Regrow Seconds" (0 = it's removed for good).
 /// The player walks through it: its collider is a trigger, which F still finds.
 /// "Hand Only" (herbs like the strelitzia): only F gathers it - an axe or machete hit just shakes it.
 ///
@@ -16,13 +17,22 @@ public class BushObject : WorldObject, IInteractable
     [Header("Bush: Gathering")]
     [Tooltip("Inventory item it gives (stacks with every other item of this name).")]
     public string fiberItem = "Fiber";
+    [Tooltip("Use the shared settings for this item (Assets/Resources/Bush Settings/<Fiber Item>): change that one asset " +
+             "and every bush giving this item changes. The values below are then ignored. Off = this bush keeps its own values.")]
+    public bool useSharedSettings = true;
     [Tooltip("Fiber given per gather (random between X and Y).")]
     public Vector2Int fibersPerGather = new Vector2Int(1, 3);
     [Tooltip("How many times it can be gathered before it's picked clean.")]
     [Min(1)] public int gathers = 3;
     [Tooltip("Seconds until a picked-clean bush can be gathered again. 0 = never.")]
     public float regrowSeconds = 300f;
-    [Tooltip("Size of the bush while picked clean (1 = unchanged).")]
+    [Tooltip("Picked clean: shrinks and sinks away until it's gone (like a chopped tree), then grows back after Regrow Seconds. Off = it just shrinks to Picked Clean Scale.")]
+    public bool vanishWhenPickedClean = true;
+    [Tooltip("Seconds it takes to shrink away.")]
+    [Min(0.05f)] public float vanishSeconds = 0.8f;
+    [Tooltip("Seconds it takes to grow back.")]
+    [Min(0.05f)] public float growBackSeconds = 3f;
+    [Tooltip("Size of the bush while picked clean (1 = unchanged). Only used when Vanish When Picked Clean is off.")]
     [Range(0.3f, 1f)] public float pickedCleanScale = 0.8f;
     public AudioClip gatherSound;
     [Tooltip("Only picked by hand (F). Hitting it with a tool just shakes it.")]
@@ -48,8 +58,28 @@ public class BushObject : WorldObject, IInteractable
         paintSinkDepth = 0.05f;
     }
 
+    /// <summary>The shared settings this bush follows right now (null = its own values).</summary>
+    public BushSettings Shared => useSharedSettings ? BushSettings.For(fiberItem) : null;
+
+    /// <summary>Copies the shared settings in (done on start and before every gather, so edits apply while playing).</summary>
+    void ApplyShared()
+    {
+        BushSettings s = Shared;
+        if (s == null) return;
+        fibersPerGather = s.perGather;
+        gathers = s.gathers;
+        handOnly = s.handOnly;
+        if (s.gatherSound != null) gatherSound = s.gatherSound;
+        vanishWhenPickedClean = s.vanishWhenPickedClean;
+        vanishSeconds = s.vanishSeconds;
+        regrowSeconds = s.regrowSeconds;
+        growBackSeconds = s.growBackSeconds;
+        pickedCleanScale = s.pickedCleanScale;
+    }
+
     void Awake()
     {
+        ApplyShared();
         GathersLeft = gathers;
         visual = transform.childCount > 0 ? transform.GetChild(0) : null;
         if (visual != null) visualScale = visual.localScale;
@@ -68,6 +98,7 @@ public class BushObject : WorldObject, IInteractable
 
     protected override void OnHit(Vector3 point, Vector3 direction)
     {
+        ApplyShared();
         if (handOnly && gatherer == null)   // a tool hit, not F
         {
             BuildingPlacer.ShowMessage($"Pick the {displayName} by hand (F)", 1.5f);
@@ -103,8 +134,12 @@ public class BushObject : WorldObject, IInteractable
 
         if (PickedClean)
         {
-            SetPickedLook(true);
-            if (regrowSeconds > 0f) StartCoroutine(Regrow());
+            if (vanishWhenPickedClean) StartCoroutine(VanishAndRegrow());
+            else
+            {
+                SetPickedLook(true);
+                if (regrowSeconds > 0f) StartCoroutine(Regrow());
+            }
         }
     }
 
@@ -113,6 +148,52 @@ public class BushObject : WorldObject, IInteractable
         yield return new WaitForSeconds(regrowSeconds);
         GathersLeft = gathers;
         SetPickedLook(false);
+    }
+
+    /// <summary>Shrinks and sinks into the ground, is gone (no collider, nothing to F), then grows back.</summary>
+    IEnumerator VanishAndRegrow()
+    {
+        Collider[] colliders = GetComponentsInChildren<Collider>(true);
+        Renderer[] renderers = GetComponentsInChildren<Renderer>(true);
+        foreach (Collider c in colliders) if (c != null) c.enabled = false;
+
+        Transform t = visual != null ? visual : null;
+        Vector3 startPos = t != null ? t.localPosition : Vector3.zero;
+        float height = Mathf.Max(0.3f, GetBounds().size.y);
+        yield return new WaitForSeconds(0.25f); // let the gather shake play first
+        if (t != null)
+        {
+            for (float k = 0f; k < vanishSeconds; k += Time.deltaTime)
+            {
+                float f = k / vanishSeconds;
+                t.localScale = visualScale * Mathf.Lerp(1f, 0.05f, f * f);
+                t.localPosition = startPos + Vector3.down * height * 0.3f * f * f;
+                yield return null;
+            }
+            t.gameObject.SetActive(false);
+            t.localPosition = startPos;
+        }
+        else foreach (Renderer r in renderers) if (r != null) r.enabled = false;
+        SpawnEffect(breakEffect, transform.position + Vector3.up * 0.2f, Vector3.up);
+
+        if (regrowSeconds <= 0f) { Destroy(gameObject); yield break; }
+        yield return new WaitForSeconds(regrowSeconds);
+
+        // grows back from small
+        if (t != null)
+        {
+            t.localScale = visualScale * 0.1f;
+            t.gameObject.SetActive(true);
+            for (float k = 0f; k < growBackSeconds; k += Time.deltaTime)
+            {
+                t.localScale = visualScale * Mathf.Lerp(0.1f, 1f, Mathf.SmoothStep(0f, 1f, k / growBackSeconds));
+                yield return null;
+            }
+            t.localScale = visualScale;
+        }
+        else foreach (Renderer r in renderers) if (r != null) r.enabled = true;
+        foreach (Collider c in colliders) if (c != null) c.enabled = true;
+        GathersLeft = gathers;
     }
 
     void SetPickedLook(bool picked)
