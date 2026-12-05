@@ -327,7 +327,8 @@ public class BackpackInventoryBridge : MonoBehaviour
         string text = string.IsNullOrWhiteSpace(s.description) ? "" : s.description.Trim();
         if (text.Length > 220) text = text.Substring(0, 220).TrimEnd() + "...";
         text += (text.Length > 0 ? "\n\n" : "") + "Inspect to look at it up close.";
-        Sprite icon = item.ItemIcon != null ? item.ItemIcon : StoryItemInspector.GetIcon(s);
+        InventoryItemData pic = InventoryItemData.Find(s.Title);   // a painted icon (e.g. the Video Camera), if there is one
+        Sprite icon = pic != null && pic.icon != null ? pic.icon : item.ItemIcon != null ? item.ItemIcon : StoryItemInspector.GetIcon(s);
         item.SetRuntimeData(s.Title, icon, text);
         return item;
     }

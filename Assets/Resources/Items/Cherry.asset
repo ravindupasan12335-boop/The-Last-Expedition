@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: Cherry
   m_EditorClassIdentifier: Assembly-CSharp::InventoryItemData
   itemName: Cherry
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: a69dcf5b26a2b424a87ca80bd0e9fccc, type: 3}
+  sketch: {fileID: 21300000, guid: f184e19fbf1205b4eb4a8357458a190a, type: 3}
   description: A handful of wild cherries. Small, juicy and sweet.
   consumable: 1
   useVerb: Eat
@@ -21,5 +22,8 @@ MonoBehaviour:
   waterRestore: 4
   healthRestore: 1
   staminaRestore: 0
+  sicknessChance: 0
+  sicknessSeconds: 90
+  curesSickness: 0
   useSound: {fileID: 0}
   worldPrefab: {fileID: 8661786180068548572, guid: 9f95f9a44ca2d4a4fb577678b05c25b2, type: 3}

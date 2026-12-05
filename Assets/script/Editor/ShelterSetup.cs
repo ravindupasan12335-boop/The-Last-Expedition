@@ -65,9 +65,16 @@ public static class ShelterSetup
         GetLeaf(out Mesh leafMesh, out Material leafMat, out Matrix4x4 leafBase);
         bananaLeaf = MakeLeafMaterial(true);
         MakeRoofKinds(leafMat, bananaLeaf);
+        roofKinds[0].leaf = leafMesh;
+        roofKinds[1].leaf = BananaLeafMesh(); roofKinds[1].wide = 1.5f;
         var log = new List<string>();
         foreach (Tier t in Tiers) log.Add(Build(t, wood, rope, leafMesh, leafMat, leafBase));
         FinishRoofRecipes();
+        // Re-read the regenerated mesh files: otherwise Unity can keep a stale copy that is missing the main
+        // (frame) mesh, and the frame / preview prefabs then show nothing.
+        AssetDatabase.SaveAssets();
+        foreach (Tier t in Tiers) AssetDatabase.ImportAsset($"{GenDir}/{t.id}_Meshes.asset", ImportAssetOptions.ForceUpdate);
+        foreach (string d in new[] { PrefabDir, FinalDir }) AssetDatabase.ImportAsset(d, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ImportRecursive);
         AssetDatabase.SaveAssets();
         Debug.Log("ShelterSetup: done\n" + string.Join("\n", log));
     }
@@ -122,16 +129,24 @@ public static class ShelterSetup
 
         // Roof: where rays from above hit the frame, holes between the sticks filled in.
         Roof roof = ScanRoof(fullFrame, size);
-        var leafMeshes = new List<Mesh>();
         int[] patch = KMeans(roof.cells.Select(c => c.p).ToList(), Mathf.Min(t.leaves, roof.cells.Count));
-        for (int g = 0; g < t.leaves; g++)
+        // Each roof kind lays its own leaf shape (palm fronds / wide banana leaves) over the same patches.
+        var kindLeaves = new Dictionary<RoofKind, List<Mesh>>();
+        var kindRoof = new Dictionary<RoofKind, Mesh>();
+        foreach (RoofKind k in roofKinds)
         {
-            var cells = roof.cells.Where((c, i) => patch[i] == g).ToList();
-            if (cells.Count == 0) continue;
-            Mesh lm = Leaves($"{t.id}_Leaves_{g + 1}", cells, roof.step, leafMesh, leafBase, g * 7919 + t.model);
-            leafMeshes.Add(lm); meshes.Add(lm);
+            var list = new List<Mesh>();
+            for (int g = 0; g < t.leaves; g++)
+            {
+                var cells = roof.cells.Where((c, i) => patch[i] == g).ToList();
+                if (cells.Count == 0) continue;
+                Mesh lm = Leaves($"{t.id}{k.suffix}_Leaves_{g + 1}", cells, roof.step, k.leaf != null ? k.leaf : leafMesh, leafBase, g * 7919 + t.model, k.wide);
+                list.Add(lm); meshes.Add(lm);
+            }
+            kindLeaves[k] = list;
+            kindRoof[k] = Merge($"{t.id}{k.suffix}_Roof", list); meshes.Add(kindRoof[k]);
         }
-        Mesh fullRoof = Merge($"{t.id}_Roof", leafMeshes); meshes.Add(fullRoof);
+        var leafMeshes = kindLeaves[roofKinds[0]];
         SaveMeshes($"{GenDir}/{t.id}_Meshes.asset", meshes);
 
         Material[] frameMats = fullFrame.subMeshCount > 1 ? new[] { wood, rope } : new[] { wood };
@@ -148,7 +163,7 @@ public static class ShelterSetup
         {
             var fin = new GameObject(t.id + k.suffix);
             Part(fin, "Frame", fullFrame, frameMats, true);
-            Part(fin, "Roof", fullRoof, new[] { k.mat }, true);
+            Part(fin, "Roof", kindRoof[k], new[] { k.mat }, true);
             var so = fin.AddComponent<ShelterObject>();
             so.shelterName = t.name; so.saveId = t.id + k.suffix; so.keepsRainOff = true; so.canSleep = t.sleep; so.canSave = t.save;
             so.durabilityDays = t.days; so.rainWearMultiplier = t.rainWear; so.repairItem = k.item;
@@ -165,15 +180,15 @@ public static class ShelterSetup
             var rg = new GameObject($"{t.id}_{k.id}_Ghost");
             var rgb = rg.AddComponent<GhostBuilding>(); rgb.finalPrefab = finished; rgb.replacesSnapped = true;
             int ln = 0;
-            foreach (Mesh lm in leafMeshes) Slot(rg, $"Leaf {++ln}", lm, k.item, new[] { k.mat });
+            foreach (Mesh lm in kindLeaves[k]) Slot(rg, $"Leaf {++ln}", lm, k.item, new[] { k.mat });
             GameObject roofGhost = Save(rg, $"{PrefabDir}/{t.id}_{k.id}_Ghost.prefab");
             var rpv = new GameObject($"{t.id}_{k.id}_Preview");
-            Part(rpv, "Roof", fullRoof, new[] { k.mat }, false);
+            Part(rpv, "Roof", kindRoof[k], new[] { k.mat }, false);
             GameObject roofPreview = Save(rpv, $"{PrefabDir}/{t.id}_{k.id}_Preview.prefab");
             snapOptions.Add(new SnapPoint.Option { recipe = k.recipe, previewPrefab = roofPreview, ghostPrefab = roofGhost });
             if (k.recipe.ghostPrefab == null || t == Tiers[0]) { k.recipe.ghostPrefab = roofGhost; k.recipe.previewPrefab = roofPreview; k.recipe.finalPrefab = finished; }
-            k.counts.Add($"{t.name} {leafMeshes.Count}");
-            k.min = Mathf.Min(k.min, leafMeshes.Count);
+            k.counts.Add($"{t.name} {kindLeaves[k].Count}");
+            k.min = Mathf.Min(k.min, kindLeaves[k].Count);
         }
 
         var stage = new GameObject(t.id + "_Frame");
@@ -228,6 +243,7 @@ public static class ShelterSetup
     class RoofKind
     {
         public string id, name, item, suffix; public Material mat; public BuildRecipe recipe;
+        public Mesh leaf; public float wide = 1f;   // the leaf shape laid on this roof, and how far apart across the slope
         public List<string> counts = new List<string>(); public int min = int.MaxValue;
     }
     static List<RoofKind> roofKinds;
@@ -361,10 +377,11 @@ public static class ShelterSetup
     // ------------------------------------------------------------------ leaves
 
     /// Palm leaves laid in rows over the roof cells of one patch, pointing down the slope, overlapping like thatch.
-    static Mesh Leaves(string name, List<(Vector3 p, Vector3 n)> cells, float step, Mesh leaf, Matrix4x4 leafBase, int seed)
+    static Mesh Leaves(string name, List<(Vector3 p, Vector3 n)> cells, float step, Mesh leaf, Matrix4x4 leafBase, int seed, float wide = 1f)
     {
         var rnd = new System.Random(seed);
-        float spacingAlong = LeafLength * 0.34f, spacingAcross = LeafLength * 0.2f;
+        float spacingAlong = LeafLength * 0.34f, spacingAcross = LeafLength * 0.2f * wide;
+        bool smooth = wide > 1f;   // banana roof: leaves laid neatly in line, no messy jitter
         var used = new List<Vector3>();
         var ci = new List<CombineInstance>();
         foreach (var c in cells.OrderBy(_ => rnd.Next()))
@@ -381,11 +398,11 @@ public static class ShelterSetup
             }
             if (tooClose) continue;
             used.Add(c.p);
-            float yaw = ((float)rnd.NextDouble() - 0.5f) * 24f;
+            float yaw = ((float)rnd.NextDouble() - 0.5f) * (smooth ? 6f : 24f);
             Quaternion rot = Quaternion.AngleAxis(yaw, n) * Quaternion.LookRotation(fwd, n);
-            float s = 0.9f + (float)rnd.NextDouble() * 0.25f;
+            float s = smooth ? 1f + (float)rnd.NextDouble() * 0.06f : 0.9f + (float)rnd.NextDouble() * 0.25f;
             // leaf base sits up-slope, the tip hangs down: shift so the leaf centre is on the cell
-            Vector3 pos = c.p + n * (0.04f + (float)rnd.NextDouble() * 0.04f);
+            Vector3 pos = c.p + n * (0.04f + (float)rnd.NextDouble() * (smooth ? 0.015f : 0.04f));
             ci.Add(new CombineInstance { mesh = leaf, subMeshIndex = 0, transform = Matrix4x4.TRS(pos, rot, Vector3.one * s) * leafBase });
         }
         var m = new Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
@@ -444,6 +461,50 @@ public static class ShelterSetup
         mesh.RecalculateNormals(); mesh.RecalculateTangents(); mesh.RecalculateBounds();
         baseM = Matrix4x4.identity;
         mat = MakeLeafMaterial(false);
+    }
+
+    /// A banana leaf: one long, wide, flat paddle (not a frond of thin leaflets) with a raised midrib, edges
+    /// curling down, and a few tears running from the edge towards the rib. Same size rules as GetLeaf.
+    static Mesh BananaLeafMesh()
+    {
+        float L = LeafLength * 1.15f;
+        const int segs = 18, across = 8;
+        var v = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
+        var rnd = new System.Random(11);
+        // a few tears: at these lengthwise steps the blade is split from the edge in (one side)
+        var tears = new HashSet<(int, int)>();   // smooth, unbroken blades (add (step, side) pairs here for torn leaves)
+        for (int side = -1; side <= 1; side += 2)
+            for (int face = 0; face < 2; face++)
+            {
+                int start = v.Count;
+                for (int i = 0; i <= segs; i++)
+                {
+                    float t = i / (float)segs;
+                    float half = L * 0.2f * Mathf.Sin(Mathf.PI * Mathf.Lerp(0.08f, 1f, t)) * (t < 0.08f ? t / 0.08f : 1f);   // round tip, narrow stalk end
+                    float y0 = 0.05f * L * t - 0.14f * L * t * t;   // gentle droop to the tip
+                    for (int j = 0; j <= across; j++)
+                    {
+                        float u = j / (float)across;
+                        float x = side * half * u;
+                        float y = y0 + 0.006f * L * (1f - u) - 0.03f * half * u * u;   // slightly raised rib, edges curl down a little
+                        v.Add(new Vector3(x, y, (t - 0.5f) * L));
+                        uv.Add(new Vector2(u, t));
+                    }
+                }
+                int row = across + 1;
+                for (int i = 0; i < segs; i++)
+                    for (int j = 0; j < across; j++)
+                    {
+                        if (j >= across / 2 && tears.Contains((i, side))) continue;   // the tear: leave the outer half open
+                        int a = start + i * row + j, b = a + 1, c = a + row, d = c + 1;
+                        bool flip = (side > 0) ^ (face == 1);
+                        if (flip) tri.AddRange(new[] { a, c, b, b, c, d }); else tri.AddRange(new[] { a, b, c, b, d, c });
+                    }
+            }
+        var mesh = new Mesh { name = "Shelter_BananaLeaf" };
+        mesh.SetVertices(v); mesh.SetUVs(0, uv); mesh.SetTriangles(tri, 0);
+        mesh.RecalculateNormals(); mesh.RecalculateTangents(); mesh.RecalculateBounds();
+        return mesh;
     }
 
     /// Green palm-leaf material: darker by the midrib, lighter and a bit yellow at the leaflet tips. Both faces drawn.

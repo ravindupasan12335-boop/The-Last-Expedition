@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: Axe
   m_EditorClassIdentifier: Assembly-CSharp::InventoryItemData
   itemName: Axe
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: f8fc2e08aadc65744b99e5add5349171, type: 3}
+  sketch: {fileID: 21300000, guid: 057bb6799837fb34290490b87e7fc6c5, type: 3}
   description: Chops trees.
   consumable: 0
   useVerb: Use
@@ -21,4 +22,8 @@ MonoBehaviour:
   waterRestore: 0
   healthRestore: 0
   staminaRestore: 0
+  sicknessChance: 0
+  sicknessSeconds: 90
+  curesSickness: 0
   useSound: {fileID: 0}
+  worldPrefab: {fileID: 0}

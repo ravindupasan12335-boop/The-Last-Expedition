@@ -62,6 +62,19 @@ public class NoteObject : WorldObject, IInteractable
         if (found.Contains(noteId)) Collect(false);   // already found (e.g. a save game reloaded the scene)
     }
 
+    void Start()
+    {
+        // Thin pages: the player walks over them instead of catching on them (picking up uses a ray, not this).
+        var player = FindAnyObjectByType<Cube_Player_Movement>();
+        if (player == null) return;
+        Rigidbody body = player.GetComponentInParent<Rigidbody>();
+        Transform root = body != null ? body.transform : player.transform;
+        Collider[] mine = GetComponentsInChildren<Collider>(true);
+        foreach (Collider p in root.GetComponentsInChildren<Collider>(true))
+            foreach (Collider c in mine)
+                if (p != null && c != null) Physics.IgnoreCollision(c, p, true);
+    }
+
     /// <summary>The Story Item shows the note's title and text in the inventory.</summary>
     void SyncStoryItem()
     {

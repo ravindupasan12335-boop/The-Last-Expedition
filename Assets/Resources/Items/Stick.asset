@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: Stick
   m_EditorClassIdentifier: Assembly-CSharp::InventoryItemData
   itemName: Stick
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 227eb656ac86c4447addb9fd8a983f5c, type: 3}
+  sketch: {fileID: 21300000, guid: 4bf5672d4aba02b4f832d31eda12643d, type: 3}
   description: A straight stick. Used to build fires, tools and shelters.
   consumable: 0
   useVerb: Use
@@ -21,4 +22,8 @@ MonoBehaviour:
   waterRestore: 0
   healthRestore: 0
   staminaRestore: 0
+  sicknessChance: 0
+  sicknessSeconds: 90
+  curesSickness: 0
   useSound: {fileID: 0}
+  worldPrefab: {fileID: 0}

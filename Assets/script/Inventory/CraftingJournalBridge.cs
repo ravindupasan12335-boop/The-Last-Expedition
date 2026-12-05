@@ -310,7 +310,12 @@ public class CraftingJournalBridge : MonoBehaviour
         if (item) text += $"  <i>({r.craftTime:0.#} s to craft)</i>";
 
         InventoryItemData data = InventoryItemData.Find(r.recipeName);
-        Sprite icon = r.icon != null ? SpriteOf(r.icon) : data != null && data.icon != null ? data.icon : NewInventoryUISettings.MaterialIconFor(r.recipeName);
+        if (data == null && r.resultPrefab != null)   // recipe named differently from what it makes (Fish Stick -> Raw Fish Stick)
+        {
+            LiftableObject made = r.resultPrefab.GetComponentInChildren<LiftableObject>(true);
+            if (made != null && !string.IsNullOrWhiteSpace(made.objectName)) data = InventoryItemData.Find(made.objectName);
+        }
+        Sprite icon = r.icon != null ? SpriteOf(r.icon) : data != null && data.BookIcon != null ? data.BookIcon : NewInventoryUISettings.MaterialIconFor(r.recipeName);
         BackpackItem result = BackpackItem.CreateRuntime("recipe:" + r.name, r.recipeName, icon, text);
 
         var ingredients = new List<JournalIngredient>();
@@ -450,7 +455,7 @@ public class CraftingJournalBridge : MonoBehaviour
         if (!materials.TryGetValue(key, out BackpackItem m) || m == null)
         {
             InventoryItemData data = InventoryItemData.Find(key);
-            Sprite icon = data != null && data.icon != null ? data.icon : NewInventoryUISettings.MaterialIconFor(key);
+            Sprite icon = data != null && data.BookIcon != null ? data.BookIcon : NewInventoryUISettings.MaterialIconFor(key);
             m = BackpackItem.CreateRuntime("material:" + key, data != null ? data.itemName : key, icon, data != null ? data.description : "");
             materials[key] = m;
             materialName[m] = key;

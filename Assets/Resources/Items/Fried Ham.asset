@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: Fried Ham
   m_EditorClassIdentifier: Assembly-CSharp::InventoryItemData
   itemName: Fried Ham
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: c36c8d456a6826c4196128a07a04a1d8, type: 3}
+  sketch: {fileID: 21300000, guid: 6a6176be75477bf4b935c875a32ff0e1, type: 3}
   description: Ham fried over a fire.
   consumable: 1
   useVerb: Eat
@@ -21,4 +22,8 @@ MonoBehaviour:
   waterRestore: -5
   healthRestore: 3
   staminaRestore: 5
+  sicknessChance: 0
+  sicknessSeconds: 90
+  curesSickness: 0
   useSound: {fileID: 0}
+  worldPrefab: {fileID: 0}

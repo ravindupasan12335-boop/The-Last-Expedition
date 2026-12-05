@@ -14,6 +14,11 @@ public class InventoryItemData : ScriptableObject
 {
     public string itemName = "The Item";
     public Sprite icon;
+    [Tooltip("Pencil drawing of the item shown in the crafting book (empty = the normal icon).")]
+    public Sprite sketch;
+
+    /// <summary>The crafting-book picture: the sketch if there is one, else the icon.</summary>
+    public Sprite BookIcon => sketch != null ? sketch : icon;
 
     [TextArea(3, 6)]
     public string description = "This item can do this or that";

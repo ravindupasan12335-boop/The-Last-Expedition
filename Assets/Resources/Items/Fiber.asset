@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: Fiber
   m_EditorClassIdentifier: Assembly-CSharp::InventoryItemData
   itemName: Fiber
-  icon: {fileID: 21300000, guid: c2e1d05c99645be428f22e2dfe1dd274, type: 3}
+  icon: {fileID: 21300000, guid: 6ac9aed2c1f779e44bf706dbe9056ea1, type: 3}
+  sketch: {fileID: 21300000, guid: d181fdeacc8cf9b42abc9c0b000a6c70, type: 3}
   description: Plant fiber stripped from palm bushes. Twist it into cordage and rope.
   consumable: 0
   useVerb: Use
@@ -21,4 +22,8 @@ MonoBehaviour:
   waterRestore: 0
   healthRestore: 0
   staminaRestore: 0
+  sicknessChance: 0
+  sicknessSeconds: 90
+  curesSickness: 0
   useSound: {fileID: 0}
+  worldPrefab: {fileID: 0}
