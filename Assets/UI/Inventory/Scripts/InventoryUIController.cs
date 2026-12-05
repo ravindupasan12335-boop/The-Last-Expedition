@@ -1,0 +1,823 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+namespace LastExpedition.UI.Inventory
+{
+    /// <summary>
+    /// Controls the backpack inventory overlay:
+    /// - TAB opens (and closes) the inventory tab with a fade-in/fade-out animation and background blur.
+    /// - ESC closes the inventory tab.
+    /// - Selecting one of the 5 major pockets opens the 4-slot grid window with a zoom-in/out animation.
+    /// - Selecting an item in the 4-slot grid opens the right-side description box with a zoom-in/out animation.
+    /// </summary>
+    public class InventoryUIController : MonoBehaviour
+    {
+        [Header("Root Panel")]
+        [SerializeField] private GameObject inventoryRoot;
+
+        [Header("Major Pockets (5)")]
+        [SerializeField] private List<InventoryPocketButtonUI> pocketButtons = new List<InventoryPocketButtonUI>();
+
+        [Header("4-Slot Pocket Window")]
+        [SerializeField] private GameObject pocketGridPanel;
+        [SerializeField] private TMP_Text pocketGridTitleText;
+        [SerializeField] private TMP_Text pocketGridCountText;
+        [SerializeField] private List<InventorySlotUI> slotUIs = new List<InventorySlotUI>();
+
+        [Header("Item Description Box (Right Side)")]
+        [SerializeField] private GameObject descriptionPanel;
+        [SerializeField] private TMP_Text descriptionItemNameText;
+        [SerializeField] private Image descriptionItemImage;
+        [SerializeField] private TMP_Text descriptionBodyText;
+
+        [Header("Background Blur")]
+        [SerializeField] private RawImage blurLayer;
+        [SerializeField] private Material blurMaterial;
+        [SerializeField, Range(1, 6)] private int blurIterations = 4;
+        [SerializeField, Range(0.5f, 3f)] private float blurSpread = 1.4f;
+
+        [Header("Animations")]
+        [SerializeField] private float tabFadeDuration = 0.22f;
+        [SerializeField] private float windowZoomDuration = 0.18f;
+        [SerializeField, Range(0.5f, 0.98f)] private float windowZoomStartScale = 0.82f;
+
+        [Header("Behavior")]
+        [SerializeField] private bool startOpen = false;
+
+        private bool _isOpen;
+        private bool _hasPocketSelected;
+        private InventoryPocketType _selectedPocket = InventoryPocketType.FrontPocket;
+        private int _selectedSlotIndex = -1;
+
+        private CursorLockMode _previousCursorLockMode;
+        private bool _previousCursorVisible;
+
+        private CanvasGroup _rootCanvasGroup;
+        private CanvasGroup _pocketGridCanvasGroup;
+        private CanvasGroup _descriptionCanvasGroup;
+
+        private Coroutine _tabFadeCoroutine;
+        private Coroutine _pocketGridZoomCoroutine;
+        private Coroutine _descriptionZoomCoroutine;
+
+        private bool _pocketGridTargetVisible;
+        private bool _descriptionTargetVisible;
+
+        private RenderTexture _blurredTexture;
+        private Material _runtimeBlurMaterial;
+
+        public bool IsOpen => _isOpen;
+
+        public void InitializeReferences(
+            GameObject root,
+            List<InventoryPocketButtonUI> pockets,
+            GameObject gridPanel,
+            TMP_Text gridTitle,
+            TMP_Text gridCount,
+            List<InventorySlotUI> slots,
+            GameObject descPanel,
+            TMP_Text descName,
+            Image descImage,
+            TMP_Text descBody)
+        {
+            inventoryRoot = root;
+            pocketButtons = pockets;
+            pocketGridPanel = gridPanel;
+            pocketGridTitleText = gridTitle;
+            pocketGridCountText = gridCount;
+            slotUIs = slots;
+            descriptionPanel = descPanel;
+            descriptionItemNameText = descName;
+            descriptionItemImage = descImage;
+            descriptionBodyText = descBody;
+
+            CacheAnimationComponents();
+        }
+
+        private void Awake()
+        {
+            CacheAnimationComponents();
+            EnsureBlurLayerSetup();
+        }
+
+        private void CacheAnimationComponents()
+        {
+            if (inventoryRoot != null)
+            {
+                _rootCanvasGroup = GetOrAddCanvasGroup(inventoryRoot);
+            }
+            if (pocketGridPanel != null)
+            {
+                _pocketGridCanvasGroup = GetOrAddCanvasGroup(pocketGridPanel);
+            }
+            if (descriptionPanel != null)
+            {
+                _descriptionCanvasGroup = GetOrAddCanvasGroup(descriptionPanel);
+            }
+        }
+
+        private static CanvasGroup GetOrAddCanvasGroup(GameObject target)
+        {
+            var cg = target.GetComponent<CanvasGroup>();
+            if (cg == null)
+            {
+                cg = target.AddComponent<CanvasGroup>();
+            }
+            return cg;
+        }
+
+        private void EnsureBlurLayerSetup()
+        {
+            if (blurLayer == null && inventoryRoot != null)
+            {
+                var existing = inventoryRoot.transform.Find("BlurLayer");
+                if (existing != null)
+                {
+                    blurLayer = existing.GetComponent<RawImage>();
+                }
+                else
+                {
+                    var blurGo = new GameObject("BlurLayer", typeof(RectTransform), typeof(RawImage));
+                    blurGo.transform.SetParent(inventoryRoot.transform, false);
+                    blurGo.transform.SetAsFirstSibling();
+
+                    var rt = blurGo.GetComponent<RectTransform>();
+                    rt.anchorMin = Vector2.zero;
+                    rt.anchorMax = Vector2.one;
+                    rt.offsetMin = Vector2.zero;
+                    rt.offsetMax = Vector2.zero;
+
+                    blurLayer = blurGo.GetComponent<RawImage>();
+                    blurLayer.raycastTarget = false;
+                }
+            }
+
+            if (blurLayer != null)
+            {
+                blurLayer.color = Color.white;
+                blurLayer.raycastTarget = false;
+                blurLayer.enabled = false;
+            }
+
+            if (blurMaterial != null)
+            {
+                _runtimeBlurMaterial = blurMaterial;
+            }
+            else
+            {
+                var shader = Shader.Find("Hidden/LastExpedition/InventoryBlur");
+                if (shader != null)
+                {
+                    _runtimeBlurMaterial = new Material(shader);
+                }
+            }
+        }
+
+        private void Start()
+        {
+            if (InventoryManager.Instance != null)
+            {
+                InventoryManager.Instance.OnInventoryChanged += RefreshAll;
+            }
+
+            foreach (var pocketBtn in pocketButtons)
+            {
+                if (pocketBtn != null)
+                {
+                    pocketBtn.Bind(SelectPocket);
+                }
+            }
+
+            _hasPocketSelected = false;
+            _selectedSlotIndex = -1;
+
+            if (startOpen)
+            {
+                OpenInventoryImmediate();
+            }
+            else
+            {
+                HideInventoryImmediate();
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (InventoryManager.Instance != null)
+            {
+                InventoryManager.Instance.OnInventoryChanged -= RefreshAll;
+            }
+
+            ReleaseBlurredTexture();
+
+            if (blurMaterial == null && _runtimeBlurMaterial != null)
+            {
+                Destroy(_runtimeBlurMaterial);
+                _runtimeBlurMaterial = null;
+            }
+        }
+
+        private void Update()
+        {
+            var keyboard = Keyboard.current;
+            if (keyboard == null) return;
+
+            if (keyboard.tabKey.wasPressedThisFrame)
+            {
+                if (_isOpen)
+                {
+                    CloseInventory();
+                }
+                else
+                {
+                    OpenInventory();
+                }
+            }
+            else if (_isOpen && keyboard.escapeKey.wasPressedThisFrame)
+            {
+                CloseInventory();
+            }
+        }
+
+        public void OpenInventory()
+        {
+            if (_isOpen) return;
+
+            _isOpen = true;
+            _previousCursorLockMode = Cursor.lockState;
+            _previousCursorVisible = Cursor.visible;
+
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+
+            bool needsCapture = inventoryRoot != null && (!inventoryRoot.activeSelf || (_rootCanvasGroup != null && _rootCanvasGroup.alpha <= 0.01f));
+
+            if (inventoryRoot != null)
+            {
+                inventoryRoot.SetActive(true);
+                if (_rootCanvasGroup != null)
+                {
+                    if (needsCapture)
+                    {
+                        _rootCanvasGroup.alpha = 0f;
+                    }
+                    _rootCanvasGroup.interactable = true;
+                    _rootCanvasGroup.blocksRaycasts = true;
+                }
+            }
+
+            if (pocketGridPanel != null)
+            {
+                _pocketGridTargetVisible = _hasPocketSelected;
+                pocketGridPanel.SetActive(_hasPocketSelected);
+                if (_hasPocketSelected)
+                {
+                    pocketGridPanel.transform.localScale = Vector3.one;
+                    if (_pocketGridCanvasGroup != null) _pocketGridCanvasGroup.alpha = 1f;
+                }
+            }
+
+            if (descriptionPanel != null)
+            {
+                bool showDesc = _hasPocketSelected && _selectedSlotIndex >= 0;
+                _descriptionTargetVisible = showDesc;
+                descriptionPanel.SetActive(showDesc);
+                if (showDesc)
+                {
+                    descriptionPanel.transform.localScale = Vector3.one;
+                    if (_descriptionCanvasGroup != null) _descriptionCanvasGroup.alpha = 1f;
+                }
+            }
+
+            RefreshAll(animateWindows: false);
+
+            if (_tabFadeCoroutine != null)
+            {
+                StopCoroutine(_tabFadeCoroutine);
+            }
+            _tabFadeCoroutine = StartCoroutine(OpenInventoryRoutine(captureBackground: needsCapture));
+        }
+
+        public void CloseInventory()
+        {
+            if (!_isOpen) return;
+
+            _isOpen = false;
+            Cursor.lockState = _previousCursorLockMode;
+            Cursor.visible = _previousCursorVisible;
+
+            if (_rootCanvasGroup != null)
+            {
+                _rootCanvasGroup.interactable = false;
+                _rootCanvasGroup.blocksRaycasts = false;
+            }
+
+            if (_tabFadeCoroutine != null)
+            {
+                StopCoroutine(_tabFadeCoroutine);
+            }
+            _tabFadeCoroutine = StartCoroutine(AnimateTabFade(targetAlpha: 0f, disableRootOnFinish: true));
+        }
+
+        private IEnumerator OpenInventoryRoutine(bool captureBackground)
+        {
+            if (captureBackground)
+            {
+                yield return new WaitForEndOfFrame();
+                if (!_isOpen) yield break;
+                CaptureAndBlurBackground();
+            }
+
+            yield return AnimateTabFade(targetAlpha: 1f, disableRootOnFinish: false);
+        }
+
+        private void CaptureAndBlurBackground()
+        {
+            if (blurLayer == null || Screen.width <= 0 || Screen.height <= 0) return;
+
+            var fullRt = RenderTexture.GetTemporary(Screen.width, Screen.height, 0, RenderTextureFormat.Default);
+            ScreenCapture.CaptureScreenshotIntoRenderTexture(fullRt);
+
+            int downWidth = Mathf.Max(64, Screen.width / 4);
+            int downHeight = Mathf.Max(64, Screen.height / 4);
+
+            EnsureBlurredTexture(downWidth, downHeight);
+
+            if (_runtimeBlurMaterial != null)
+            {
+                var tempRt = RenderTexture.GetTemporary(downWidth, downHeight, 0, RenderTextureFormat.Default);
+                Graphics.Blit(fullRt, _blurredTexture);
+
+                for (int i = 0; i < blurIterations; i++)
+                {
+                    _runtimeBlurMaterial.SetFloat("_BlurOffset", blurSpread + i * 0.65f);
+                    Graphics.Blit(_blurredTexture, tempRt, _runtimeBlurMaterial);
+                    Graphics.Blit(tempRt, _blurredTexture, _runtimeBlurMaterial);
+                }
+
+                RenderTexture.ReleaseTemporary(tempRt);
+            }
+            else
+            {
+                Graphics.Blit(fullRt, _blurredTexture);
+            }
+
+            RenderTexture.ReleaseTemporary(fullRt);
+
+            blurLayer.texture = _blurredTexture;
+            blurLayer.uvRect = SystemInfo.graphicsUVStartsAtTop
+                ? new Rect(0f, 1f, 1f, -1f)
+                : new Rect(0f, 0f, 1f, 1f);
+            blurLayer.enabled = true;
+        }
+
+        private void EnsureBlurredTexture(int width, int height)
+        {
+            if (_blurredTexture != null && (_blurredTexture.width != width || _blurredTexture.height != height))
+            {
+                ReleaseBlurredTexture();
+            }
+
+            if (_blurredTexture == null)
+            {
+                _blurredTexture = new RenderTexture(width, height, 0, RenderTextureFormat.Default)
+                {
+                    filterMode = FilterMode.Bilinear,
+                    wrapMode = TextureWrapMode.Clamp
+                };
+                _blurredTexture.Create();
+            }
+        }
+
+        private void ReleaseBlurredTexture()
+        {
+            if (_blurredTexture != null)
+            {
+                if (blurLayer != null && blurLayer.texture == _blurredTexture)
+                {
+                    blurLayer.texture = null;
+                    blurLayer.enabled = false;
+                }
+                _blurredTexture.Release();
+                Destroy(_blurredTexture);
+                _blurredTexture = null;
+            }
+        }
+
+        private void OpenInventoryImmediate()
+        {
+            _isOpen = true;
+            _previousCursorLockMode = Cursor.lockState;
+            _previousCursorVisible = Cursor.visible;
+
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+
+            if (inventoryRoot != null)
+            {
+                inventoryRoot.SetActive(true);
+                if (_rootCanvasGroup != null)
+                {
+                    _rootCanvasGroup.alpha = 1f;
+                    _rootCanvasGroup.interactable = true;
+                    _rootCanvasGroup.blocksRaycasts = true;
+                }
+            }
+
+            _pocketGridTargetVisible = _hasPocketSelected;
+            if (pocketGridPanel != null)
+            {
+                pocketGridPanel.SetActive(_hasPocketSelected);
+                pocketGridPanel.transform.localScale = Vector3.one;
+                if (_pocketGridCanvasGroup != null) _pocketGridCanvasGroup.alpha = _hasPocketSelected ? 1f : 0f;
+            }
+
+            _descriptionTargetVisible = false;
+            if (descriptionPanel != null)
+            {
+                descriptionPanel.SetActive(false);
+                descriptionPanel.transform.localScale = Vector3.one * windowZoomStartScale;
+                if (_descriptionCanvasGroup != null) _descriptionCanvasGroup.alpha = 0f;
+            }
+
+            RefreshAll(animateWindows: false);
+        }
+
+        private void HideInventoryImmediate()
+        {
+            _isOpen = false;
+            if (_rootCanvasGroup != null)
+            {
+                _rootCanvasGroup.alpha = 0f;
+                _rootCanvasGroup.interactable = false;
+                _rootCanvasGroup.blocksRaycasts = false;
+            }
+            if (inventoryRoot != null)
+            {
+                inventoryRoot.SetActive(false);
+            }
+
+            _pocketGridTargetVisible = false;
+            if (pocketGridPanel != null)
+            {
+                pocketGridPanel.SetActive(false);
+                pocketGridPanel.transform.localScale = Vector3.one * windowZoomStartScale;
+                if (_pocketGridCanvasGroup != null) _pocketGridCanvasGroup.alpha = 0f;
+            }
+
+            _descriptionTargetVisible = false;
+            if (descriptionPanel != null)
+            {
+                descriptionPanel.SetActive(false);
+                descriptionPanel.transform.localScale = Vector3.one * windowZoomStartScale;
+                if (_descriptionCanvasGroup != null) _descriptionCanvasGroup.alpha = 0f;
+            }
+        }
+
+        public void SelectPocket(InventoryPocketType pocket)
+        {
+            _hasPocketSelected = true;
+            _selectedPocket = pocket;
+            _selectedSlotIndex = -1;
+
+            RefreshPocketButtons();
+            RefreshSlots(animateWindow: true, replayIfOpen: true);
+            RefreshDescriptionBox(animateWindow: true);
+        }
+
+        public void SelectSlot(int slotIndex)
+        {
+            if (!_hasPocketSelected || InventoryManager.Instance == null) return;
+
+            var slots = InventoryManager.Instance.GetPocketSlots(_selectedPocket);
+            if (slotIndex < 0 || slotIndex >= slots.Length || slots[slotIndex].IsEmpty)
+            {
+                _selectedSlotIndex = -1;
+            }
+            else
+            {
+                _selectedSlotIndex = slotIndex;
+            }
+
+            RefreshSlots(animateWindow: false, replayIfOpen: false);
+            RefreshDescriptionBox(animateWindow: true);
+        }
+
+        public void RefreshAll()
+        {
+            RefreshAll(animateWindows: _isOpen);
+        }
+
+        private void RefreshAll(bool animateWindows)
+        {
+            RefreshPocketButtons();
+            RefreshSlots(animateWindow: animateWindows, replayIfOpen: false);
+            RefreshDescriptionBox(animateWindow: animateWindows);
+        }
+
+        private void RefreshPocketButtons()
+        {
+            var manager = InventoryManager.Instance;
+            foreach (var pocketBtn in pocketButtons)
+            {
+                if (pocketBtn == null) continue;
+                bool isSelected = _hasPocketSelected && pocketBtn.PocketType == _selectedPocket;
+                pocketBtn.SetSelected(isSelected);
+
+                if (manager != null)
+                {
+                    int used = manager.GetPocketUsedSlots(pocketBtn.PocketType);
+                    pocketBtn.SetItemCount(used, InventoryManager.SlotsPerPocket);
+                }
+            }
+        }
+
+        private void RefreshSlots(bool animateWindow, bool replayIfOpen)
+        {
+            if (pocketGridPanel != null)
+            {
+                if (animateWindow)
+                {
+                    SetPocketGridVisible(_hasPocketSelected, replayIfOpen);
+                }
+                else
+                {
+                    _pocketGridTargetVisible = _hasPocketSelected;
+                    pocketGridPanel.SetActive(_hasPocketSelected);
+                }
+            }
+
+            if (!_hasPocketSelected || InventoryManager.Instance == null) return;
+
+            int used = InventoryManager.Instance.GetPocketUsedSlots(_selectedPocket);
+            if (pocketGridTitleText != null)
+            {
+                pocketGridTitleText.text = InventoryManager.GetPocketDisplayName(_selectedPocket);
+            }
+            if (pocketGridCountText != null)
+            {
+                pocketGridCountText.text = $"({used} / {InventoryManager.SlotsPerPocket} slots)";
+            }
+
+            var slots = InventoryManager.Instance.GetPocketSlots(_selectedPocket);
+            for (int i = 0; i < slotUIs.Count; i++)
+            {
+                if (slotUIs[i] == null) continue;
+
+                bool withinLimit = i < InventoryManager.SlotsPerPocket;
+                slotUIs[i].gameObject.SetActive(withinLimit);
+                if (!withinLimit) continue;
+
+                var data = i < slots.Length ? slots[i] : null;
+                bool isSelected = i == _selectedSlotIndex;
+                slotUIs[i].Bind(data, i, isSelected, SelectSlot);
+            }
+        }
+
+        private void RefreshDescriptionBox(bool animateWindow)
+        {
+            if (descriptionPanel == null) return;
+
+            if (!_hasPocketSelected || _selectedSlotIndex < 0 || InventoryManager.Instance == null)
+            {
+                SetDescriptionVisible(false, animateWindow);
+                return;
+            }
+
+            var slots = InventoryManager.Instance.GetPocketSlots(_selectedPocket);
+            if (_selectedSlotIndex >= slots.Length || slots[_selectedSlotIndex].IsEmpty)
+            {
+                SetDescriptionVisible(false, animateWindow);
+                return;
+            }
+
+            var item = slots[_selectedSlotIndex].item;
+            if (descriptionItemNameText != null)
+            {
+                descriptionItemNameText.text = item.ItemName.ToUpperInvariant();
+            }
+
+            if (descriptionItemImage != null)
+            {
+                descriptionItemImage.sprite = item.ItemIcon;
+                descriptionItemImage.enabled = item.ItemIcon != null;
+                descriptionItemImage.preserveAspect = true;
+            }
+
+            if (descriptionBodyText != null)
+            {
+                descriptionBodyText.text = item.Description;
+            }
+
+            SetDescriptionVisible(true, animateWindow, replayIfOpen: true);
+        }
+
+        private void OnDisable()
+        {
+        }
+
+        private void SetPocketGridVisible(bool visible, bool replayIfOpen)
+        {
+            if (pocketGridPanel == null) return;
+
+            if (!visible && !pocketGridPanel.activeSelf)
+            {
+                _pocketGridTargetVisible = false;
+                return;
+            }
+
+            if (visible && _pocketGridTargetVisible && pocketGridPanel.activeSelf && !replayIfOpen)
+            {
+                return;
+            }
+
+            _pocketGridTargetVisible = visible;
+            if (_pocketGridZoomCoroutine != null)
+            {
+                StopCoroutine(_pocketGridZoomCoroutine);
+            }
+
+            _pocketGridZoomCoroutine = StartCoroutine(AnimateWindowZoom(
+                pocketGridPanel,
+                _pocketGridCanvasGroup,
+                visible,
+                windowZoomStartScale,
+                resetBeforeAnimate: visible && replayIfOpen,
+                onComplete: () => _pocketGridZoomCoroutine = null));
+        }
+
+        private void SetDescriptionVisible(bool visible, bool animateWindow, bool replayIfOpen = false)
+        {
+            if (descriptionPanel == null) return;
+
+            if (!animateWindow)
+            {
+                _descriptionTargetVisible = visible;
+                descriptionPanel.SetActive(visible);
+                descriptionPanel.transform.localScale = visible ? Vector3.one : Vector3.one * windowZoomStartScale;
+                if (_descriptionCanvasGroup != null)
+                {
+                    _descriptionCanvasGroup.alpha = visible ? 1f : 0f;
+                    _descriptionCanvasGroup.interactable = visible;
+                    _descriptionCanvasGroup.blocksRaycasts = visible;
+                }
+                return;
+            }
+
+            if (!visible && !descriptionPanel.activeSelf)
+            {
+                _descriptionTargetVisible = false;
+                return;
+            }
+
+            if (visible && _descriptionTargetVisible && descriptionPanel.activeSelf && !replayIfOpen)
+            {
+                return;
+            }
+
+            _descriptionTargetVisible = visible;
+            if (_descriptionZoomCoroutine != null)
+            {
+                StopCoroutine(_descriptionZoomCoroutine);
+            }
+
+            _descriptionZoomCoroutine = StartCoroutine(AnimateWindowZoom(
+                descriptionPanel,
+                _descriptionCanvasGroup,
+                visible,
+                windowZoomStartScale,
+                resetBeforeAnimate: visible && replayIfOpen,
+                onComplete: () => _descriptionZoomCoroutine = null));
+        }
+
+        private IEnumerator AnimateTabFade(float targetAlpha, bool disableRootOnFinish)
+        {
+            float startAlpha = _rootCanvasGroup != null ? _rootCanvasGroup.alpha : (disableRootOnFinish ? 1f : 0f);
+            float duration = Mathf.Max(0.01f, tabFadeDuration);
+            float elapsed = 0f;
+
+            while (elapsed < duration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float eased = EaseOutCubic(t);
+
+                if (_rootCanvasGroup != null)
+                {
+                    _rootCanvasGroup.alpha = Mathf.Lerp(startAlpha, targetAlpha, eased);
+                }
+
+                yield return null;
+            }
+
+            if (_rootCanvasGroup != null)
+            {
+                _rootCanvasGroup.alpha = targetAlpha;
+            }
+
+            if (disableRootOnFinish && inventoryRoot != null)
+            {
+                inventoryRoot.SetActive(false);
+                if (blurLayer != null)
+                {
+                    blurLayer.enabled = false;
+                }
+            }
+
+            _tabFadeCoroutine = null;
+        }
+
+        private IEnumerator AnimateWindowZoom(
+            GameObject panel,
+            CanvasGroup cg,
+            bool show,
+            float initialScale,
+            bool resetBeforeAnimate,
+            Action onComplete)
+        {
+            if (show)
+            {
+                bool wasInactive = !panel.activeSelf;
+                panel.SetActive(true);
+                if (wasInactive || resetBeforeAnimate)
+                {
+                    panel.transform.localScale = Vector3.one * initialScale;
+                    if (cg != null) cg.alpha = 0f;
+                }
+                if (cg != null)
+                {
+                    cg.interactable = true;
+                    cg.blocksRaycasts = true;
+                }
+            }
+            else if (cg != null)
+            {
+                cg.interactable = false;
+                cg.blocksRaycasts = false;
+            }
+
+            float fromScale = panel.transform.localScale.x;
+            float toScale = show ? 1f : windowZoomStartScale;
+            float fromAlpha = cg != null ? cg.alpha : (show ? 0f : 1f);
+            float toAlpha = show ? 1f : 0f;
+
+            float duration = show ? Mathf.Max(0.01f, windowZoomDuration) : Mathf.Max(0.01f, windowZoomDuration * 0.8f);
+            float elapsed = 0f;
+
+            while (elapsed < duration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float scaleEased = show ? EaseOutBackSubtle(t) : EaseInCubic(t);
+                float alphaEased = show ? EaseOutCubic(t) : EaseInCubic(t);
+
+                float currentScale = Mathf.LerpUnclamped(fromScale, toScale, scaleEased);
+                panel.transform.localScale = new Vector3(currentScale, currentScale, 1f);
+
+                if (cg != null)
+                {
+                    cg.alpha = Mathf.Lerp(fromAlpha, toAlpha, alphaEased);
+                }
+
+                yield return null;
+            }
+
+            panel.transform.localScale = new Vector3(toScale, toScale, 1f);
+            if (cg != null)
+            {
+                cg.alpha = toAlpha;
+            }
+
+            if (!show)
+            {
+                panel.SetActive(false);
+            }
+
+            onComplete?.Invoke();
+        }
+
+        private static float EaseOutCubic(float t)
+        {
+            float inv = 1f - t;
+            return 1f - inv * inv * inv;
+        }
+
+        private static float EaseInCubic(float t)
+        {
+            return t * t * t;
+        }
+
+        private static float EaseOutBackSubtle(float t)
+        {
+            const float c1 = 1.15f;
+            const float c3 = c1 + 1f;
+            float u = t - 1f;
+            return 1f + c3 * u * u * u + c1 * u * u;
+        }
+    }
+}
