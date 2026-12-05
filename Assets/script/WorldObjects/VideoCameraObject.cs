@@ -6,15 +6,15 @@ using UnityEngine.Video;
 
 /// <summary>
 /// BRANCH: a video camera (camcorder). Grab it with F (it goes into your hand), G throws it.
-/// It is only used to watch old videos from Memory Chips, and it needs a Battery.
+/// It is only used to watch old videos from Memory Chips, and it needs a 9V Battery.
 ///
 /// While you hold it, press R (Watch Key): the camera comes up close in front of your eyes and the video
 /// plays on its own flip-out screen (no extra window):
-///   - no charge left: a "Battery" from your inventory is put in (no battery = it can't turn on)
+///   - no charge left: a "9V Battery" from your inventory is put in (no battery = it can't turn on)
 ///   - new memory chips you carry are uploaded first (they leave the inventory), then the newest video plays
 ///   - Q / E or the arrow keys = previous / next video, P = pause, R or Esc = put it down again
 /// You can keep walking, running and looking around while a video plays (Walk While Watching).
-/// The battery only drains while the screen is on. When it is empty a new Battery is put in if you have one.
+/// The battery only drains while the screen is on. When it is empty a new 9V Battery is put in if you have one.
 /// </summary>
 [RequireComponent(typeof(Rigidbody))]
 [RequireComponent(typeof(LiftableObject))]
@@ -29,8 +29,8 @@ public class VideoCameraObject : WorldObject
     public bool walkWhileWatching = true;
 
     [Header("Video Camera: Battery")]
-    [Tooltip("Inventory item that powers it.")]
-    public string batteryItem = "Battery";
+    [Tooltip("Inventory item that powers it (several options: separated by /, the first one you have is used).")]
+    public string batteryItem = "9V Battery/Battery";
     [Tooltip("Seconds of watching one battery gives.")]
     [Min(1f)] public float secondsPerBattery = 300f;
     [Tooltip("Charge left at the start (seconds). 0 = it starts with no battery.")]
@@ -150,7 +150,7 @@ public class VideoCameraObject : WorldObject
         {
             Charge = 0f;
             if (InsertBattery()) BuildingPlacer.ShowMessage("Battery empty: put in a new battery", 2.5f);
-            else { TurnOff(true); BuildingPlacer.ShowMessage("The camera's battery is empty: find a Battery", 3f); }
+            else { TurnOff(true); BuildingPlacer.ShowMessage("The camera's battery is empty: find a 9V Battery", 3f); }
         }
         UpdateScreen();
     }
@@ -188,7 +188,7 @@ public class VideoCameraObject : WorldObject
     {
         if (Charge <= 0f && !InsertBattery())
         {
-            BuildingPlacer.ShowMessage("The camera needs a Battery", 2.5f);
+            BuildingPlacer.ShowMessage("The camera needs a 9V Battery", 2.5f);
             return;
         }
         uploading.Clear();

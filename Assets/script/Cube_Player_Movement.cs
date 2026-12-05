@@ -39,7 +39,9 @@ public class Cube_Player_Movement : MonoBehaviour
 
     [Header("Crosshair Interaction (Press F to Grab)")]
     public KeyCode interactKey = KeyCode.F;
-    public float interactRange = 12f;
+    [Tooltip("How far away (metres, measured from the camera) F works on things - and how far the white outline shows. " +
+             "Blueprint pieces use Building Placer > Hint Range instead.")]
+    [Min(0.5f)] public float interactRange = 12f;
 
     [Header("First-Person Item (axe): F (Interact Key) to pick up, G to put down")]
     [Tooltip("Puts the axe down. If it is the same key as the throw charge, it only drops the axe while nothing is held in the left hand.")]
@@ -180,6 +182,8 @@ public class Cube_Player_Movement : MonoBehaviour
 
     void Start()
     {
+        if (GetComponent<InteractHighlighter>() == null) gameObject.AddComponent<InteractHighlighter>(); // white outline on what F would use
+
         if (useInventory)
         {
             inventory = GetComponent<PlayerInventory>();
@@ -560,6 +564,10 @@ public class Cube_Player_Movement : MonoBehaviour
             HideThrowChargeUI();
             return;
         }
+
+        // Right click with a meat / fish stick in hand: held over a campfire to cook (CookingSkewer does it).
+        if (pushedObject == null && heldObject != null && heldObject.IsInHand && heldObject.GetComponent<CookingSkewer>() != null)
+            return;
 
         // Right click with a coconut in hand: 1st = drink it, 2nd = eat the inside.
         if (pushedObject == null && heldObject != null && heldObject.IsInHand
@@ -950,22 +958,7 @@ public class Cube_Player_Movement : MonoBehaviour
         Camera cam = GetActiveCamera();
         if (cam == null) return;
 
-        Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-        RaycastHit hit = default;
-        bool found = false;
-        float bestDist = float.MaxValue;
-        foreach (RaycastHit h in Physics.RaycastAll(ray, interactRange, ~0, QueryTriggerInteraction.Collide))
-        {
-            if (h.collider.transform.IsChildOf(transform)) continue;
-            if (h.collider.isTrigger && h.collider.GetComponent<SnapPoint>() != null) continue;   // a frame's roof aim target
-            if (h.distance < bestDist) { bestDist = h.distance; hit = h; found = true; }
-        }
-        IInteractable interactable = found ? PreferredInteractable(hit.collider) : null;
-        if (interactable == null)
-        {
-            // Thin things (an axe lying flat) are easy to miss with a single ray: also try a small sphere.
-            interactable = FindInteractableNearRay(ray, found ? hit.distance + 0.5f : interactRange);
-        }
+        IInteractable interactable = FindLookInteractable(cam, out bool found, out RaycastHit hit);
         if (interactable != null)
         {
             interactable.Interact(this);
@@ -989,6 +982,51 @@ public class Cube_Player_Movement : MonoBehaviour
             lockSlot.TryUnlockWithPlayer(this);
         }
     }
+
+    /// <summary>What's under the crosshair: the nearest hit (found / hit) and the interactable F would use on it.</summary>
+    IInteractable FindLookInteractable(Camera cam, out bool found, out RaycastHit hit)
+    {
+        Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+        hit = default;
+        found = false;
+        float bestDist = float.MaxValue;
+        foreach (RaycastHit h in Physics.RaycastAll(ray, interactRange, ~0, QueryTriggerInteraction.Collide))
+        {
+            if (h.collider.transform.IsChildOf(transform)) continue;
+            if (h.collider.isTrigger && h.collider.GetComponent<SnapPoint>() != null) continue;   // a frame's roof aim target
+            if (h.distance < bestDist) { bestDist = h.distance; hit = h; found = true; }
+        }
+        IInteractable interactable = found ? PreferredInteractable(hit.collider) : null;
+        if (interactable == null)
+        {
+            // Thin things (an axe lying flat) are easy to miss with a single ray: also try a small sphere.
+            interactable = FindInteractableNearRay(ray, found ? hit.distance + 0.5f : interactRange);
+        }
+        return interactable;
+    }
+
+    /// <summary>
+    /// The object F would be used on right now (for the white highlight outline), or null.
+    /// Same rules as pressing F; blueprint pieces have their own highlight and are left out.
+    /// </summary>
+    public GameObject LookTarget()
+    {
+        if (pushedObject != null) return null;
+        if (heldObject != null && !(heldObject.holdInHand && !interactKeyDropsHandItem && inventory != null)) return null; // F would drop it
+        Camera cam = GetActiveCamera();
+        if (cam == null) return null;
+        IInteractable interactable = FindLookInteractable(cam, out bool found, out RaycastHit hit);
+        if (interactable is Component c && c != null) return c.gameObject;
+        if (!found) return null;
+        KeyPickup key = hit.collider.GetComponentInParent<KeyPickup>();
+        if (key != null && !key.IsCollected) return key.gameObject;
+        DoorLockSlot lockSlot = hit.collider.GetComponentInParent<DoorLockSlot>();
+        if (lockSlot != null && !lockSlot.IsUnlocked) return lockSlot.gameObject;
+        return null;
+    }
+
+    /// <summary>The camera the player looks through.</summary>
+    public Camera ViewCamera => GetActiveCamera();
 
     /// <summary>
     /// What F does on this collider. An inventory item (food, ammo, nuts...) always goes into the inventory count,
@@ -1548,4 +1586,4 @@ public class Cube_Player_Movement : MonoBehaviour
         groundColliders.Remove(collision.collider);
         touchingVerticalWall = false;
     }
-}
+}

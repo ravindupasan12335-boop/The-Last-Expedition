@@ -79,7 +79,7 @@ public class TorchObject : WorldObject
     public KeyCode toggleKey = KeyCode.R;
     [Tooltip("Only lit while in your hand (goes out when dropped / thrown).")]
     public bool onlyLitWhenHeld = false;
-    [Tooltip("A real fire torch: R can't light it, only a burning campfire can (F on the fire, or hold it into the flames).")]
+    [Tooltip("A real fire torch: R lights it only with Matches (one is used up) or a Lighter from the inventory - or hold it into a burning campfire. Off = R lights it for free.")]
     public bool lightOnlyFromFire = true;
     [Tooltip("Lights by itself when its flame end is this close to a burning campfire (metres, 0 = only with F).")]
     [Min(0f)] public float lightFromFireDistance = 0.9f;
@@ -240,7 +240,7 @@ public class TorchObject : WorldObject
         if (held && toggleKey != KeyCode.None && GameInput.GetKeyDown(toggleKey))
         {
             if (lit) SetLit(false, true);
-            else if (lightOnlyFromFire) BuildingPlacer.ShowMessage("Light the torch at a burning campfire", 2f);
+            else if (lightOnlyFromFire) TryLightWithStarter();
             else TryLight(true);
         }
         if (!lit && lightFromFireDistance > 0f && Time.time >= nextFireCheck)
@@ -319,13 +319,32 @@ public class TorchObject : WorldObject
     public bool TryLight(bool showWhy)
     {
         if (lit) return true;
+        if (!CanLight(showWhy)) return false;
+        SetLit(true, true);
+        return true;
+    }
+
+    /// <summary>Lights the torch with the lighter or one match from the inventory (R). True if it is lit now.</summary>
+    public bool TryLightWithStarter()
+    {
+        if (lit) return true;
+        if (!CanLight(true)) return false;   // checked first, so no match is wasted in the rain
+        string how = FireStarter.TryUse("torch", true);
+        if (how == null) return false;
+        SetLit(true, true);
+        BuildingPlacer.ShowMessage("Torch lit" + FireStarter.UsedText(how), 2f);
+        return true;
+    }
+
+    /// <summary>Not burnt out and not in the rain.</summary>
+    bool CanLight(bool showWhy)
+    {
         if (!fuelLeftOk) { if (showWhy) BuildingPlacer.ShowMessage("The torch is burnt out", 2f); return false; }
         if (goesOutInRain && ShelterObject.RainNow() >= minRain && !IsCovered())
         {
             if (showWhy) BuildingPlacer.ShowMessage("Too wet - you can't light the torch in the rain", 2f);
             return false;
         }
-        SetLit(true, true);
         return true;
     }
 

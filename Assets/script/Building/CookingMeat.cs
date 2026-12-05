@@ -13,6 +13,9 @@ public class CookingMeat : MonoBehaviour, IInteractable
 
     public Stage CurrentStage { get; private set; } = Stage.Raw;
 
+    /// <summary>What's on this stick (meat, fish...) and what it turns into.</summary>
+    public SkewerFood food = new SkewerFood();
+
     CookingFire owner;
     Transform visual;
     Renderer[] renderers;
@@ -23,9 +26,11 @@ public class CookingMeat : MonoBehaviour, IInteractable
     static readonly int ColorId = Shader.PropertyToID("_Color");
 
     /// <summary>centre: bottom middle of the fire. outward: from the middle towards this piece.</summary>
-    public void Init(CookingFire fire, Vector3 centre, Vector3 outward)
+    public void Init(CookingFire fire, Vector3 centre, Vector3 outward, SkewerFood what, float alreadyCooked)
     {
         owner = fire;
+        if (what != null) food = what;
+        cookedFor = Mathf.Max(0f, alreadyCooked);
         block = new MaterialPropertyBlock();
         if (fire.showSticks) MakeStick(centre, outward, fire.stickColor);
 
@@ -43,8 +48,10 @@ public class CookingMeat : MonoBehaviour, IInteractable
             sizzle.maxDistance = 12f;
             sizzle.volume = fire.soundVolume;
         }
-        ShowStage(Stage.Raw);
+        ShowStage(StageAt(cookedFor));
     }
+
+    Stage StageAt(float t) => t < owner.cookSeconds ? Stage.Raw : t < owner.cookSeconds + owner.burnSeconds ? Stage.Cooked : Stage.Burnt;
 
     void Update()
     {
@@ -59,21 +66,19 @@ public class CookingMeat : MonoBehaviour, IInteractable
         if (!cooking) return;
 
         cookedFor += Time.deltaTime;
-        Stage now = cookedFor < owner.cookSeconds ? Stage.Raw
-                  : cookedFor < owner.cookSeconds + owner.burnSeconds ? Stage.Cooked
-                  : Stage.Burnt;
+        Stage now = StageAt(cookedFor);
         if (now != CurrentStage)
         {
             ShowStage(now);
             if (now == Stage.Cooked)
             {
                 owner.Play(owner.cookedSound, transform.position);
-                if (PlayerNear(20f)) BuildingPlacer.ShowMessage($"The meat is cooked - take it off (F) before it burns!", 3f);
+                if (PlayerNear(20f)) BuildingPlacer.ShowMessage($"The {food.cookedItem} is cooked - take it off (F) before it burns!", 3f);
             }
             else if (now == Stage.Burnt)
             {
                 owner.Play(owner.burntSound, transform.position);
-                if (PlayerNear(20f)) BuildingPlacer.ShowMessage("The meat burnt!", 2.5f);
+                if (PlayerNear(20f)) BuildingPlacer.ShowMessage($"The {food.rawItem} burnt!", 2.5f);
             }
         }
         ApplyTint();
@@ -83,9 +88,9 @@ public class CookingMeat : MonoBehaviour, IInteractable
     {
         if (owner != null) { owner.TakeOff(this, player); return; }
         // The fire was removed: just pick it up.
+        if (CurrentStage == Stage.Raw) { CookingSkewer.GiveStick(food.stickItem, cookedFor / 25f, player); Destroy(gameObject); return; }
         InventoryItemCounter c = player != null ? player.GetComponent<InventoryItemCounter>() : FindAnyObjectByType<InventoryItemCounter>();
-        string item = CurrentStage == Stage.Raw ? "Raw Meat Stick" : CurrentStage == Stage.Cooked ? "Cooked Meat" : "Burnt Meat";
-        if (c != null && c.AddItem(item, 1) > 0) Destroy(gameObject);
+        if (c != null && c.AddItem(food.ItemFor(CurrentStage), 1) > 0) Destroy(gameObject);
     }
 
     void OnDestroy()
@@ -137,7 +142,7 @@ public class CookingMeat : MonoBehaviour, IInteractable
     {
         CurrentStage = stage;
         if (visual != null) Destroy(visual.gameObject);
-        string item = owner.ModelFor(stage); // the meat's look; the stick is drawn by MakeStick
+        string item = food.ModelFor(stage); // the food's look; the stick is drawn by MakeStick
         name = $"Cooking {item}";
 
         InventoryItemData data = InventoryItemData.Find(item);
@@ -147,7 +152,7 @@ public class CookingMeat : MonoBehaviour, IInteractable
         usingFallbackBurnt = prefab == null && stage == Stage.Burnt;
         if (usingFallbackBurnt)
         {
-            InventoryItemData cooked = InventoryItemData.Find(owner.cookedItem);
+            InventoryItemData cooked = InventoryItemData.Find(food.cookedItem);
             prefab = cooked != null ? cooked.worldPrefab : null;
         }
 

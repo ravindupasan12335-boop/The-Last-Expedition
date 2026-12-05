@@ -1,16 +1,18 @@
 using UnityEngine;
 
 /// <summary>
-/// A built campfire. Look at it and press F to light it / put it out.
+/// A built campfire. Look at a cold one and press F to light it - needs a Lighter or Matches (one match is used up).
+/// F doesn't put it out.
 /// While lit: the flame meshes (children named "fire_part...") and their animation show, the light flickers,
 /// and the wood uses the burning material. Out: flames hidden, light off, cold material.
 /// Holding a torch: F on a burning fire lights the torch, F on a cold fire with a burning torch lights the fire.
-/// Carrying Raw Meat: F on a burning fire puts a piece on to cook (CookingFire, added by itself).
+/// Cooking: hold a cooking stick and the right mouse button near the burning fire (CookingSkewer).
 /// </summary>
 public class CampfireObject : MonoBehaviour, IInteractable
 {
     [Header("Fire")]
-    public bool litOnStart = true;
+    [Tooltip("Burning as soon as it is built / the scene starts. Off = the player lights it with matches or a lighter.")]
+    public bool litOnStart = false;
     [Tooltip("The fire's light. Empty = one is created above the fire.")]
     public Light fireLight;
     public Color lightColor = new Color(1f, 0.55f, 0.2f);
@@ -176,16 +178,17 @@ public class CampfireObject : MonoBehaviour, IInteractable
                 return;
             }
         }
-        // Carrying raw meat: cook it (CookingFire). Otherwise light / put out the fire.
-        if (cooking != null && cooking.TryPutMeatOn(player)) return;
-        if (IsLit && cooking != null && cooking.HasMeat)
+        // F never puts the fire out and doesn't hang food on it (cook by holding a cooking stick + right mouse).
+        if (IsLit)
         {
-            // Don't put it out by mistake (pressing F once too often while adding meat).
-            BuildingPlacer.ShowMessage("Take the meat off before putting the fire out", 2f);
+            BuildingPlacer.ShowMessage("The fire is burning. Hold a cooking stick and the right mouse button to cook", 2.5f);
             return;
         }
-        SetLit(!IsLit, true);
-        BuildingPlacer.ShowMessage(IsLit ? "Fire lit" : "Fire put out", 1.5f);
+        // A cold fire: light it with matches or a lighter.
+        string how = FireStarter.TryUse("fire", true, player);
+        if (how == null) return;
+        SetLit(true, true);
+        BuildingPlacer.ShowMessage("Fire lit" + FireStarter.UsedText(how), 2f);
     }
 
     public void SetLit(bool on, bool sound)

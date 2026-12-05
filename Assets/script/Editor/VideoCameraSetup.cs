@@ -8,7 +8,7 @@ using UnityEngine;
 /// Makes (or remakes) the prefabs in Assets/PREFABS/Video Camera:
 ///   Video Camera  the camcorder from Blender (Liftable Object + Video Camera script, its flip-out screen shows the video)
 ///   Memory Chip   a small chip with a video on it (set the Video / Title / Note on each one you place)
-///   Battery       an inventory item ("Battery") that powers the camera
+///   9V Battery    an inventory item ("9V Battery") that powers the camera
 /// </summary>
 public static class VideoCameraSetup
 {
@@ -95,7 +95,7 @@ public static class VideoCameraSetup
             story.description = "A battered camcorder with a flip-out screen. It still works - if it has a battery.\n\n"
                 + "Hold it and press R to upload memory chips and watch the old recordings.";
         cam.displayName = "Video Camera";
-        cam.description = "An old camcorder. Hold it and press R to watch the videos on the memory chips you find. Needs a Battery.";
+        cam.description = "An old camcorder. Hold it and press R to watch the videos on the memory chips you find. Needs a 9V Battery.";
         cam.breakable = false; cam.hitShakeAngle = 0f;
         cam.screenRenderer = sr;
         lift.objectName = "Video Camera";
@@ -128,20 +128,26 @@ public static class VideoCameraSetup
         return "Memory Chip: " + path;
     }
 
-    static string MakeBattery()
+    /// <summary>A 9V battery (block with two snap terminals). Also run by the fire starters setup.</summary>
+    public static string MakeBattery()
     {
+        Folder(PrefabDir); Folder(Dir + "/Materials");
         string path = PrefabDir + "/Battery.prefab";
-        var root = BeginPrefab(path, "Battery");
-        Box(root, "Body", Vector3.zero, new Vector3(0.056f, 0.022f, 0.038f), Flat("Battery_Body", new Color(0.09f, 0.09f, 0.1f), 0.45f, Color.black));
-        Box(root, "Band", new Vector3(0f, 0.0112f, 0f), new Vector3(0.05f, 0.0005f, 0.012f), Flat("Battery_Band", new Color(0.95f, 0.55f, 0.1f), 0.3f, Color.black));
-        Box(root, "Contacts", new Vector3(0.0283f, 0.004f, 0f), new Vector3(0.0008f, 0.008f, 0.02f), Flat("Chip_Contacts", new Color(0.9f, 0.72f, 0.3f), 0.85f, Color.black, 1f));
-        var col = GetOrAdd<BoxCollider>(root); col.size = new Vector3(0.056f, 0.024f, 0.038f);
-        var rb = GetOrAdd<Rigidbody>(root); rb.mass = 0.1f; rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+        var root = BeginPrefab(path, "9V Battery");
+        // Lying on its side: 48 x 17 x 26 mm, terminals at the +X end.
+        Box(root, "Body", Vector3.zero, new Vector3(0.046f, 0.0175f, 0.0265f), Flat("Battery_Body", new Color(0.09f, 0.09f, 0.1f), 0.45f, Color.black));
+        Box(root, "Band", new Vector3(-0.004f, 0f, 0f), new Vector3(0.026f, 0.0178f, 0.0268f), Flat("Battery_Band", new Color(0.95f, 0.55f, 0.1f), 0.3f, Color.black));
+        Material metal = Flat("Battery_Terminal", new Color(0.78f, 0.78f, 0.8f), 0.8f, Color.black, 1f);
+        Box(root, "Cap", new Vector3(0.0235f, 0f, 0f), new Vector3(0.002f, 0.0168f, 0.0258f), metal);
+        Box(root, "Terminal +", new Vector3(0.0265f, 0f, -0.0065f), new Vector3(0.004f, 0.006f, 0.006f), metal);
+        Box(root, "Terminal -", new Vector3(0.0265f, 0f, 0.0065f), new Vector3(0.004f, 0.008f, 0.008f), metal);
+        var col = GetOrAdd<BoxCollider>(root); col.center = new Vector3(0.002f, 0f, 0f); col.size = new Vector3(0.052f, 0.022f, 0.03f);
+        var rb = GetOrAdd<Rigidbody>(root); rb.mass = 0.05f; rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
         var item = GetOrAdd<InventoryItemObject>(root);
-        item.displayName = "Battery"; item.itemName = "Battery"; item.amount = 1; item.breakable = false; item.hitShakeAngle = 0f;
-        item.description = "A camcorder battery. Powers the video camera.";
+        item.displayName = "9V Battery"; item.itemName = "9V Battery"; item.amount = 1; item.breakable = false; item.hitShakeAngle = 0f;
+        item.description = "A 9 volt battery. Powers the video camera.";
         EndPrefab(root, path);
-        return "Battery: " + path;
+        return "9V Battery: " + path;
     }
 
     // ------------------------------------------------------------------ helpers

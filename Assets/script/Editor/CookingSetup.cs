@@ -3,15 +3,17 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// Tools > The Last Expedition > Food > Setup Cooking (Meat)
-///   1. Items (Assets/Resources/Items):  Meat -> "Raw Meat" (makes you sick when eaten raw),
-///      Fried Meat -> "Cooked Meat", new "Burnt Meat". Herb and Medical Supplies cure sickness.
-///   2. Models (Assets/PREFABS/Food): Raw / Cooked / Burnt Meat prefabs from the meat meshes in all food.fbx,
-///      set as each item's World Prefab (shown over the campfire while cooking, and dropped from the bag).
+/// Tools > The Last Expedition > Food > Setup Cooking (Meat + Fish)
+///   1. Items (Assets/Resources/Items): Meat -> "Raw Meat" (makes you sick when eaten raw), Fried Meat -> "Cooked Meat",
+///      new "Burnt Meat"; "Fresh Fish" (sickness when raw), "Fried Fish", new "Burnt Fish".
+///      Herb and Medical Supplies cure sickness.
+///   2. Models (Assets/PREFABS/Food): raw / cooked / burnt prefabs from the scene's food items (else all food.fbx),
+///      set as each item's World Prefab (shown on the stick while cooking, and dropped from the bag).
 ///   3. Meat items already placed in the open scene(s) are renamed to the new names. Save the scene afterwards.
-///   4. "Raw Meat Stick" item + model, and the "Meat Stick" crafting recipe (1 Stick + 1 Raw Meat):
-///      only meat sticks can be hung over a campfire to cook.
-/// Safe to run again.
+///   4. Cooking sticks you hold in your hand: "Raw Meat Stick" / "Raw Fish Stick" (LiftableObject + CookingSkewer)
+///      and their recipes "Meat Stick" (Stick + Raw Meat) / "Fish Stick" (Stick + Fresh Fish).
+///      Hold right mouse at a burning campfire to cook.
+/// Run it with a scene open that has the meat / fish items in it (their look is copied). Safe to run again.
 /// </summary>
 public static class CookingSetup
 {
@@ -19,60 +21,75 @@ public static class CookingSetup
     const string PrefabDir = "Assets/PREFABS/Food";
     const string FoodFbx = "Assets/3d-mesh/survival+porps/foods/models/all food.fbx";
 
-    [MenuItem("Tools/The Last Expedition/Food/Setup Cooking (Meat)")]
+    [MenuItem("Tools/The Last Expedition/Food/Setup Cooking (Meat + Fish)")]
     public static void Setup()
     {
-        // 1. Items
+        if (!AssetDatabase.IsValidFolder(PrefabDir)) AssetDatabase.CreateFolder("Assets/PREFABS", "Food");
+
+        // 1. Items                                                                                                     hunger water health stamina  sick  sickSec
         InventoryItemData raw = Item("Raw Meat", "Meat");
         InventoryItemData cooked = Item("Cooked Meat", "Fried Meat");
         InventoryItemData burnt = Item("Burnt Meat", null);
-        //                                                                                                      hunger water health stamina  sick  sickSec
-        Set(raw, "Raw meat from an animal. Cook it on a lit campfire first - eaten raw it will probably make you sick.", 10, 0, 0, 0, 0.8f, 90f);
+        Set(raw, "Raw meat from an animal. Put it on a stick and cook it over a campfire - eaten raw it will probably make you sick.", 10, 0, 0, 0, 0.8f, 90f);
         Set(cooked, "Meat cooked over a campfire. Filling and safe.", 45, 0, 5, 10, 0f, 0f);
-        Set(burnt, "Meat left on the fire too long. Charred and bitter - barely worth eating.", 8, -3, -2, 0, 0f, 0f);
+        Set(burnt, "Meat left over the fire too long. Charred and bitter - barely worth eating.", 8, -3, -2, 0, 0f, 0f);
+
+        InventoryItemData fish = Item("Fresh Fish", null);
+        InventoryItemData fried = Item("Fried Fish", null);
+        InventoryItemData burntFish = Item("Burnt Fish", null);
+        Set(fish, "A raw fish. Put it on a stick and cook it over a campfire - eaten raw it may make you sick.", 12, 2, 0, 0, 0.6f, 90f);
+        Set(fried, "Fish cooked over a campfire. Filling and safe.", 35, 0, 3, 5, 0f, 0f);
+        Set(burntFish, "Fish left over the fire too long. Charred and bitter - barely worth eating.", 6, -3, -2, 0, 0f, 0f);
         Cures("Herb");
         Cures("Medical Supplies");
 
-        // 2. Models: copied from the meat items already set up in the open scene (right mesh + material),
-        //    else from all food.fbx with the meat material.
-        string modelReport = "";
-        Model rawSrc = SceneModel("Raw Meat", "Meat") ?? FbxModel("meat");
-        Model cookedSrc = SceneModel("Cooked Meat", "Fried Meat") ?? FbxModel("fried_meat");
-        if (rawSrc == null || cookedSrc == null)
-            modelReport = $"\nCouldn't find the meat meshes (scene or {FoodFbx}): cooking uses plain boxes instead.";
-        else
-        {
-            if (!AssetDatabase.IsValidFolder(PrefabDir)) AssetDatabase.CreateFolder("Assets/PREFABS", "Food");
-            Material burntMat = BurntMaterial(cookedSrc.materials.Length > 0 ? cookedSrc.materials[0] : null);
-            raw.worldPrefab = MakePrefab("Raw Meat", rawSrc, null);
-            cooked.worldPrefab = MakePrefab("Cooked Meat", cookedSrc, null);
-            burnt.worldPrefab = MakePrefab("Burnt Meat", cookedSrc, burntMat);
-            modelReport = $"\nModels ({rawSrc.from}): {PrefabDir}/Raw Meat, Cooked Meat, Burnt Meat (set as the items' World Prefab).";
-        }
-        // Meat stick: crafted from a Stick + Raw Meat, the only thing that goes on the campfire.
-        InventoryItemData meatStick = Item("Raw Meat Stick", null);
-        meatStick.description = "Raw meat pushed onto a stick. Hang it over a lit campfire (F) to cook it - take it off before it burns.";
-        meatStick.consumable = false;
-        meatStick.useVerb = "Use";
-        meatStick.hungerRestore = meatStick.waterRestore = meatStick.healthRestore = meatStick.staminaRestore = 0f;
-        meatStick.sicknessChance = 0f;
-        if (rawSrc != null) meatStick.worldPrefab = MakeMeatStickPrefab(rawSrc);
-        EditorUtility.SetDirty(meatStick);
-        MeatStickRecipe(meatStick.worldPrefab);
-        modelReport += $"\nRecipe: {RecipeDir}/Meat Stick (1 Stick + 1 Raw Meat -> Raw Meat Stick), in the crafting book under TOOLS (category Food).";
+        // 2 + 4. Models, sticks, recipes
+        string report = "";
+        report += Food(raw, cooked, burnt, "Raw Meat Stick", "Meat Stick",
+                       SceneModel("Raw Meat", "Meat") ?? FbxModel("meat", MeatMaterial),
+                       SceneModel("Cooked Meat", "Fried Meat") ?? FbxModel("fried_meat", MeatMaterial));
+        report += Food(fish, fried, burntFish, "Raw Fish Stick", "Fish Stick",
+                       SceneModel("Fresh Fish") ?? FbxModel("fresh fish", null),
+                       SceneModel("Fried Fish") ?? FbxModel("fried_fish", null));
 
-        EditorUtility.SetDirty(raw);
-        EditorUtility.SetDirty(cooked);
-        EditorUtility.SetDirty(burnt);
+        foreach (var d in new[] { raw, cooked, burnt, fish, fried, burntFish }) EditorUtility.SetDirty(d);
         AssetDatabase.SaveAssets();
         InventoryItemData.ClearLookup();
 
         // 3. Scene items with the old names
         int renamed = RenameSceneItems("Meat", "Raw Meat") + RenameSceneItems("Fried Meat", "Cooked Meat");
 
-        Debug.Log("Cooking setup done. Items: Raw Meat (sickness 80%), Cooked Meat, Burnt Meat; Herb + Medical Supplies cure sickness." +
-                  modelReport +
+        Debug.Log("Cooking setup done. Raw Meat (sickness 80%) / Fresh Fish (60%), cooked and burnt versions; Herb + Medical Supplies cure sickness." +
+                  report +
                   (renamed > 0 ? $"\nRenamed {renamed} meat item(s) in the open scene(s) - save the scene to keep it." : ""));
+    }
+
+    /// <summary>One food: raw / cooked / burnt models, its cooking stick and the stick's recipe.</summary>
+    static string Food(InventoryItemData raw, InventoryItemData cooked, InventoryItemData burnt, string stickName, string recipeName, Model rawSrc, Model cookedSrc)
+    {
+        string report = "";
+        if (rawSrc == null || cookedSrc == null)
+            return $"\n{raw.itemName}: couldn't find its meshes (open a scene with {raw.itemName} / {cooked.itemName} items in it) - no models or stick made.";
+
+        Material burntMat = BurntMaterial(cookedSrc.materials.Length > 0 ? cookedSrc.materials[0] : null, burnt.itemName);
+        raw.worldPrefab = MakePrefab(raw.itemName, rawSrc, null);
+        cooked.worldPrefab = MakePrefab(cooked.itemName, cookedSrc, null);
+        burnt.worldPrefab = MakePrefab(burnt.itemName, cookedSrc, burntMat);
+        report += $"\nModels ({rawSrc.from}): {PrefabDir}/{raw.itemName}, {cooked.itemName}, {burnt.itemName}.";
+
+        var food = new SkewerFood { stickItem = stickName, rawItem = raw.itemName, cookedItem = cooked.itemName, burntItem = burnt.itemName };
+        InventoryItemData stick = Item(stickName, null);
+        stick.description = $"{raw.itemName} on a stick. Hold it over a burning campfire (right mouse) and let go once it's cooked - " +
+                            "before it burns. Or hang it over the fire with F.";
+        stick.consumable = false;
+        stick.useVerb = "Use";
+        stick.hungerRestore = stick.waterRestore = stick.healthRestore = stick.staminaRestore = 0f;
+        stick.sicknessChance = 0f;
+        stick.worldPrefab = MakeStickPrefab(rawSrc, food);
+        EditorUtility.SetDirty(stick);
+        StickRecipe(recipeName, raw.itemName, stick.worldPrefab);
+        report += $"\nStick: {PrefabDir}/{stickName} (held in hand); recipe {RecipeDir}/{recipeName} (1 Stick + 1 {raw.itemName}), crafting book > TOOLS.";
+        return report;
     }
 
     // ---------------------------------------------------------------- items
@@ -134,7 +151,7 @@ public static class CookingSetup
         public string from;
     }
 
-    /// <summary>The mesh of a meat item placed in the open scene (set up by hand, so it looks right).</summary>
+    /// <summary>The mesh of a food item placed in the open scene (set up by hand, so it looks right).</summary>
     static Model SceneModel(params string[] names)
     {
         foreach (InventoryItemObject item in Object.FindObjectsByType<InventoryItemObject>(FindObjectsInactive.Include))
@@ -152,18 +169,18 @@ public static class CookingSetup
                 materials = r.sharedMaterials,
                 rotation = Quaternion.Inverse(item.transform.rotation) * mf.transform.rotation,
                 scale = Div(mf.transform.lossyScale, item.transform.lossyScale),
-                from = "copied from the scene's meat items",
+                from = "copied from the scene's items",
             };
         }
         return null;
     }
 
-    static Model FbxModel(string meshName)
+    static Model FbxModel(string meshName, string materialPath)
     {
         GameObject fbx = AssetDatabase.LoadAssetAtPath<GameObject>(FoodFbx);
         Transform t = fbx != null ? FindChild(fbx.transform, meshName) : null;
         if (t == null) return null;
-        var mat = AssetDatabase.LoadAssetAtPath<Material>(MeatMaterial);
+        var mat = materialPath != null ? AssetDatabase.LoadAssetAtPath<Material>(materialPath) : null;
         Material[] mats = t.GetComponent<Renderer>().sharedMaterials;
         if (mat != null) for (int i = 0; i < mats.Length; i++) mats[i] = mat;
         return new Model
@@ -191,9 +208,9 @@ public static class CookingSetup
         return null;
     }
 
-    static Material BurntMaterial(Material src)
+    static Material BurntMaterial(Material src, string burntName)
     {
-        string path = $"{PrefabDir}/Burnt Meat.mat";
+        string path = $"{PrefabDir}/{burntName}.mat";
         Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
         bool isNew = mat == null;
         if (isNew) mat = new Material(src != null ? src.shader : Shader.Find("Universal Render Pipeline/Lit"));
@@ -264,9 +281,9 @@ public static class CookingSetup
     const string StickPrefab = "Assets/PREFABS/Wood_Stick.prefab";
     const float SkewerLength = 0.7f; // metres
 
-    static void MeatStickRecipe(GameObject result)
+    static void StickRecipe(string recipeName, string rawItem, GameObject result)
     {
-        string path = $"{RecipeDir}/Meat Stick.asset";
+        string path = $"{RecipeDir}/{recipeName}.asset";
         var r = AssetDatabase.LoadAssetAtPath<BuildRecipe>(path);
         if (r == null)
         {
@@ -274,8 +291,8 @@ public static class CookingSetup
             AssetDatabase.CreateAsset(r, path);
         }
         r.kind = BuildRecipe.Kind.Item;
-        r.recipeName = "Meat Stick";
-        r.description = "Push raw meat onto a stick. Hang it over a lit campfire (F) to cook it - take it off before it burns.";
+        r.recipeName = recipeName;
+        r.description = $"Push {rawItem.ToLowerInvariant()} onto a stick. Hold it over a burning campfire (right mouse) to cook it - let go once it's cooked, before it burns.";
         r.category = "Food";
         r.resultPrefab = result;
         r.resultAmount = 1;
@@ -283,15 +300,15 @@ public static class CookingSetup
         r.requirements = new[]
         {
             new BuildRecipe.Requirement { itemName = "Stick", amount = 1 },
-            new BuildRecipe.Requirement { itemName = "Raw Meat", amount = 1 },
+            new BuildRecipe.Requirement { itemName = rawItem, amount = 1 },
         };
         EditorUtility.SetDirty(r);
     }
 
-    /// <summary>A stick (Wood_Stick's mesh) with the raw meat on one end, as an inventory item.</summary>
-    static GameObject MakeMeatStickPrefab(Model meatSrc)
+    /// <summary>A stick (Wood_Stick's mesh) with the raw food on one end, held in the hand like the torch.</summary>
+    static GameObject MakeStickPrefab(Model foodSrc, SkewerFood food)
     {
-        const string name = "Raw Meat Stick";
+        string name = food.stickItem;
         var root = new GameObject(name);
 
         // Stick
@@ -325,25 +342,25 @@ public static class CookingSetup
             sb = stick.GetComponent<Renderer>().bounds;
         }
 
-        // Meat on one end of the stick's long side
-        var meat = new GameObject("Meat");
-        meat.transform.SetParent(root.transform, false);
-        meat.AddComponent<MeshFilter>().sharedMesh = meatSrc.mesh;
-        meat.AddComponent<MeshRenderer>().sharedMaterials = meatSrc.materials;
-        meat.transform.localRotation = meatSrc.rotation;
-        meat.transform.localScale = meatSrc.scale;
+        // Food on one end of the stick's long side
+        var model = new GameObject("Food");
+        model.transform.SetParent(root.transform, false);
+        model.AddComponent<MeshFilter>().sharedMesh = foodSrc.mesh;
+        model.AddComponent<MeshRenderer>().sharedMaterials = foodSrc.materials;
+        model.transform.localRotation = foodSrc.rotation;
+        model.transform.localScale = foodSrc.scale;
         Vector3 e = sb.extents;
         Vector3 axis = e.x >= e.y && e.x >= e.z ? Vector3.right : e.y >= e.z ? Vector3.up : Vector3.forward;
         float half = Vector3.Dot(e, axis);
-        Bounds mb = meat.GetComponent<Renderer>().bounds;
-        meat.transform.position += sb.center + axis * half * 0.55f - mb.center;
+        Bounds mb = model.GetComponent<Renderer>().bounds;
+        model.transform.position += sb.center + axis * half * 0.55f - mb.center;
 
         // Bottom-centre of the whole thing at the prefab's origin
         Bounds all = sb;
-        all.Encapsulate(meat.GetComponent<Renderer>().bounds);
+        all.Encapsulate(model.GetComponent<Renderer>().bounds);
         Vector3 shift = -new Vector3(all.center.x, all.min.y, all.center.z);
         stick.transform.position += shift;
-        meat.transform.position += shift;
+        model.transform.position += shift;
 
         foreach (MeshFilter mf in root.GetComponentsInChildren<MeshFilter>())
         {
@@ -351,14 +368,24 @@ public static class CookingSetup
             col.sharedMesh = mf.sharedMesh;
             col.convex = true;
         }
-        var item = root.AddComponent<InventoryItemObject>();
-        item.displayName = name;
-        item.itemName = name;
-        if (root.TryGetComponent(out Rigidbody body))
-        {
-            body.mass = 0.4f;
-            body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic; // thin
-        }
+
+        var body = root.AddComponent<Rigidbody>();
+        body.mass = 0.4f;
+        body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic; // thin
+
+        // Held in the hand: pointing forward and a little up, the food at the far end.
+        var lift = root.AddComponent<LiftableObject>();
+        lift.objectName = name;
+        lift.weight = 0.5f;
+        lift.holdInHand = true;
+        lift.maxSizeInHand = 0f; // keep its real size
+        lift.handPosition = new Vector3(0.2f, -0.3f, 0.42f);
+        lift.handPositionWithAxe = new Vector3(-0.22f, -0.3f, 0.42f);
+        lift.handEuler = Quaternion.FromToRotation(axis, new Vector3(0f, 0.3f, 1f).normalized).eulerAngles;
+
+        var skewer = root.AddComponent<CookingSkewer>();
+        skewer.food = food;
+        skewer.foodModel = model.transform;
 
         GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{PrefabDir}/{name}.prefab");
         Object.DestroyImmediate(root);

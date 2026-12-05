@@ -14,11 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::InventoryItemData
   itemName: Fried Fish
   icon: {fileID: 0}
-  description: Fish cooked over a fire. Filling and safe.
+  description: Fish cooked over a campfire. Filling and safe.
   consumable: 1
   useVerb: Eat
   hungerRestore: 35
   waterRestore: 0
   healthRestore: 3
   staminaRestore: 5
+  sicknessChance: 0
+  sicknessSeconds: 90
+  curesSickness: 0
   useSound: {fileID: 0}
+  worldPrefab: {fileID: 8104506566220365200, guid: 1bca44c3c5d505946bba0df56aaf2ba2, type: 3}

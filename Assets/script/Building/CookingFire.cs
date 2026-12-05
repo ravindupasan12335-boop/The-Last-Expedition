@@ -2,26 +2,24 @@ using UnityEngine;
 
 /// <summary>
 /// Cooking on a campfire (added to every CampfireObject by itself).
-///   Craft a Meat Stick first (crafting book: 1 Stick + 1 Raw Meat) - loose raw meat can't go on the fire.
-///   F on a burning fire while you carry a Raw Meat Stick: it is hung over the flames (up to Spots sticks).
+///   Craft a cooking stick first (crafting book: Meat Stick = Stick + Raw Meat, Fish Stick = Stick + Fresh Fish) -
+///   loose raw food can't go on the fire.
+///   F on a burning fire while you carry a stick: it is hung over the flames (up to Spots sticks).
+///   (Or hold it yourself: right mouse at the fire - see CookingSkewer.)
 ///   It cooks while the fire burns:  Raw -> Cooked after Cook Seconds -> Burnt after Burn Seconds more.
-///   The meat darkens as it cooks; a message tells you when it is done.
-///   F on a stick takes it off: Cooked / Burnt Meat into your bag (the stick is used up), or the Raw Meat Stick
-///   back if it wasn't cooked yet.
-/// F on the fire when you carry no meat stick (or the fire is out) lights / puts out the fire as before,
-/// except a fire with meat on it isn't put out (take the meat off first).
-/// The meat's looks are the items' World Prefabs (Tools > The Last Expedition > Food > Setup Cooking).
+///   The food darkens as it cooks; a message tells you when it is done.
+///   F on a stick takes it off: Cooked / Burnt food into your bag (the stick is used up), or the stick
+///   back if it wasn't cooked yet (it keeps what it cooked so far).
+/// F on the fire when you carry no stick (or the fire is out) lights / puts out the fire as before,
+/// except a fire with food on it isn't put out (take it off first).
+/// The food's looks are the items' World Prefabs (Tools > The Last Expedition > Food > Setup Cooking).
 /// </summary>
 [DisallowMultipleComponent]
 public class CookingFire : MonoBehaviour
 {
     [Header("Items")]
-    [Tooltip("What you hang over the fire (crafted: Stick + Raw Meat).")]
-    public string rawItem = "Raw Meat Stick";
-    [Tooltip("Loose raw meat: F with only this tells you to make a meat stick first. Also the raw meat's look on the fire.")]
-    public string looseRawItem = "Raw Meat";
-    public string cookedItem = "Cooked Meat";
-    public string burntItem = "Burnt Meat";
+    [Tooltip("Cooking stick items that can be hung over the fire (each stick's prefab says what it cooks into).")]
+    public string[] stickItems = { "Raw Meat Stick", "Raw Fish Stick" };
 
     [Header("Timing (seconds, while the fire burns)")]
     [Tooltip("Raw -> Cooked.")]
@@ -79,73 +77,108 @@ public class CookingFire : MonoBehaviour
     }
 
     /// <summary>
-    /// F on the fire: puts one Raw Meat from the bag over the flames. Returns false when there is nothing to
-    /// do here (fire out, no raw meat) so the fire's normal F (light / put out) happens instead.
+    /// F on the fire: hangs a carried cooking stick over the flames. Returns false when there is nothing to
+    /// do here (fire out, no stick or raw food) so the fire's normal F (light / put out) happens instead.
     /// </summary>
     public bool TryPutMeatOn(Cube_Player_Movement player)
     {
         if (!IsLit) return false;
-        InventoryItemCounter counter = Counter(player);
-        if (counter == null) return false;
-        if (counter.GetCount(rawItem) <= 0) // bag or hand slots
+        PlayerInventory inv = player != null ? player.GetComponent<PlayerInventory>() : null;
+        if (inv == null) inv = FindAnyObjectByType<PlayerInventory>();
+        LiftableObject stick = CarriedStick(inv);
+        if (stick == null)
         {
-            if (counter.GetCount(looseRawItem) <= 0) return false;
-            BuildingPlacer.ShowMessage($"Put the meat on a stick first - craft a Meat Stick (Stick + {looseRawItem})", 2.5f);
-            return true;
+            // Only loose raw food: tell them to make a stick.
+            InventoryItemCounter counter = Counter(player);
+            foreach (string name in stickItems)
+            {
+                CookingSkewer kind = CookingSkewer.PrefabOf(name);
+                if (kind == null || counter == null || counter.GetCount(kind.food.rawItem) <= 0) continue;
+                BuildingPlacer.ShowMessage($"Put it on a stick first - craft a {kind.food.RecipeName} (Stick + {kind.food.rawItem})", 2.5f);
+                return true;
+            }
+            return false;
         }
 
         if (fitToFire && !fitted) FitToFire();
         int spot = FreeSpot();
         if (spot < 0)
         {
-            BuildingPlacer.ShowMessage("No room on the fire - take some meat off first", 2f);
+            BuildingPlacer.ShowMessage("No room on the fire - take something off first", 2f);
             return true;
         }
-        if (!counter.RemoveItem(rawItem, 1)) return false; // from the bag first, then the hand slots
-        GameObject kept = counter.TakeCarriedObject(rawItem);
-        if (kept != null) Destroy(kept);
+
+        CookingSkewer skewer = stick.GetComponent<CookingSkewer>();
+        SkewerFood food = skewer.food;
+        float startCooked = ProgressToSeconds(skewer.progress);
+        if (!inv.TryConsume(o => o == stick)) return false;
 
         Vector3 centre = transform.TransformPoint(fire.flameAnchor);
         float angle = (spot + 0.5f) * Mathf.PI * 2f / pieces.Length;
         Vector3 outward = transform.rotation * new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
         Vector3 at = centre + outward * spotRadius + Vector3.up * spotHeight;
 
-        var go = new GameObject($"Cooking {looseRawItem}");
+        var go = new GameObject($"Cooking {food.rawItem}");
         go.transform.SetPositionAndRotation(at, Quaternion.LookRotation(-outward, Vector3.up));
         CookingMeat piece = go.AddComponent<CookingMeat>();
-        piece.Init(this, centre, outward);
+        piece.Init(this, centre, outward, food, startCooked);
         pieces[spot] = piece;
 
         Play(putOnSound, at);
-        BuildingPlacer.ShowMessage("Meat stick hung over the fire... take it off (F) when it's done, before it burns", 2.5f);
+        BuildingPlacer.ShowMessage($"{food.RecipeName} hung over the fire... take it off (F) when it's done, before it burns", 2.5f);
         return true;
     }
 
-    /// <summary>F on a piece: into the bag as whatever it is now.</summary>
+    /// <summary>A carried cooking stick: the one in hand first, then the hotbar, then the bag.</summary>
+    LiftableObject CarriedStick(PlayerInventory inv)
+    {
+        if (inv == null) return null;
+        LiftableObject inHand = inv.GetSlotItem(inv.ActiveSlot);
+        if (inHand != null && inv.IsSlotInHand(inv.ActiveSlot) && IsStick(inHand)) return inHand;
+        foreach (string name in stickItems)
+        {
+            LiftableObject l = inv.FindCarriedByName(name);
+            if (l != null && IsStick(l)) return l;
+        }
+        return null;
+    }
+
+    bool IsStick(LiftableObject l)
+    {
+        if (l == null || !l.TryGetComponent(out CookingSkewer _)) return false;
+        foreach (string name in stickItems) if (string.Equals(l.objectName, name, System.StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
+    }
+
+    /// <summary>Stick progress (0-1 raw, 1-2 cooked) <-> seconds over this fire.</summary>
+    public float ProgressToSeconds(float p) => p < 1f ? p * cookSeconds : cookSeconds + (p - 1f) * burnSeconds;
+    public float SecondsToProgress(float s) => s < cookSeconds ? s / cookSeconds : 1f + (s - cookSeconds) / burnSeconds;
+
+    /// <summary>F on a piece: into the bag as whatever it is now (a raw one goes back on its stick).</summary>
     public void TakeOff(CookingMeat piece, Cube_Player_Movement player)
     {
-        InventoryItemCounter counter = Counter(player);
-        if (counter == null) return;
-        string item = ItemFor(piece.CurrentStage);
-        if (counter.AddItem(item, 1) <= 0)
+        SkewerFood food = piece.food;
+        if (piece.CurrentStage == CookingMeat.Stage.Raw)
         {
-            BuildingPlacer.ShowMessage($"Can't carry more {item}", 1.5f);
-            return;
+            CookingSkewer.GiveStick(food.stickItem, SecondsToProgress(piece.cookedFor), player);
+            BuildingPlacer.ShowMessage($"Took the {food.RecipeName} off - it isn't cooked yet", 2f);
         }
-        BuildingPlacer.ShowMessage(piece.CurrentStage == CookingMeat.Stage.Raw ? $"Took the {item} off - it isn't cooked yet"
-                                 : piece.CurrentStage == CookingMeat.Stage.Burnt ? $"Took the {item} off - it's burnt"
-                                 : $"Took the {item} off the fire", 2f);
+        else
+        {
+            InventoryItemCounter counter = Counter(player);
+            if (counter == null) return;
+            string item = food.ItemFor(piece.CurrentStage);
+            if (counter.AddItem(item, 1) <= 0)
+            {
+                BuildingPlacer.ShowMessage($"Can't carry more {item}", 1.5f);
+                return;
+            }
+            BuildingPlacer.ShowMessage(piece.CurrentStage == CookingMeat.Stage.Burnt ? $"Took the {item} off - it's burnt"
+                                     : $"Took the {item} off the fire", 2f);
+        }
         Forget(piece);
         Destroy(piece.gameObject);
     }
-
-    /// <summary>What taking it off gives at this stage.</summary>
-    public string ItemFor(CookingMeat.Stage stage)
-        => stage == CookingMeat.Stage.Raw ? rawItem : stage == CookingMeat.Stage.Cooked ? cookedItem : burntItem;
-
-    /// <summary>Whose World Prefab shows the meat at this stage (the stick is drawn separately).</summary>
-    public string ModelFor(CookingMeat.Stage stage)
-        => stage == CookingMeat.Stage.Raw ? looseRawItem : ItemFor(stage);
 
     internal void Forget(CookingMeat piece)
     {
