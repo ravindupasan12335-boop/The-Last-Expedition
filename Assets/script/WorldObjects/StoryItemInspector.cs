@@ -24,7 +24,7 @@ public class StoryItemInspector : MonoBehaviour
 
     GameObject overlay;
     RawImage view;
-    TextMeshProUGUI title, body;
+    TextMeshProUGUI title, body, hint;
     RenderTexture rt;
     StoryItem current;
     Quaternion rotation;
@@ -49,14 +49,61 @@ public class StoryItemInspector : MonoBehaviour
         if (inst != null) inst.Hide();
     }
 
+    static Canvas worldCanvas;
+    bool fromWorld;
+    int openedFrame;
+
+    /// <summary>
+    /// Opens the inspect view straight from the world (e.g. picking up a note with F), without the inventory:
+    /// frees the mouse and stops the player while it is open. F, E, Esc or right click puts it away.
+    /// </summary>
+    public static void OpenFromWorld(StoryItem item)
+    {
+        if (item == null) return;
+        if (worldCanvas == null)
+        {
+            var go = new GameObject("Story Inspect Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            worldCanvas = go.GetComponent<Canvas>();
+            worldCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            worldCanvas.sortingOrder = 500;
+            var scaler = go.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+        }
+        if (Object.FindAnyObjectByType<UnityEngine.EventSystems.EventSystem>() == null)
+            new GameObject("EventSystem", typeof(UnityEngine.EventSystems.EventSystem),
+#if ENABLE_INPUT_SYSTEM
+                typeof(UnityEngine.InputSystem.UI.InputSystemUIInputModule));
+#else
+                typeof(UnityEngine.EventSystems.StandaloneInputModule));
+#endif
+        if (inst == null) inst = new GameObject("Story Item Inspector").AddComponent<StoryItemInspector>();
+        inst.openedFrame = Time.frameCount;
+        if (!inst.fromWorld)
+        {
+            inst.fromWorld = true;
+            InventoryUI.OtherMenuOpen = true;   // the player and camera ignore the mouse / keys while inspecting
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+        inst.Show(item, worldCanvas);
+    }
+
     void Show(StoryItem item, Canvas canvas)
     {
         if (overlay == null || overlay.transform.parent != canvas.transform) BuildOverlay(canvas);
         overlay.SetActive(true);
         overlay.transform.SetAsLastSibling();
+        // Over the inventory it sits at 500; picked up in the world it must also cover the HUD (crosshair,
+        // hotbar), which would otherwise draw on top and swallow clicks on Close.
+        overlay.GetComponent<Canvas>().sortingOrder = fromWorld ? 30000 : 500;
         current = item;
         title.text = item.Title;
         body.text = string.IsNullOrWhiteSpace(item.description) ? "" : item.description.Trim();
+        hint.text = fromWorld
+            ? "Drag: turn      Scroll: zoom      F / Esc: put away  -  read again in the inventory (Tab)"
+            : "Drag: turn      Scroll: zoom      Esc / right click: close";
 
         EnsureStage();
         ClearStage();
@@ -85,6 +132,13 @@ public class StoryItemInspector : MonoBehaviour
         if (cam != null) { cam.enabled = false; cam.targetTexture = null; }
         ClearStage();
         current = null;
+        if (fromWorld)
+        {
+            fromWorld = false;
+            InventoryUI.OtherMenuOpen = false;
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
     }
 
     void OnDestroy()
@@ -98,7 +152,8 @@ public class StoryItemInspector : MonoBehaviour
         if (!IsOpen) return;
         if (current == null) { Hide(); return; }
         if (GameInput.GetKeyDown(KeyCode.Escape) || GameInput.GetMouseButtonDown(1)) { Hide(); return; }
-
+        // Opened from the world: F / E (the pick-up keys) also put it away - but not the F that opened it.
+        if (fromWorld && Time.frameCount > openedFrame && (GameInput.GetKeyDown(KeyCode.F) || GameInput.GetKeyDown(KeyCode.E))) { Hide(); return; }
         // turn with the mouse (while the left button is held), zoom with the wheel
         if (GameInput.GetMouseButton(0))
         {
@@ -284,8 +339,9 @@ public class StoryItemInspector : MonoBehaviour
         body = Text(ort, "Body", 28, FontStyles.Normal, new Vector2(0.65f, 0.25f), new Vector2(0.96f, 0.72f));
         body.alignment = TextAlignmentOptions.TopLeft;
         body.color = new Color(0.86f, 0.84f, 0.8f);
-        var hint = Text(ort, "Hint", 24, FontStyles.Normal, new Vector2(0.65f, 0.08f), new Vector2(0.96f, 0.16f));
-        hint.text = "Drag: turn      Scroll: zoom      Esc / right click: close";
+        body.enableAutoSizing = true;   // long notes shrink to fit instead of running off the screen
+        body.fontSizeMin = 16f; body.fontSizeMax = 28f;
+        hint = Text(ort, "Hint", 24, FontStyles.Normal, new Vector2(0.65f, 0.08f), new Vector2(0.96f, 0.16f));
         hint.alignment = TextAlignmentOptions.BottomLeft;
         hint.color = new Color(1f, 1f, 1f, 0.55f);
         var tag = Text(ort, "Tag", 24, FontStyles.Bold, new Vector2(0.65f, 0.86f), new Vector2(0.96f, 0.9f));

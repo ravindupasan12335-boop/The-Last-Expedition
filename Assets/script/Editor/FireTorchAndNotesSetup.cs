@@ -8,8 +8,8 @@ using UnityEngine;
 ///       Torch Object + Liftable Object (F into your hand / a hotbar slot, G drop / throw).
 ///       A fire particle effect + light at its head. It starts OUT: light it at a burning campfire
 ///       (hold it, F on the fire, or hold it into the flames). Rain puts it out.
-///   Assets/Prefabs/WorldObjects/StoryNotes_Note.prefab (StoryNotes.fbx)
-///       Note Object + Story Item: F picks the papers up and shows their story text; read again in STORY ITEMS.
+///   Assets/Prefabs/WorldObjects/StoryNotes_Note.prefab (StoryNote_Single.fbx: one sheet)
+///       Note Object + Story Item: F picks the note up and shows their story text; read again in STORY ITEMS.
 /// Runs once by itself after scripts compile if a prefab is missing. Safe to run again (rebuilt in place).
 /// </summary>
 [InitializeOnLoad]
@@ -17,6 +17,8 @@ public static class FireTorchAndNotesSetup
 {
     const string TorchDir = "Assets/3d-mesh/FireTorch";
     const string NotesDir = "Assets/3d-mesh/StoryNotes";
+    // One sheet (sheet 6 of the 20-paper pile StoryNotes.fbx: a full page of handwriting), UVs already fixed.
+    const string NotesModel = NotesDir + "/StoryNote_Single.fbx";
     const string PrefabDir = "Assets/Prefabs/WorldObjects";
     const string TorchPrefab = PrefabDir + "/FireTorch_Tool.prefab";
     const string NotesPrefab = PrefabDir + "/StoryNotes_Note.prefab";
@@ -28,7 +30,7 @@ public static class FireTorchAndNotesSetup
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode) return;
             bool torchMissing = AssetDatabase.LoadAssetAtPath<GameObject>(TorchPrefab) == null && AssetDatabase.LoadAssetAtPath<GameObject>(TorchDir + "/FireTorch.fbx") != null;
-            bool notesMissing = AssetDatabase.LoadAssetAtPath<GameObject>(NotesPrefab) == null && AssetDatabase.LoadAssetAtPath<GameObject>(NotesDir + "/StoryNotes.fbx") != null;
+            bool notesMissing = AssetDatabase.LoadAssetAtPath<GameObject>(NotesPrefab) == null && AssetDatabase.LoadAssetAtPath<GameObject>(NotesModel) != null;
             if (torchMissing || notesMissing) Setup();
         };
     }
@@ -70,6 +72,23 @@ public static class FireTorchAndNotesSetup
         Transform old = root.transform.Find("Flame");
         if (old != null) Object.DestroyImmediate(old.gameObject);
         torch.flameEffect = MakeFlame(root.transform, head);
+        // Starting values for the "Flame Particles" section (tune them on the prefab afterwards).
+        torch.controlFlameParticles = true;
+        torch.flamePosition = head;
+        torch.flameAlwaysUp = true;
+        torch.flameFollowsTorch = true;
+        torch.flameScale = 1f;
+        torch.flameSize = new Vector2(0.09f, 0.16f);
+        torch.flameLifetime = new Vector2(0.4f, 0.65f);
+        torch.flameSpeed = new Vector2(0.08f, 0.2f);
+        torch.flameRate = 22f;
+        torch.flameRadius = 0.025f;
+        torch.flameSpread = 6f;
+        torch.flameColor = new Color(1f, 0.45f, 0.2f);
+        torch.flameGlow = 3f;
+        torch.flameTurbulence = 0.05f;
+        torch.flameMaxParticles = 60;
+        torch.ApplyFlameSettings();
 
         var liftable = root.GetComponent<LiftableObject>();
         liftable.objectName = "Torch";
@@ -83,7 +102,7 @@ public static class FireTorchAndNotesSetup
         return Save(root, TorchPrefab, b);
     }
 
-    /// <summary>The Particle Pack's TinyFlames, sized for a torch head (world space so it trails when you move).</summary>
+    /// <summary>The Particle Pack's TinyFlames at the torch head; the torch sizes and shapes it.</summary>
     static GameObject MakeFlame(Transform parent, Vector3 localPos)
     {
         var src = AssetDatabase.LoadAssetAtPath<GameObject>(FlamesPrefab);
@@ -102,24 +121,11 @@ public static class FireTorchAndNotesSetup
         flame.name = "Flame";
         flame.transform.SetParent(parent, false);
         flame.transform.localPosition = localPos;
-        flame.transform.localRotation = Quaternion.identity;
-        flame.transform.localScale = Vector3.one * 0.35f;
+        // Size, shape, speed etc. come from the torch's "Flame Particles" settings (TorchObject.ApplyFlameSettings).
         foreach (ParticleSystem ps in flame.GetComponentsInChildren<ParticleSystem>(true))
         {
             var main = ps.main;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.scalingMode = ParticleSystemScalingMode.Hierarchy;
-            main.playOnAwake = true;
-            main.loop = true;
-            if (src == null)
-            {
-                main.startLifetime = 0.6f; main.startSpeed = 0.4f; main.startSize = 0.12f;
-                main.startColor = new Color(1f, 0.55f, 0.15f);
-                main.gravityModifier = -0.15f;
-                var emission = ps.emission; emission.rateOverTime = 40f;
-                var shape = ps.shape; shape.shapeType = ParticleSystemShapeType.Cone; shape.angle = 8f; shape.radius = 0.03f;
-                shape.rotation = new Vector3(-90f, 0f, 0f);
-            }
+            main.prewarm = true;
         }
         foreach (Light l in flame.GetComponentsInChildren<Light>(true)) Object.DestroyImmediate(l);   // the torch has its own light
         flame.SetActive(false);   // shown only while lit
@@ -131,20 +137,28 @@ public static class FireTorchAndNotesSetup
     static string MakeNotes()
     {
         Material mat = MakeMaterial(NotesDir, "StoryNotes");
-        GameObject model = PrepareModel(NotesDir + "/StoryNotes.fbx");
-        if (model == null) return "no StoryNotes.fbx";
+        // Paper is not metal: the exported MetallicSmoothness map has metallic = 1 everywhere, which turns
+        // the notes into dark shiny metal in Unity. Use plain matte paper values instead.
+        mat.SetTexture("_MetallicGlossMap", null); mat.DisableKeyword("_METALLICSPECGLOSSMAP");
+        mat.SetFloat("_Metallic", 0f); mat.SetFloat("_Smoothness", 0.15f);
+        EditorUtility.SetDirty(mat);
+        GameObject model = PrepareModel(NotesModel);
+        FixCollapsedUVs(NotesModel);
+        model = AssetDatabase.LoadAssetAtPath<GameObject>(NotesModel);
+        if (model == null) return "no " + NotesModel;
 
         GameObject root = Begin(NotesPrefab, "Story Notes", model, mat, out Bounds b);
-        // Thin papers: one flat box is easy to hit with F and lies still.
+        // Thin paper: one flat box is easy to hit with F and lies still.
         foreach (MeshCollider mc in root.GetComponentsInChildren<MeshCollider>(true)) Object.DestroyImmediate(mc);
         var box = Get<BoxCollider>(root);
         box.center = new Vector3(0f, 0.02f, 0f);
         box.size = new Vector3(b.size.x, 0.04f, b.size.z);
-        Get<StoryItem>(root);
+        var story = Get<StoryItem>(root);
+        story.inspectEuler = NoteObject.NoteInspectEuler;   // the Inspect view shows the written face of the page
         var note = Get<NoteObject>(root);
         bool fresh = string.IsNullOrWhiteSpace(note.noteId);
         if (fresh) CallReset(note);
-        note.displayName = "Scattered Notes";
+        note.displayName = "Note";
         var rb = root.GetComponent<Rigidbody>();
         rb.isKinematic = true;   // lies flat where you put it
 
@@ -163,6 +177,34 @@ public static class FireTorchAndNotesSetup
             mi.SaveAndReimport();
         }
         return AssetDatabase.LoadAssetAtPath<GameObject>(fbx);
+    }
+
+    /// <summary>
+    /// Blender exported the notes with two UV maps: the first ("UVMap") is squashed to a single point and the
+    /// real unwrap is in the second ("UVMap.001"). Unity textures with the first, so the whole note showed one
+    /// smeared colour. If UV0 is collapsed and UV1 isn't, swap them on import.
+    /// </summary>
+    static void FixCollapsedUVs(string fbx)
+    {
+        if (!(AssetImporter.GetAtPath(fbx) is ModelImporter mi)) return;
+        var mf = AssetDatabase.LoadAssetAtPath<GameObject>(fbx)?.GetComponentInChildren<MeshFilter>();
+        if (mf == null || mf.sharedMesh == null) return;
+        var uv0 = new System.Collections.Generic.List<Vector2>(); var uv1 = new System.Collections.Generic.List<Vector2>();
+        mf.sharedMesh.GetUVs(0, uv0); mf.sharedMesh.GetUVs(1, uv1);
+        if (Spread(uv0) < 0.001f && Spread(uv1) > 0.1f)
+        {
+            mi.swapUVChannels = !mi.swapUVChannels;
+            mi.SaveAndReimport();
+            Debug.Log("FireTorchAndNotesSetup: " + fbx + " had a collapsed first UV map - swapped UV channels.");
+        }
+    }
+
+    static float Spread(System.Collections.Generic.List<Vector2> uv)
+    {
+        if (uv.Count == 0) return 0f;
+        Vector2 min = uv[0], max = uv[0];
+        foreach (Vector2 p in uv) { min = Vector2.Min(min, p); max = Vector2.Max(max, p); }
+        return Mathf.Max(max.x - min.x, max.y - min.y);
     }
 
     /// <summary>Opens the prefab (or a new root), puts the model in it sitting on the root's origin.</summary>

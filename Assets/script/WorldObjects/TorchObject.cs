@@ -36,6 +36,38 @@ public class TorchObject : WorldObject
     [Range(0f, 1f)] public float flickerAmount = 0.25f;
     public float flickerSpeed = 8f;
 
+    [Header("Torch: Flame Particles (change these to tune the fire, works live in Play mode)")]
+    [Tooltip("Ticked: the settings below drive the Flame Effect's particle systems. Unticked: the particles keep their own settings.")]
+    public bool controlFlameParticles = true;
+    [Tooltip("Where the flame sits on the torch (local to the torch, metres). Move it to the top of the torch head.")]
+    public Vector3 flamePosition = new Vector3(0f, 0.62f, 0f);
+    [Tooltip("Flames always rise straight up, even when the torch is tilted (like real fire). Unticked = they follow the torch's angle.")]
+    public bool flameAlwaysUp = true;
+    [Tooltip("Ticked: flames stay glued to the torch. Unticked: flames are left behind in the air as you move it (a fire trail).")]
+    public bool flameFollowsTorch = true;
+    [Tooltip("Overall size of the whole fire (1 = normal).")]
+    [Min(0f)] public float flameScale = 1f;
+    [Tooltip("Size of one flame sprite, min / max (metres).")]
+    public Vector2 flameSize = new Vector2(0.09f, 0.16f);
+    [Tooltip("How long one flame lives, min / max (seconds). Longer = taller fire.")]
+    public Vector2 flameLifetime = new Vector2(0.4f, 0.65f);
+    [Tooltip("How fast flames rise, min / max (metres per second).")]
+    public Vector2 flameSpeed = new Vector2(0.08f, 0.2f);
+    [Tooltip("Flames spawned per second.")]
+    [Min(0f)] public float flameRate = 22f;
+    [Tooltip("Width of the area flames start from (radius, metres). About the radius of the torch head.")]
+    [Min(0f)] public float flameRadius = 0.025f;
+    [Tooltip("How much the flames spread outwards (cone angle, degrees).")]
+    [Range(0f, 60f)] public float flameSpread = 6f;
+    [Tooltip("Colour of the flames (white = the texture's own yellow).")]
+    public Color flameColor = new Color(1f, 0.45f, 0.2f);
+    [Tooltip("How brightly the flames glow.")]
+    [Min(0f)] public float flameGlow = 3f;
+    [Tooltip("Wobble / waviness of the flames.")]
+    [Min(0f)] public float flameTurbulence = 0.05f;
+    [Tooltip("Most flame sprites alive at once.")]
+    [Min(1)] public int flameMaxParticles = 60;
+
     [Header("Torch: Fuel")]
     [Tooltip("Seconds it burns before going out (0 = forever).")]
     public float burnTime = 0f;
@@ -106,7 +138,81 @@ public class TorchObject : WorldObject
         noiseSeed = Random.value * 100f;
         fuelLeft = burnTime;
         EnsureLight();
+        ApplyFlameSettings();
         SetLit(litOnStart && !onlyLitWhenHeld, false);
+    }
+
+    /// <summary>Pushes the Flame Particles settings into the Flame Effect's particle systems.</summary>
+    public void ApplyFlameSettings()
+    {
+        if (!controlFlameParticles || flameEffect == null) return;
+        Transform f = flameEffect.transform;
+        f.localPosition = flamePosition;
+        f.localScale = Vector3.one * Mathf.Max(0.0001f, flameScale);
+        AimFlame();
+        foreach (ParticleSystem ps in flameEffect.GetComponentsInChildren<ParticleSystem>(true))
+        {
+            var main = ps.main;
+            main.simulationSpace = flameFollowsTorch ? ParticleSystemSimulationSpace.Local : ParticleSystemSimulationSpace.World;
+            main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+            main.loop = true;
+            main.playOnAwake = true;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(Mathf.Max(0.01f, flameLifetime.x), Mathf.Max(0.01f, flameLifetime.y));
+            main.startSpeed = new ParticleSystem.MinMaxCurve(flameSpeed.x, flameSpeed.y);
+            main.startSize = new ParticleSystem.MinMaxCurve(flameSize.x, flameSize.y);
+            main.startColor = flameColor;
+            // The flame material glows through its emission (not tinted by particle colour), so colour the
+            // glow per torch with a property block; the shared Particle Pack material stays untouched.
+            if (ps.TryGetComponent(out ParticleSystemRenderer glowR))
+            {
+                var mpb = new MaterialPropertyBlock();
+                glowR.GetPropertyBlock(mpb);
+                mpb.SetColor("_EmissionColor", flameColor * flameGlow);
+                glowR.SetPropertyBlock(mpb);
+            }
+            main.gravityModifier = 0f;
+            main.maxParticles = flameMaxParticles;
+            var emission = ps.emission; emission.enabled = true; emission.rateOverTime = flameRate;
+            var shape = ps.shape;
+            shape.enabled = true;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.radius = Mathf.Max(0.0001f, flameRadius);
+            shape.angle = flameSpread;
+            shape.radiusThickness = 1f;
+            shape.position = Vector3.zero; shape.rotation = Vector3.zero; shape.scale = Vector3.one;
+            var noise = ps.noise;
+            noise.enabled = flameTurbulence > 0f;
+            noise.strength = flameTurbulence; noise.frequency = 2f; noise.scrollSpeed = 1f;
+            var collision = ps.collision; collision.enabled = false;
+            var lights = ps.lights; lights.enabled = false;   // the torch has its own Light
+            var sub = ps.subEmitters; sub.enabled = false;
+            // TinyFlames' renderer shifts every sprite sideways (pivot x -0.1); keep the upward shift so
+            // flames grow up from the head, but centre them on it.
+            if (ps.TryGetComponent(out ParticleSystemRenderer psr)) psr.pivot = new Vector3(0f, psr.pivot.y, 0f);
+            // Fade in / out (so short-lived sprites don't pop) and cool slightly towards the tip.
+            var col = ps.colorOverLifetime; col.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(1f, 0.75f, 0.6f), 1f) },
+                      new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.15f), new GradientAlphaKey(0.8f, 0.6f), new GradientAlphaKey(0f, 1f) });
+            col.color = g;
+            // Grow quickly, then shrink to a point at the tip.
+            var sizeLife = ps.sizeOverLifetime; sizeLife.enabled = true;
+            sizeLife.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.6f), new Keyframe(0.3f, 1f), new Keyframe(1f, 0.2f)));
+        }
+    }
+
+    /// <summary>The particle cone emits along its +Z: point it up the torch, or straight up in the world.</summary>
+    void AimFlame()
+    {
+        if (flameEffect == null) return;
+        Transform f = flameEffect.transform;
+        if (flameAlwaysUp) f.rotation = Quaternion.LookRotation(Vector3.up, Mathf.Abs(transform.forward.y) > 0.99f ? -transform.up : transform.forward);
+        else f.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+    }
+
+    void LateUpdate()
+    {
+        if (lit && controlFlameParticles && flameAlwaysUp) AimFlame();
     }
 
     void EnsureLight()
@@ -253,6 +359,7 @@ public class TorchObject : WorldObject
 
     void OnValidate()
     {
+        ApplyFlameSettings();   // tweak the flame in the Inspector and see it straight away
         if (!Application.isPlaying || torchLight == null) return;
         if (!lightAtTop) torchLight.transform.localPosition = lightOffset;
         if (!lit) return;
