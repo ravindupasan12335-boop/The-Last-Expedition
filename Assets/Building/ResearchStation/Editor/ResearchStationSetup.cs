@@ -59,6 +59,7 @@ public static class ResearchStationSetup
             var mats = SetupMaterials();
             SetupModel(mats);
             BuildPrefab();
+            ResearchStationExtraColliders.Apply();
             PlaceInScene();
             AssetDatabase.SaveAssets();
             Log("DONE");
