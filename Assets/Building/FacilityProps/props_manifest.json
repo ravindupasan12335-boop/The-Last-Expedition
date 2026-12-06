@@ -1,0 +1,1108 @@
+{
+ "materials": [
+  {
+   "name": "M_Ampfilter_First",
+   "src": "Ampfilter_First",
+   "baseColor": "Assets/Building/FacilityProps/Textures/M_Ampfilter_First/T_Ampfilter_First_BaseColor.png",
+   "normal": "Assets/Building/FacilityProps/Textures/M_Ampfilter_First/T_Ampfilter_First_Normal.png",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/M_Ampfilter_First/T_Ampfilter_First_MetallicSmoothness.png",
+   "occlusion": "Assets/Building/FacilityProps/Textures/M_Ampfilter_First/T_Ampfilter_First_AO.png",
+   "emission": ""
+  },
+  {
+   "name": "M_Ampfilter_Second",
+   "src": "Ampfilter_Second",
+   "baseColor": "Assets/Building/FacilityProps/Textures/M_Ampfilter_Second/T_Ampfilter_Second_BaseColor.png",
+   "normal": "Assets/Building/FacilityProps/Textures/M_Ampfilter_Second/T_Ampfilter_Second_Normal.png",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/M_Ampfilter_Second/T_Ampfilter_Second_MetallicSmoothness.png",
+   "occlusion": "Assets/Building/FacilityProps/Textures/M_Ampfilter_Second/T_Ampfilter_Second_AO.png",
+   "emission": ""
+  },
+  {
+   "name": "M_HandRadio",
+   "src": "HandRadio",
+   "baseColor": "Assets/Building/FacilityProps/Textures/M_HandRadio/T_HandRadio_BaseColor.png",
+   "normal": "Assets/Building/FacilityProps/Textures/M_HandRadio/T_HandRadio_Normal.png",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/M_HandRadio/T_HandRadio_MetallicSmoothness.png",
+   "occlusion": "Assets/Building/FacilityProps/Textures/M_HandRadio/T_HandRadio_AO.png",
+   "emission": ""
+  },
+  {
+   "name": "M_Headphones",
+   "src": "Headphones",
+   "baseColor": "Assets/Building/FacilityProps/Textures/M_Headphones/T_Headphones_BaseColor.png",
+   "normal": "Assets/Building/FacilityProps/Textures/M_Headphones/T_Headphones_Normal.png",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/M_Headphones/T_Headphones_MetallicSmoothness.png",
+   "occlusion": "Assets/Building/FacilityProps/Textures/M_Headphones/T_Headphones_AO.png",
+   "emission": ""
+  },
+  {
+   "name": "M_HeadphonesHolder",
+   "src": "HeadphoneHolder",
+   "baseColor": "Assets/Building/FacilityProps/Textures/M_HeadphonesHolder/T_HeadphonesHolder_BaseColor.png",
+   "normal": "Assets/Building/FacilityProps/Textures/M_HeadphonesHolder/T_HeadphonesHolder_Normal.png",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/M_HeadphonesHolder/T_HeadphonesHolder_MetallicSmoothness.png",
+   "occlusion": "Assets/Building/FacilityProps/Textures/M_HeadphonesHolder/T_HeadphonesHolder_AO.png",
+   "emission": ""
+  },
+  {
+   "name": "M_RadioCorpus",
+   "src": "Corpus_high",
+   "baseColor": "Assets/Building/FacilityProps/Textures/M_RadioCorpus/T_RadioCorpus_BaseColor.png",
+   "normal": "Assets/Building/FacilityProps/Textures/M_RadioCorpus/T_RadioCorpus_Normal.png",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/M_RadioCorpus/T_RadioCorpus_MetallicSmoothness.png",
+   "occlusion": "Assets/Building/FacilityProps/Textures/M_RadioCorpus/T_RadioCorpus_AO.png",
+   "emission": ""
+  },
+  {
+   "name": "M_Radio",
+   "src": "Radio_2",
+   "baseColor": "Assets/Building/FacilityProps/Textures/M_Radio/T_Radio_BaseColor.png",
+   "normal": "Assets/Building/FacilityProps/Textures/M_Radio/T_Radio_Normal.png",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/M_Radio/T_Radio_MetallicSmoothness.png",
+   "occlusion": "Assets/Building/FacilityProps/Textures/M_Radio/T_Radio_AO.png",
+   "emission": "Assets/Building/FacilityProps/Textures/M_Radio/T_Radio_Emission.png"
+  },
+  {
+   "name": "M_Telephone",
+   "src": "Telephone",
+   "baseColor": "Assets/Building/FacilityProps/Textures/M_Telephone/T_Telephone_BaseColor.png",
+   "normal": "Assets/Building/FacilityProps/Textures/M_Telephone/T_Telephone_Normal.png",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/M_Telephone/T_Telephone_MetallicSmoothness.png",
+   "occlusion": "Assets/Building/FacilityProps/Textures/M_Telephone/T_Telephone_AO.png",
+   "emission": ""
+  },
+  {
+   "name": "M_WalkieTalkie",
+   "src": "WalkieTalkie",
+   "baseColor": "Assets/Building/FacilityProps/Textures/M_WalkieTalkie/T_WalkieTalkie_BaseColor.png",
+   "normal": "Assets/Building/FacilityProps/Textures/M_WalkieTalkie/T_WalkieTalkie_Normal.png",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/M_WalkieTalkie/T_WalkieTalkie_MetallicSmoothness.png",
+   "occlusion": "Assets/Building/FacilityProps/Textures/M_WalkieTalkie/T_WalkieTalkie_AO.png",
+   "emission": "Assets/Building/FacilityProps/Textures/M_WalkieTalkie/T_WalkieTalkie_Emission.png"
+  },
+  {
+   "name": "M_Barrel_biohazard",
+   "src": "M_Barrel_biohazard",
+   "baseColor": "Assets/Building/FacilityProps/Textures/M_Barrel_biohazard/T_Barrel_biohazard_BaseColor.png",
+   "normal": "Assets/Building/FacilityProps/Textures/M_Barrel_biohazard/T_Barrel_biohazard_Normal.png",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/M_Barrel_biohazard/T_Barrel_biohazard_MetallicSmoothness.png",
+   "occlusion": "",
+   "emission": ""
+  },
+  {
+   "name": "M_Barrel_flammable",
+   "src": "M_Barrel_flammable",
+   "baseColor": "Assets/Building/FacilityProps/Textures/M_Barrel_flammable/T_Barrel_flammable_BaseColor.png",
+   "normal": "Assets/Building/FacilityProps/Textures/M_Barrel_flammable/T_Barrel_flammable_Normal.png",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/M_Barrel_flammable/T_Barrel_flammable_MetallicSmoothness.png",
+   "occlusion": "",
+   "emission": ""
+  },
+  {
+   "name": "M_Barrel_toxic",
+   "src": "M_Barrel_toxic",
+   "baseColor": "Assets/Building/FacilityProps/Textures/M_Barrel_toxic/T_Barrel_toxic_BaseColor.png",
+   "normal": "Assets/Building/FacilityProps/Textures/M_Barrel_toxic/T_Barrel_toxic_Normal.png",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/M_Barrel_toxic/T_Barrel_toxic_MetallicSmoothness.png",
+   "occlusion": "",
+   "emission": ""
+  },
+  {
+   "name": "M_Barrel_cut_biohazard",
+   "src": "M_Barrel_cut_biohazard",
+   "baseColor": "Assets/Building/FacilityProps/Textures/M_Barrel_cut_biohazard/T_Barrel_cut_biohazard_BaseColor.png",
+   "normal": "Assets/Building/FacilityProps/Textures/M_Barrel_cut_biohazard/T_Barrel_cut_biohazard_Normal.png",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/M_Barrel_cut_biohazard/T_Barrel_cut_biohazard_MetallicSmoothness.png",
+   "occlusion": "",
+   "emission": ""
+  },
+  {
+   "name": "M_Barrel_cut_flammable",
+   "src": "M_Barrel_cut_flammable",
+   "baseColor": "Assets/Building/FacilityProps/Textures/M_Barrel_cut_flammable/T_Barrel_cut_flammable_BaseColor.png",
+   "normal": "Assets/Building/FacilityProps/Textures/M_Barrel_cut_flammable/T_Barrel_cut_flammable_Normal.png",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/M_Barrel_cut_flammable/T_Barrel_cut_flammable_MetallicSmoothness.png",
+   "occlusion": "",
+   "emission": ""
+  },
+  {
+   "name": "M_Barrel_cut_toxic",
+   "src": "M_Barrel_cut_toxic",
+   "baseColor": "Assets/Building/FacilityProps/Textures/M_Barrel_cut_toxic/T_Barrel_cut_toxic_BaseColor.png",
+   "normal": "Assets/Building/FacilityProps/Textures/M_Barrel_cut_toxic/T_Barrel_cut_toxic_Normal.png",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/M_Barrel_cut_toxic/T_Barrel_cut_toxic_MetallicSmoothness.png",
+   "occlusion": "",
+   "emission": ""
+  },
+  {
+   "name": "M_Barrel_stiffener_biohazard",
+   "src": "M_Barrel_stiffener_biohazard",
+   "baseColor": "Assets/Building/FacilityProps/Textures/M_Barrel_stiffener_biohazard/T_Barrel_stiffener_biohazard_BaseColor.png",
+   "normal": "Assets/Building/FacilityProps/Textures/M_Barrel_stiffener_biohazard/T_Barrel_stiffener_biohazard_Normal.png",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/M_Barrel_stiffener_biohazard/T_Barrel_stiffener_biohazard_MetallicSmoothness.png",
+   "occlusion": "",
+   "emission": ""
+  },
+  {
+   "name": "M_Barrel_stiffener_flammable",
+   "src": "M_Barrel_stiffener_flammable",
+   "baseColor": "Assets/Building/FacilityProps/Textures/M_Barrel_stiffener_flammable/T_Barrel_stiffener_flammable_BaseColor.png",
+   "normal": "Assets/Building/FacilityProps/Textures/M_Barrel_stiffener_flammable/T_Barrel_stiffener_flammable_Normal.png",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/M_Barrel_stiffener_flammable/T_Barrel_stiffener_flammable_MetallicSmoothness.png",
+   "occlusion": "",
+   "emission": ""
+  },
+  {
+   "name": "M_Barrel_stiffener_toxic",
+   "src": "M_Barrel_stiffener_toxic",
+   "baseColor": "Assets/Building/FacilityProps/Textures/M_Barrel_stiffener_toxic/T_Barrel_stiffener_toxic_BaseColor.png",
+   "normal": "Assets/Building/FacilityProps/Textures/M_Barrel_stiffener_toxic/T_Barrel_stiffener_toxic_Normal.png",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/M_Barrel_stiffener_toxic/T_Barrel_stiffener_toxic_MetallicSmoothness.png",
+   "occlusion": "",
+   "emission": ""
+  },
+  {
+   "name": "M_Canister",
+   "src": "M_Canister",
+   "baseColor": "Assets/Building/FacilityProps/Textures/M_Canister/T_Canister_BaseColor.png",
+   "normal": "Assets/Building/FacilityProps/Textures/M_Canister/T_Canister_Normal.png",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/M_Canister/T_Canister_MetallicSmoothness.png",
+   "occlusion": "Assets/Building/FacilityProps/Textures/M_Canister/T_Canister_AO.png",
+   "emission": ""
+  },
+  {
+   "name": "M_PowerCable",
+   "src": "M_PowerCable",
+   "baseColor": "Assets/Building/FacilityProps/Textures/M_PowerCable/T_PowerCable_BaseColor.jpg",
+   "normal": "Assets/Building/FacilityProps/Textures/M_PowerCable/T_PowerCable_Normal.jpg",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/M_PowerCable/T_PowerCable_MetallicSmoothness.png",
+   "occlusion": "Assets/Building/FacilityProps/Textures/M_PowerCable/T_PowerCable_AO.png",
+   "emission": ""
+  },
+  {
+   "name": "M_Crate",
+   "src": "M_Crate",
+   "baseColor": "Assets/Building/FacilityProps/Textures/M_Crate/T_Crate_BaseColor.png",
+   "normal": "Assets/Building/FacilityProps/Textures/M_Crate/T_Crate_Normal.png",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/M_Crate/T_Crate_MetallicSmoothness.png",
+   "occlusion": "Assets/Building/FacilityProps/Textures/M_Crate/T_Crate_AO.png",
+   "emission": ""
+  },
+  {
+   "name": "M_Generator",
+   "src": "M_LowFin",
+   "baseColor": "Assets/Building/FacilityProps/Textures/M_Generator/T_Generator_BaseColor.png",
+   "normal": "Assets/Building/FacilityProps/Textures/M_Generator/T_Generator_Normal.png",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/M_Generator/T_Generator_MetallicSmoothness.png",
+   "occlusion": "Assets/Building/FacilityProps/Textures/M_Generator/T_Generator_AO.png",
+   "emission": ""
+  },
+  {
+   "name": "M_MetalDesk",
+   "src": "metal_office_desk",
+   "baseColor": "Assets/Building/FacilityProps/Textures/PH_MetalOfficeDesk/T_MetalOfficeDesk_BaseColor.jpg",
+   "normal": "Assets/Building/FacilityProps/Textures/PH_MetalOfficeDesk/T_MetalOfficeDesk_Normal.jpg",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/PH_MetalOfficeDesk/T_MetalOfficeDesk_MetallicSmoothness.png",
+   "occlusion": "Assets/Building/FacilityProps/Textures/PH_MetalOfficeDesk/T_MetalOfficeDesk_AO.png",
+   "emission": "",
+   "transparent": false,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "emissionIntensity": 1.0,
+   "smoothness": 1.0
+  },
+  {
+   "name": "M_WoodenCabinet",
+   "src": "WoodenTable_03",
+   "baseColor": "Assets/Building/FacilityProps/Textures/PH_Woodentable03/T_Woodentable03_BaseColor.jpg",
+   "normal": "Assets/Building/FacilityProps/Textures/PH_Woodentable03/T_Woodentable03_Normal.jpg",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/PH_Woodentable03/T_Woodentable03_MetallicSmoothness.png",
+   "occlusion": "Assets/Building/FacilityProps/Textures/PH_Woodentable03/T_Woodentable03_AO.png",
+   "emission": "",
+   "transparent": false,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "emissionIntensity": 1.0,
+   "smoothness": 1.0
+  },
+  {
+   "name": "M_ToolCart",
+   "src": "tool_cart",
+   "baseColor": "Assets/Building/FacilityProps/Textures/PH_ToolCart/T_ToolCart_BaseColor.jpg",
+   "normal": "Assets/Building/FacilityProps/Textures/PH_ToolCart/T_ToolCart_Normal.jpg",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/PH_ToolCart/T_ToolCart_MetallicSmoothness.png",
+   "occlusion": "Assets/Building/FacilityProps/Textures/PH_ToolCart/T_ToolCart_AO.png",
+   "emission": "",
+   "transparent": false,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "emissionIntensity": 1.0,
+   "smoothness": 1.0
+  },
+  {
+   "name": "M_MetalRack",
+   "src": "worn_metal_rack",
+   "baseColor": "Assets/Building/FacilityProps/Textures/PH_WornMetalRack/T_WornMetalRack_BaseColor.jpg",
+   "normal": "Assets/Building/FacilityProps/Textures/PH_WornMetalRack/T_WornMetalRack_Normal.jpg",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/PH_WornMetalRack/T_WornMetalRack_MetallicSmoothness.png",
+   "occlusion": "Assets/Building/FacilityProps/Textures/PH_WornMetalRack/T_WornMetalRack_AO.png",
+   "emission": "",
+   "transparent": false,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "emissionIntensity": 1.0,
+   "smoothness": 1.0
+  },
+  {
+   "name": "M_DrillPress",
+   "src": "old_drill_press",
+   "baseColor": "Assets/Building/FacilityProps/Textures/PH_OldDrillPress/T_OldDrillPress_BaseColor.jpg",
+   "normal": "Assets/Building/FacilityProps/Textures/PH_OldDrillPress/T_OldDrillPress_Normal.jpg",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/PH_OldDrillPress/T_OldDrillPress_MetallicSmoothness.png",
+   "occlusion": "Assets/Building/FacilityProps/Textures/PH_OldDrillPress/T_OldDrillPress_AO.png",
+   "emission": "",
+   "transparent": false,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "emissionIntensity": 1.0,
+   "smoothness": 1.0
+  },
+  {
+   "name": "M_Compressor",
+   "src": "old_military_compressor",
+   "baseColor": "Assets/Building/FacilityProps/Textures/PH_OldMilitaryCompressor/T_OldMilitaryCompressor_BaseColor.jpg",
+   "normal": "Assets/Building/FacilityProps/Textures/PH_OldMilitaryCompressor/T_OldMilitaryCompressor_Normal.jpg",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/PH_OldMilitaryCompressor/T_OldMilitaryCompressor_MetallicSmoothness.png",
+   "occlusion": "Assets/Building/FacilityProps/Textures/PH_OldMilitaryCompressor/T_OldMilitaryCompressor_AO.png",
+   "emission": "",
+   "transparent": false,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "emissionIntensity": 1.0,
+   "smoothness": 1.0
+  },
+  {
+   "name": "M_CompressorGlass",
+   "src": "old_military_compressor_glass",
+   "baseColor": "Assets/Building/FacilityProps/Textures/PH_OldMilitaryCompressor/T_OldMilitaryCompressor_BaseColor.jpg",
+   "normal": "Assets/Building/FacilityProps/Textures/PH_OldMilitaryCompressor/T_OldMilitaryCompressor_Normal.jpg",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/PH_OldMilitaryCompressor/T_OldMilitaryCompressor_MetallicSmoothness.png",
+   "occlusion": "Assets/Building/FacilityProps/Textures/PH_OldMilitaryCompressor/T_OldMilitaryCompressor_AO.png",
+   "emission": "",
+   "transparent": true,
+   "color": [
+    1,
+    1,
+    1,
+    0.3
+   ],
+   "emissionIntensity": 1.0,
+   "smoothness": 1.0
+  },
+  {
+   "name": "M_ControlPanel",
+   "src": "vintage_spacecraft_instrument",
+   "baseColor": "Assets/Building/FacilityProps/Textures/PH_VintageSpacecraftInstrument/T_VintageSpacecraftInstrument_BaseColor.jpg",
+   "normal": "Assets/Building/FacilityProps/Textures/PH_VintageSpacecraftInstrument/T_VintageSpacecraftInstrument_Normal.jpg",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/PH_VintageSpacecraftInstrument/T_VintageSpacecraftInstrument_MetallicSmoothness.png",
+   "occlusion": "Assets/Building/FacilityProps/Textures/PH_VintageSpacecraftInstrument/T_VintageSpacecraftInstrument_AO.png",
+   "emission": "",
+   "transparent": false,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "emissionIntensity": 1.0,
+   "smoothness": 1.0
+  },
+  {
+   "name": "M_ControlPanelGlass",
+   "src": "vintage_spacecraft_instrument_glass",
+   "baseColor": "Assets/Building/FacilityProps/Textures/PH_VintageSpacecraftInstrument/T_VintageSpacecraftInstrument_BaseColor.jpg",
+   "normal": "Assets/Building/FacilityProps/Textures/PH_VintageSpacecraftInstrument/T_VintageSpacecraftInstrument_Normal.jpg",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/PH_VintageSpacecraftInstrument/T_VintageSpacecraftInstrument_MetallicSmoothness.png",
+   "occlusion": "Assets/Building/FacilityProps/Textures/PH_VintageSpacecraftInstrument/T_VintageSpacecraftInstrument_AO.png",
+   "emission": "",
+   "transparent": true,
+   "color": [
+    1,
+    1,
+    1,
+    0.3
+   ],
+   "emissionIntensity": 1.0,
+   "smoothness": 1.0
+  },
+  {
+   "name": "M_PowerBox",
+   "src": "power_box_01",
+   "baseColor": "Assets/Building/FacilityProps/Textures/PH_PowerBox01/T_PowerBox01_BaseColor.jpg",
+   "normal": "Assets/Building/FacilityProps/Textures/PH_PowerBox01/T_PowerBox01_Normal.jpg",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/PH_PowerBox01/T_PowerBox01_MetallicSmoothness.png",
+   "occlusion": "Assets/Building/FacilityProps/Textures/PH_PowerBox01/T_PowerBox01_AO.png",
+   "emission": "",
+   "transparent": false,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "emissionIntensity": 1.0,
+   "smoothness": 1.0
+  },
+  {
+   "name": "M_TubeLightCaged",
+   "src": "caged_hanging_light",
+   "baseColor": "Assets/Building/FacilityProps/Textures/PH_CagedHangingLight/T_CagedHangingLight_BaseColor.jpg",
+   "normal": "Assets/Building/FacilityProps/Textures/PH_CagedHangingLight/T_CagedHangingLight_Normal.jpg",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/PH_CagedHangingLight/T_CagedHangingLight_MetallicSmoothness.png",
+   "occlusion": "Assets/Building/FacilityProps/Textures/PH_CagedHangingLight/T_CagedHangingLight_AO.png",
+   "emission": "Assets/Building/FacilityProps/Textures/PH_CagedHangingLight/T_CagedHangingLight_Emission.jpg",
+   "transparent": false,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "emissionIntensity": 3.0,
+   "smoothness": 1.0
+  },
+  {
+   "name": "M_TubeLightCaged_Off",
+   "src": "caged_hanging_light_off",
+   "baseColor": "Assets/Building/FacilityProps/Textures/PH_CagedHangingLight/T_CagedHangingLight_BaseColor.jpg",
+   "normal": "Assets/Building/FacilityProps/Textures/PH_CagedHangingLight/T_CagedHangingLight_Normal.jpg",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/PH_CagedHangingLight/T_CagedHangingLight_MetallicSmoothness.png",
+   "occlusion": "Assets/Building/FacilityProps/Textures/PH_CagedHangingLight/T_CagedHangingLight_AO.png",
+   "emission": "",
+   "transparent": false,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "emissionIntensity": 1.0,
+   "smoothness": 1.0
+  },
+  {
+   "name": "M_TubeBatten",
+   "src": "mounted_fluorescent_lights",
+   "baseColor": "Assets/Building/FacilityProps/Textures/PH_MountedFluorescentLights/T_MountedFluorescentLights_BaseColor.jpg",
+   "normal": "Assets/Building/FacilityProps/Textures/PH_MountedFluorescentLights/T_MountedFluorescentLights_Normal.jpg",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/PH_MountedFluorescentLights/T_MountedFluorescentLights_MetallicSmoothness.png",
+   "occlusion": "Assets/Building/FacilityProps/Textures/PH_MountedFluorescentLights/T_MountedFluorescentLights_AO.png",
+   "emission": "",
+   "transparent": false,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "emissionIntensity": 1.0,
+   "smoothness": 1.0
+  },
+  {
+   "name": "M_TubeBattenGlass",
+   "src": "mounted_fluorescent_lights_glass",
+   "baseColor": "Assets/Building/FacilityProps/Textures/PH_MountedFluorescentLights/T_MountedFluorescentLights_BaseColor.jpg",
+   "normal": "Assets/Building/FacilityProps/Textures/PH_MountedFluorescentLights/T_MountedFluorescentLights_Normal.jpg",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/PH_MountedFluorescentLights/T_MountedFluorescentLights_MetallicSmoothness.png",
+   "occlusion": "Assets/Building/FacilityProps/Textures/PH_MountedFluorescentLights/T_MountedFluorescentLights_AO.png",
+   "emission": "Assets/Building/FacilityProps/Textures/PH_MountedFluorescentLights/T_MountedFluorescentLights_Emission.jpg",
+   "transparent": false,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "emissionIntensity": 3.0,
+   "smoothness": 1.0
+  },
+  {
+   "name": "M_TubeBattenGlass_Off",
+   "src": "mounted_fluorescent_lights_glass_off",
+   "baseColor": "Assets/Building/FacilityProps/Textures/PH_MountedFluorescentLights/T_MountedFluorescentLights_BaseColor.jpg",
+   "normal": "Assets/Building/FacilityProps/Textures/PH_MountedFluorescentLights/T_MountedFluorescentLights_Normal.jpg",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/PH_MountedFluorescentLights/T_MountedFluorescentLights_MetallicSmoothness.png",
+   "occlusion": "Assets/Building/FacilityProps/Textures/PH_MountedFluorescentLights/T_MountedFluorescentLights_AO.png",
+   "emission": "",
+   "transparent": false,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "emissionIntensity": 1.0,
+   "smoothness": 1.0
+  },
+  {
+   "name": "M_IndustrialLamp",
+   "src": "hanging_industrial_lamp",
+   "baseColor": "Assets/Building/FacilityProps/Textures/PH_HangingIndustrialLamp/T_HangingIndustrialLamp_BaseColor.jpg",
+   "normal": "Assets/Building/FacilityProps/Textures/PH_HangingIndustrialLamp/T_HangingIndustrialLamp_Normal.jpg",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/PH_HangingIndustrialLamp/T_HangingIndustrialLamp_MetallicSmoothness.png",
+   "occlusion": "Assets/Building/FacilityProps/Textures/PH_HangingIndustrialLamp/T_HangingIndustrialLamp_AO.png",
+   "emission": "Assets/Building/FacilityProps/Textures/PH_HangingIndustrialLamp/T_HangingIndustrialLamp_Emission.jpg",
+   "transparent": false,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "emissionIntensity": 4.0,
+   "smoothness": 1.0
+  },
+  {
+   "name": "M_IndustrialLamp_Off",
+   "src": "hanging_industrial_lamp_off",
+   "baseColor": "Assets/Building/FacilityProps/Textures/PH_HangingIndustrialLamp/T_HangingIndustrialLamp_BaseColor.jpg",
+   "normal": "Assets/Building/FacilityProps/Textures/PH_HangingIndustrialLamp/T_HangingIndustrialLamp_Normal.jpg",
+   "metallicSmoothness": "Assets/Building/FacilityProps/Textures/PH_HangingIndustrialLamp/T_HangingIndustrialLamp_MetallicSmoothness.png",
+   "occlusion": "Assets/Building/FacilityProps/Textures/PH_HangingIndustrialLamp/T_HangingIndustrialLamp_AO.png",
+   "emission": "",
+   "transparent": false,
+   "color": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "emissionIntensity": 1.0,
+   "smoothness": 1.0
+  },
+  {
+   "name": "M_LampGlass",
+   "src": "hanging_industrial_lamp_glass",
+   "baseColor": "",
+   "normal": "Assets/Building/FacilityProps/Textures/PH_LampGlass/T_LampGlass_Normal.jpg",
+   "metallicSmoothness": "",
+   "occlusion": "",
+   "emission": "",
+   "transparent": true,
+   "color": [
+    0.8,
+    0.8,
+    0.8,
+    0.2
+   ],
+   "emissionIntensity": 1.0,
+   "smoothness": 0.9
+  }
+ ],
+ "models": [
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_Radio.fbx",
+   "name": "SM_Radio",
+   "position": [
+    6.0,
+    1.52,
+    0.4
+   ],
+   "yaw": 180,
+   "pitch": 0.0,
+   "scale": 1.0
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_Ampfilter.fbx",
+   "name": "SM_Ampfilter",
+   "position": [
+    7.15,
+    1.52,
+    0.4
+   ],
+   "yaw": 180,
+   "pitch": 0.0,
+   "scale": 1.0
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_Telephone.fbx",
+   "name": "SM_Telephone",
+   "position": [
+    5.55,
+    1.52,
+    0.45
+   ],
+   "yaw": 160,
+   "pitch": 0.0,
+   "scale": 1.0
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_Headphones.fbx",
+   "name": "SM_Headphones",
+   "position": [
+    6.6,
+    1.52,
+    0.55
+   ],
+   "yaw": 200,
+   "pitch": 0.0,
+   "scale": 1.0
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_HeadphonesHolder.fbx",
+   "name": "SM_HeadphonesHolder",
+   "position": [
+    2.45,
+    1.52,
+    0.4
+   ],
+   "yaw": 180,
+   "pitch": 0.0,
+   "scale": 1.0
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_HandRadio.fbx",
+   "name": "SM_HandRadio",
+   "position": [
+    2.95,
+    1.52,
+    0.4
+   ],
+   "yaw": 180,
+   "pitch": 0.0,
+   "scale": 1.0
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_WalkieTalkie_empty.fbx",
+   "name": "SM_WalkieTalkie_empty",
+   "position": [
+    3.45,
+    1.52,
+    0.35
+   ],
+   "yaw": 170,
+   "pitch": 0.0,
+   "scale": 1.0
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_WailkieTalkieHolder.fbx",
+   "name": "SM_WailkieTalkieHolder",
+   "position": [
+    3.95,
+    1.52,
+    0.45
+   ],
+   "yaw": 180,
+   "pitch": 0.0,
+   "scale": 1.0
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_RadioBattery.fbx",
+   "name": "SM_RadioBattery",
+   "position": [
+    3.0,
+    1.52,
+    0.68
+   ],
+   "yaw": 90,
+   "pitch": 0.0,
+   "scale": 1.0
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_WalkieTalkie_battery.fbx",
+   "name": "SM_WalkieTalkie_battery",
+   "position": [
+    3.55,
+    1.52,
+    0.68
+   ],
+   "yaw": 30,
+   "pitch": 0.0,
+   "scale": 1.0
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_WalkieTalkie_GPS.fbx",
+   "name": "SM_WalkieTalkie_GPS",
+   "position": [
+    3.85,
+    1.52,
+    0.7
+   ],
+   "yaw": 0,
+   "pitch": 0.0,
+   "scale": 1.0
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_WalkieTalkie_LongAntenna.fbx",
+   "name": "SM_WalkieTalkie_LongAntenna",
+   "position": [
+    4.25,
+    1.52,
+    0.6
+   ],
+   "yaw": 0,
+   "pitch": 0.0,
+   "scale": 1.0
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_WalkieTalkie_ShortAntenna.fbx",
+   "name": "SM_WalkieTalkie_ShortAntenna",
+   "position": [
+    4.35,
+    1.52,
+    0.35
+   ],
+   "yaw": 0,
+   "pitch": 0.0,
+   "scale": 1.0
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_Generator.fbx",
+   "name": "SM_Generator",
+   "position": [
+    5.5,
+    0.6,
+    -2.5
+   ],
+   "yaw": 90,
+   "pitch": 0.0,
+   "scale": 1.0
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_PowerCable.fbx",
+   "name": "SM_PowerCable",
+   "position": [
+    4.5,
+    0.6,
+    -2.2
+   ],
+   "yaw": 0,
+   "pitch": 0.0,
+   "scale": 1.0
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_Crate.fbx",
+   "name": "SM_Crate",
+   "position": [
+    8.5,
+    0.6,
+    -3.3
+   ],
+   "yaw": 0,
+   "pitch": 0.0,
+   "scale": 3.0
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_Crate.fbx",
+   "name": "SM_Crate",
+   "position": [
+    8.5,
+    1.32,
+    -3.3
+   ],
+   "yaw": 12,
+   "pitch": 0.0,
+   "scale": 3.0
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_Crate.fbx",
+   "name": "SM_Crate",
+   "position": [
+    7.65,
+    0.6,
+    -3.45
+   ],
+   "yaw": -15,
+   "pitch": 0.0,
+   "scale": 3.0
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_Barrel.fbx",
+   "name": "SM_Barrel",
+   "position": [
+    4.2,
+    0.0,
+    7.0
+   ],
+   "yaw": 0,
+   "pitch": -90.0,
+   "scale": 1.0
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_BarrelCut.fbx",
+   "name": "SM_BarrelCut",
+   "position": [
+    3.45,
+    0.0,
+    7.75
+   ],
+   "yaw": 35,
+   "pitch": -90.0,
+   "scale": 1.0
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_BarrelStiffener.fbx",
+   "name": "SM_BarrelStiffener",
+   "position": [
+    -4.0,
+    0.0,
+    7.2
+   ],
+   "yaw": 70,
+   "pitch": -90.0,
+   "scale": 1.0
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_Canister.fbx",
+   "name": "SM_Canister",
+   "position": [
+    -5.8,
+    0.0,
+    5.4
+   ],
+   "yaw": 25,
+   "pitch": 0.0,
+   "scale": 1.0
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_MetalDesk.fbx",
+   "name": "SM_MetalDesk",
+   "position": [
+    -7.9,
+    0.6,
+    -3.58
+   ],
+   "yaw": 0,
+   "pitch": 0.0,
+   "scale": 1.0,
+   "anchor": "",
+   "light": []
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_DeskDrawer.fbx",
+   "name": "SM_DeskDrawer",
+   "position": [
+    -6.75,
+    0.6,
+    -2.35
+   ],
+   "yaw": 28,
+   "pitch": 0.0,
+   "scale": 1.0,
+   "anchor": "",
+   "light": []
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_ControlPanel_Broken.fbx",
+   "name": "SM_ControlPanel_Broken",
+   "position": [
+    -8.35,
+    1.39,
+    -3.75
+   ],
+   "yaw": 8,
+   "pitch": 0.0,
+   "scale": 1.0,
+   "anchor": "",
+   "light": []
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_WoodenCabinet.fbx",
+   "name": "SM_WoodenCabinet",
+   "position": [
+    -9.32,
+    0.6,
+    2.3
+   ],
+   "yaw": 90,
+   "pitch": 0.0,
+   "scale": 1.0,
+   "anchor": "",
+   "light": []
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_ToolCart.fbx",
+   "name": "SM_ToolCart",
+   "position": [
+    -3.1,
+    0.6,
+    1.9
+   ],
+   "yaw": 15,
+   "pitch": 0.0,
+   "scale": 1.0,
+   "anchor": "",
+   "light": []
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_MetalRack.fbx",
+   "name": "SM_MetalRack",
+   "position": [
+    3.6,
+    0.6,
+    -3.93
+   ],
+   "yaw": 0,
+   "pitch": 0.0,
+   "scale": 1.0,
+   "anchor": "",
+   "light": []
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_ControlPanel.fbx",
+   "name": "SM_ControlPanel",
+   "position": [
+    -7.55,
+    1.52,
+    0.35
+   ],
+   "yaw": 180,
+   "pitch": 0.0,
+   "scale": 1.0,
+   "anchor": "",
+   "light": []
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_DrillPress.fbx",
+   "name": "SM_DrillPress",
+   "position": [
+    9.2,
+    0.6,
+    0.95
+   ],
+   "yaw": -90,
+   "pitch": 0.0,
+   "scale": 1.0,
+   "anchor": "",
+   "light": []
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_Compressor_Broken.fbx",
+   "name": "SM_Compressor_Broken",
+   "position": [
+    9.15,
+    0.6,
+    2.95
+   ],
+   "yaw": 0,
+   "pitch": 0.0,
+   "scale": 1.0,
+   "anchor": "",
+   "light": []
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_PowerBox_Open.fbx",
+   "name": "SM_PowerBox_Open",
+   "position": [
+    2.4,
+    1.45,
+    -3.95
+   ],
+   "yaw": 0,
+   "pitch": 0.0,
+   "scale": 1.0,
+   "anchor": "",
+   "light": []
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_TubeLight_Hanging.fbx",
+   "name": "SM_TubeLight_Hanging",
+   "position": [
+    6.5,
+    3.45,
+    0.4
+   ],
+   "yaw": 0,
+   "pitch": 0.0,
+   "scale": 1.0,
+   "anchor": "top",
+   "light": [
+    7.0,
+    1.6,
+    1
+   ]
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_TubeLight_Hanging_Broken.fbx",
+   "name": "SM_TubeLight_Hanging_Broken",
+   "position": [
+    3.4,
+    3.45,
+    0.4
+   ],
+   "yaw": 0,
+   "pitch": 0.0,
+   "scale": 1.0,
+   "anchor": "top",
+   "light": []
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_TubeLight_Hanging.fbx",
+   "name": "SM_TubeLight_Hanging",
+   "position": [
+    -7.3,
+    3.45,
+    0.4
+   ],
+   "yaw": 0,
+   "pitch": 0.0,
+   "scale": 1.0,
+   "anchor": "top",
+   "light": []
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_TubeLight_Hanging_Broken.fbx",
+   "name": "SM_TubeLight_Hanging_Broken",
+   "position": [
+    -3.2,
+    3.45,
+    -1.6
+   ],
+   "yaw": 160,
+   "pitch": 0.0,
+   "scale": 1.0,
+   "anchor": "top",
+   "light": []
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_IndustrialLamp.fbx",
+   "name": "SM_IndustrialLamp",
+   "position": [
+    7.8,
+    3.45,
+    -2.6
+   ],
+   "yaw": 0,
+   "pitch": 0.0,
+   "scale": 1.0,
+   "anchor": "top",
+   "light": [
+    6.0,
+    2.0,
+    1
+   ]
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_IndustrialLamp_Broken.fbx",
+   "name": "SM_IndustrialLamp_Broken",
+   "position": [
+    0.0,
+    3.45,
+    -1.2
+   ],
+   "yaw": 0,
+   "pitch": 0.0,
+   "scale": 1.0,
+   "anchor": "top",
+   "light": []
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_IndustrialLamp_Broken.fbx",
+   "name": "SM_IndustrialLamp_Broken",
+   "position": [
+    -0.4,
+    3.45,
+    2.6
+   ],
+   "yaw": 0,
+   "pitch": 0.0,
+   "scale": 1.0,
+   "anchor": "top",
+   "light": []
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_TubeLight_Batten.fbx",
+   "name": "SM_TubeLight_Batten",
+   "position": [
+    -7.0,
+    7.0,
+    0.0
+   ],
+   "yaw": 0,
+   "pitch": 0.0,
+   "scale": 1.0,
+   "anchor": "top",
+   "light": []
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_TubeLight_Batten_Broken.fbx",
+   "name": "SM_TubeLight_Batten_Broken",
+   "position": [
+    -2.0,
+    7.0,
+    1.5
+   ],
+   "yaw": 0,
+   "pitch": 0.0,
+   "scale": 1.0,
+   "anchor": "top",
+   "light": []
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_TubeLight_Batten_Broken.fbx",
+   "name": "SM_TubeLight_Batten_Broken",
+   "position": [
+    3.0,
+    7.0,
+    -0.5
+   ],
+   "yaw": 0,
+   "pitch": 0.0,
+   "scale": 1.0,
+   "anchor": "top",
+   "light": []
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_TubeLight_Batten.fbx",
+   "name": "SM_TubeLight_Batten",
+   "position": [
+    7.5,
+    7.0,
+    0.5
+   ],
+   "yaw": 0,
+   "pitch": 0.0,
+   "scale": 1.0,
+   "anchor": "top",
+   "light": []
+  },
+  {
+   "fbx": "Assets/Building/FacilityProps/Models/SM_IndustrialLamp_Broken.fbx",
+   "name": "SM_IndustrialLamp_Broken",
+   "position": [
+    0.5,
+    7.0,
+    -1.5
+   ],
+   "yaw": 0,
+   "pitch": 0.0,
+   "scale": 1.0,
+   "anchor": "top",
+   "light": []
+  }
+ ]
+}
