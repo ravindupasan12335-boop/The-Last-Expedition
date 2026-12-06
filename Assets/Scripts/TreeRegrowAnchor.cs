@@ -85,6 +85,9 @@ public class TreeRegrowAnchor : MonoBehaviour
         }
 
         HarvestablePalmTree newTree = Instantiate(treePrefab, transform.position, transform.rotation);
+        // Same size as the tree that was planted here: the Tree Brush scales the anchor, so the
+        // regrown tree gets the prefab's own scale times the anchor's scale.
+        newTree.transform.localScale = Vector3.Scale(treePrefab.transform.localScale, transform.lossyScale);
         newTree.SetAnchor(this);
         activeTree = newTree;
 

@@ -24,9 +24,21 @@ public class TreePlacementBrushWindow : EditorWindow
     [Tooltip("Slight negative offset (e.g. -0.08) sinks the base slightly so trunks never float on steep slopes.")]
     [SerializeField] private float heightOffset = -0.08f;
 
+    [Header("Random Tree Size")]
+    [Tooltip("Give every placed tree a random height between Min and Max (1 = the prefab's own size).")]
+    [SerializeField] private bool randomHeight = true;
+    [SerializeField] private float minHeightScale = 0.8f;
+    [SerializeField] private float maxHeightScale = 1.25f;
+    [Tooltip("On: the trunk gets thicker/thinner with the height (keeps the tree's proportions).\nOff: width is picked separately between Min and Max Width.")]
+    [SerializeField] private bool lockWidthToHeight = true;
+    [SerializeField] private float minWidthScale = 0.9f;
+    [SerializeField] private float maxWidthScale = 1.1f;
+
     [Header("Erase Settings (Hold Shift + Click)")]
     [SerializeField] private float eraseRadius = 2.5f;
 
+    // Size of the NEXT tree, rolled ahead of time so the preview shows exactly what will be placed.
+    private Vector3 nextScale = Vector3.one;
     private bool brushEnabled = false;
     private SerializedObject serializedWindow;
     private Vector2 scrollPos;
@@ -40,6 +52,7 @@ public class TreePlacementBrushWindow : EditorWindow
     private void OnEnable()
     {
         serializedWindow = new SerializedObject(this);
+        RollNextScale();
         SceneView.duringSceneGui += OnSceneGUI;
     }
 
@@ -120,11 +133,71 @@ public class TreePlacementBrushWindow : EditorWindow
         EditorGUILayout.PropertyField(serializedWindow.FindProperty("slopeTiltAmount"));
         EditorGUILayout.PropertyField(serializedWindow.FindProperty("randomYRotation"));
         EditorGUILayout.PropertyField(serializedWindow.FindProperty("heightOffset"));
+
+        EditorGUILayout.Space(8);
+        EditorGUILayout.LabelField("Random Tree Size", EditorStyles.boldLabel);
+        EditorGUI.BeginChangeCheck();
+        EditorGUILayout.PropertyField(serializedWindow.FindProperty("randomHeight"));
+        using (new EditorGUI.DisabledScope(!randomHeight))
+        {
+            DrawRangeSlider("Height", "minHeightScale", "maxHeightScale", 0.3f, 3f);
+            EditorGUILayout.PropertyField(serializedWindow.FindProperty("lockWidthToHeight"));
+            using (new EditorGUI.DisabledScope(lockWidthToHeight))
+            {
+                DrawRangeSlider("Width", "minWidthScale", "maxWidthScale", 0.3f, 3f);
+            }
+        }
+        if (EditorGUI.EndChangeCheck())
+        {
+            serializedWindow.ApplyModifiedProperties();
+            RollNextScale();
+        }
+
+        EditorGUILayout.Space(8);
         EditorGUILayout.PropertyField(serializedWindow.FindProperty("eraseRadius"));
 
         EditorGUILayout.EndScrollView();
 
         serializedWindow.ApplyModifiedProperties();
+    }
+
+    /// <summary>Min/max slider with number boxes, for a size range.</summary>
+    private void DrawRangeSlider(string label, string minProp, string maxProp, float limitMin, float limitMax)
+    {
+        SerializedProperty min = serializedWindow.FindProperty(minProp);
+        SerializedProperty max = serializedWindow.FindProperty(maxProp);
+        float lo = min.floatValue, hi = max.floatValue;
+
+        EditorGUILayout.BeginHorizontal();
+        EditorGUILayout.PrefixLabel(label);
+        lo = EditorGUILayout.FloatField(lo, GUILayout.Width(44));
+        EditorGUILayout.MinMaxSlider(ref lo, ref hi, limitMin, limitMax);
+        hi = EditorGUILayout.FloatField(hi, GUILayout.Width(44));
+        EditorGUILayout.EndHorizontal();
+
+        lo = Mathf.Clamp(lo, 0.05f, limitMax);
+        hi = Mathf.Clamp(hi, lo, Mathf.Max(lo, 10f));
+        min.floatValue = Mathf.Round(lo * 100f) / 100f;
+        max.floatValue = Mathf.Round(hi * 100f) / 100f;
+    }
+
+    /// <summary>
+    /// Picks the size for the next tree. Width is the same on X and Z so round colliders (capsules,
+    /// spheres) stay round; the tree's scripts read this scale to size its stump, drops and regrowth.
+    /// </summary>
+    private void RollNextScale()
+    {
+        if (!randomHeight)
+        {
+            nextScale = Vector3.one;
+            return;
+        }
+
+        float h = Random.Range(Mathf.Min(minHeightScale, maxHeightScale), Mathf.Max(minHeightScale, maxHeightScale));
+        float w = lockWidthToHeight
+            ? h
+            : Random.Range(Mathf.Min(minWidthScale, maxWidthScale), Mathf.Max(minWidthScale, maxWidthScale));
+        nextScale = new Vector3(w, h, w);
     }
 
     private void OnSceneGUI(SceneView sceneView)
@@ -204,13 +277,16 @@ public class TreePlacementBrushWindow : EditorWindow
 
         // Preview line showing the exact angle the tree trunk will lean
         Handles.color = Color.cyan;
-        Handles.DrawAAPolyLine(4f, hit.point, hit.point + blendedUp * 3.5f);
+        Handles.DrawAAPolyLine(4f, hit.point, hit.point + blendedUp * (3.5f * nextScale.y));
 
         GameObject previewPrefab = GetPrefabToPlace(previewOnly: true);
         string prefabName = previewPrefab != null ? previewPrefab.name : "No Prefab Assigned";
+        string sizeText = !randomHeight ? ""
+            : lockWidthToHeight ? $" | Size: x{nextScale.y:0.00}"
+            : $" | Height: x{nextScale.y:0.00} Width: x{nextScale.x:0.00}";
         string label = pickRandomPrefab
-            ? $"Random Tree | Slope: {terrainSlopeDeg:F0}° (Tilt: {finalTiltDeg:F0}°)"
-            : $"{prefabName} | Slope: {terrainSlopeDeg:F0}° (Tilt: {finalTiltDeg:F0}°)";
+            ? $"Random Tree | Slope: {terrainSlopeDeg:F0}° (Tilt: {finalTiltDeg:F0}°){sizeText}"
+            : $"{prefabName} | Slope: {terrainSlopeDeg:F0}° (Tilt: {finalTiltDeg:F0}°){sizeText}";
 
         Handles.Label(hit.point + Vector3.up * 1.2f, label);
     }
@@ -253,9 +329,14 @@ public class TreePlacementBrushWindow : EditorWindow
         }
 
         spawned.transform.SetPositionAndRotation(spawnPos, finalRot);
+        // Random size goes on the ROOT only, on top of the prefab's own scale. Everything under it
+        // (colliders, drop spawn points, LODs) scales with it; the tree scripts size the stump,
+        // fallback drop heights, coconuts and the regrown tree from this scale.
+        spawned.transform.localScale = Vector3.Scale(spawned.transform.localScale, nextScale);
         spawned.transform.SetParent(parentContainer, true);
 
         Undo.RegisterCreatedObjectUndo(spawned, "Place Tree");
+        RollNextScale();
     }
 
     private GameObject GetPrefabToPlace(bool previewOnly)

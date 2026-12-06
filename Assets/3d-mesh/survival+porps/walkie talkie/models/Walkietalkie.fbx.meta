@@ -3,7 +3,12 @@ guid: c0eba4beb5d23b7459cc78384cc3ff1b
 ModelImporter:
   serializedVersion: 24600
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: walkie
+    second: {fileID: 2100000, guid: 5b2e8c4d1a7f4e3b9d6c0a1e2f3b4c55, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

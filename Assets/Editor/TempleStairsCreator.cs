@@ -136,7 +136,7 @@ public static class TempleStairsCreator
         var go = new GameObject("Temple_Spiral_Stairs");
         go.transform.SetPositionAndRotation(pos, rot);
         go.AddComponent<TempleSpiralStairs>().Rebuild();
-        GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
+        GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
 
         Undo.RegisterCreatedObjectUndo(go, "Create Temple Spiral Stairs");
         EditorSceneManager.MarkSceneDirty(go.scene);
@@ -159,7 +159,7 @@ public static class TempleStairsCreator
         go.transform.SetPositionAndRotation(pos, rot);
         var stairs = go.AddComponent<TempleStairs>();
         stairs.Rebuild();
-        GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
+        GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
 
         Undo.RegisterCreatedObjectUndo(go, "Create Temple Stairs");
         EditorSceneManager.MarkSceneDirty(go.scene);
