@@ -1,0 +1,197 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &7377725736525000579
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1556808545058317795}
+  m_Layer: 0
+  m_Name: Fire Mouth
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1556808545058317795
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7377725736525000579}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.11697544, y: 1.2983005, z: 0.6633831}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 161584228195971671}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &7385564950474399498
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 7223989095867297117, guid: 9009d72b4da79e349bc94cbb3da1de65, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7223989095867297117, guid: 9009d72b4da79e349bc94cbb3da1de65, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7223989095867297117, guid: 9009d72b4da79e349bc94cbb3da1de65, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7223989095867297117, guid: 9009d72b4da79e349bc94cbb3da1de65, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7223989095867297117, guid: 9009d72b4da79e349bc94cbb3da1de65, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7223989095867297117, guid: 9009d72b4da79e349bc94cbb3da1de65, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7223989095867297117, guid: 9009d72b4da79e349bc94cbb3da1de65, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7223989095867297117, guid: 9009d72b4da79e349bc94cbb3da1de65, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7223989095867297117, guid: 9009d72b4da79e349bc94cbb3da1de65, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7223989095867297117, guid: 9009d72b4da79e349bc94cbb3da1de65, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8001510476372998119, guid: 9009d72b4da79e349bc94cbb3da1de65, type: 3}
+      propertyPath: m_Name
+      value: Trap_LionFireWall
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 7223989095867297117, guid: 9009d72b4da79e349bc94cbb3da1de65, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1556808545058317795}
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8001510476372998119, guid: 9009d72b4da79e349bc94cbb3da1de65, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 787579378493275307}
+  m_SourcePrefab: {fileID: 100100000, guid: 9009d72b4da79e349bc94cbb3da1de65, type: 3}
+--- !u!4 &161584228195971671 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7223989095867297117, guid: 9009d72b4da79e349bc94cbb3da1de65, type: 3}
+  m_PrefabInstance: {fileID: 7385564950474399498}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &681696467271641325 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8001510476372998119, guid: 9009d72b4da79e349bc94cbb3da1de65, type: 3}
+  m_PrefabInstance: {fileID: 7385564950474399498}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &787579378493275307
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 681696467271641325}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 72f97a9c6a5462b4a96f1532b8647bf8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TempleFireTrap
+  mouth: {fileID: 1556808545058317795}
+  mode: 0
+  fireDuration: 2
+  pauseDuration: 2.5
+  warmUpTime: 0.7
+  startDelay: 0
+  timingRandomness: 0
+  detectExtraRange: 2
+  flameLength: 4
+  flameStartWidth: 0.3
+  flameEndWidth: 1.4
+  flameSpeed: 8
+  flameDensity: 150
+  turbulence: 0.8
+  riseAtTip: 0.5
+  flicker: 0.4
+  stopAtWalls: 1
+  splashOnWalls: 1
+  flameColor:
+    serializedVersion: 2
+    key0: {r: 1, g: 0.85, b: 0.45, a: 0}
+    key1: {r: 1, g: 0.5, b: 0.1, a: 1}
+    key2: {r: 0.85, g: 0.18, b: 0.03, a: 0.8}
+    key3: {r: 0.3, g: 0.05, b: 0.02, a: 0}
+    key4: {r: 0, g: 0, b: 0, a: 0}
+    key5: {r: 0, g: 0, b: 0, a: 0}
+    key6: {r: 0, g: 0, b: 0, a: 0}
+    key7: {r: 0, g: 0, b: 0, a: 0}
+    ctime0: 0
+    ctime1: 22937
+    ctime2: 49151
+    ctime3: 65535
+    ctime4: 0
+    ctime5: 0
+    ctime6: 0
+    ctime7: 0
+    atime0: 0
+    atime1: 5243
+    atime2: 39321
+    atime3: 65535
+    atime4: 0
+    atime5: 0
+    atime6: 0
+    atime7: 0
+    m_Mode: 0
+    m_ColorSpace: -1
+    m_NumColorKeys: 4
+    m_NumAlphaKeys: 4
+  innerCore: 1
+  coreColor: {r: 1, g: 0.93, b: 0.65, a: 1}
+  smoke: 1
+  smokeAmount: 25
+  smokeColor: {r: 0.12, g: 0.1, b: 0.09, a: 0.55}
+  embers: 1
+  emberAmount: 45
+  emberColor: {r: 1, g: 0.55, b: 0.15, a: 1}
+  castLight: 1
+  lightColor: {r: 1, g: 0.55, b: 0.2, a: 1}
+  lightIntensity: 6
+  lightRange: 7
+  lightFlicker: 0.35
+  lightShadows: 0
+  flameDamagePercent: 5
+  ticksPerSecond: 3
+  afterburnPercentPerSecond: 3
+  afterburnDuration: 5
+  hurtWidth: 0.8
+  showFlamesOnPlayer: 1
+  warmUpSound: {fileID: 0}
+  igniteSound: {fileID: 0}
+  fireLoop: {fileID: 0}
+  extinguishSound: {fileID: 0}
+  burnTickSounds: []
+  playerBurningLoop: {fileID: 0}
+  volume: 1
+  soundRange: 25
+  flameMaterial: {fileID: 2100000, guid: 8d8ceeac31b3288489d81b19e3d1bb3d, type: 2}
+  smokeMaterial: {fileID: 2100000, guid: ec7f4a9099d7a0646821457edaec8081, type: 2}
+  previewInEditor: 0
