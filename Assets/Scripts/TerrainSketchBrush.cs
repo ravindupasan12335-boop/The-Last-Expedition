@@ -38,7 +38,10 @@ public class TerrainSketchBrush : MonoBehaviour
     public Terrain targetTerrain;
 
     [Header("Auto Border Colliders")]
-    [Tooltip("Stroke color treated as map borders (white by default).")]
+    [Tooltip("ON: every visible stroke (any color) becomes a wall. OFF: only strokes matching Border Color.")]
+    public bool useAllVisibleStrokes = true;
+
+    [Tooltip("Stroke color treated as map borders when Use All Visible Strokes is off.")]
     public Color borderColor = Color.white;
 
     [Tooltip("Color tolerance when matching border strokes (0.15 handles slight color picker variations).")]
@@ -91,7 +94,8 @@ public class TerrainSketchBrush : MonoBehaviour
         {
             SketchStroke stroke = strokes[s];
             if (stroke == null || stroke.points == null || stroke.points.Count < 2) continue;
-            if (!IsMatchingColor(stroke.color, borderColor, colorTolerance)) continue;
+            if (useAllVisibleStrokes) { if (stroke.color.a < 0.1f) continue; }
+            else if (!IsMatchingColor(stroke.color, borderColor, colorTolerance)) continue;
 
             matchedStrokes++;
 
@@ -111,6 +115,14 @@ public class TerrainSketchBrush : MonoBehaviour
                 CreateWallSegment(container, previousPoint, currentPoint, segmentCount);
                 segmentCount++;
                 previousPoint = currentPoint;
+            }
+
+            // close the stroke's tail if the last points were shorter than Min Segment Length
+            Vector3 last = snapToSurface != null ? snapToSurface(stroke.points[stroke.points.Count - 1]) : stroke.points[stroke.points.Count - 1];
+            if (Vector3.Distance(previousPoint, last) > 0.05f)
+            {
+                CreateWallSegment(container, previousPoint, last, segmentCount);
+                segmentCount++;
             }
         }
 
@@ -149,9 +161,15 @@ public class TerrainSketchBrush : MonoBehaviour
         GameObject seg = new GameObject($"Border_Wall_{index:000}");
         seg.transform.SetParent(parent, true);
 
-        float baseOffset = -0.5f;
+        // bottom sits 1 m under the lower end (no gap on slopes), top is Wall Height above the higher end
+        float bottom = Mathf.Min(startPos.y, endPos.y) - 1f;
+        float top = Mathf.Max(startPos.y, endPos.y);
+        // in the sea / a lake: measure Wall Height from the water surface, so swimmers can't pass over the wall
+        if (PlayerSwimming.TryGetSurface(startPos, out float s1)) top = Mathf.Max(top, s1);
+        if (PlayerSwimming.TryGetSurface(endPos, out float s2)) top = Mathf.Max(top, s2);
+        top += wallHeight;
         Vector3 midpoint = (startPos + endPos) * 0.5f;
-        seg.transform.position = new Vector3(midpoint.x, midpoint.y + baseOffset + (wallHeight * 0.5f), midpoint.z);
+        seg.transform.position = new Vector3(midpoint.x, (bottom + top) * 0.5f, midpoint.z);
 
         Vector3 flatDir = new Vector3(delta.x, 0f, delta.z);
         if (flatDir.sqrMagnitude > 0.0001f)
@@ -159,8 +177,9 @@ public class TerrainSketchBrush : MonoBehaviour
             seg.transform.rotation = Quaternion.LookRotation(flatDir.normalized, Vector3.up);
         }
 
+        // flat length plus one wall thickness, so neighbouring pieces overlap at bends instead of leaving gaps
         BoxCollider box = seg.AddComponent<BoxCollider>();
-        box.size = new Vector3(wallThickness, wallHeight, length);
+        box.size = new Vector3(wallThickness, top - bottom, flatDir.magnitude + wallThickness);
     }
 
     private static bool IsMatchingColor(Color a, Color b, float tolerance)

@@ -37,6 +37,17 @@ public class Cube_Player_Movement : MonoBehaviour
     public float groundProbeDistance = 0.2f;
     private readonly RaycastHit[] groundProbeHits = new RaycastHit[16];
 
+    [Header("Slopes / Stairs")]
+    [Tooltip("Steepest ground (degrees) the player walks along. On anything up to this the player follows the surface " +
+             "(no hopping when walking down stairs / ramps) and stands still instead of sliding when no key is held.")]
+    [Range(5f, 80f)] public float maxWalkSlope = 50f;
+    [Tooltip("Ledges / gaps between colliders up to this height (m) are stepped onto automatically while walking, " +
+             "like a stair step, instead of blocking the player. 0 = off.")]
+    [Range(0f, 0.8f)] public float maxStepHeight = 0.45f;
+    [Tooltip("While walking, small drops (up to Max Step Height) keep the feet on the ground instead of a short fall.")]
+    public bool snapDownToGround = true;
+    private bool groundedLastStep;
+
     [Header("Crosshair Interaction (Press F to Grab)")]
     public KeyCode interactKey = KeyCode.F;
     [Tooltip("How far away (metres, measured from the camera) F works on things - and how far the white outline shows. " +
@@ -118,6 +129,9 @@ public class Cube_Player_Movement : MonoBehaviour
     private string resolvedSpeedParam = "", resolvedTurnParam = "", resolvedGroundedParam = "", resolvedJumpParam = "", resolvedCrouchSpeedParam = "";
 
     private Rigidbody rb;
+    private PlayerSwimming swimming;
+    /// <summary>True while the player swims in deep water (sea, lake, pond).</summary>
+    public bool IsSwimming => swimming != null && swimming.IsSwimming;
     private BoxCollider boxCol;
     private bool isGrounded = true;
     private bool wasGrounded = true;
@@ -197,6 +211,9 @@ public class Cube_Player_Movement : MonoBehaviour
         }
 
         boxCol = GetComponent<BoxCollider>();
+
+        swimming = GetComponent<PlayerSwimming>();
+        if (swimming == null) swimming = gameObject.AddComponent<PlayerSwimming>();
 
         if (rb != null)
         {
@@ -400,13 +417,13 @@ public class Cube_Player_Movement : MonoBehaviour
             GameInput.GetKey(KeyCode.LeftControl) ||
             GameInput.GetKey(KeyCode.RightControl);
 
-        isCrouching = crouchHeld && isGrounded;
+        isCrouching = crouchHeld && isGrounded && !IsSwimming;
 
         bool shiftHeld = GameInput.GetKey(KeyCode.LeftShift) || GameInput.GetKey(KeyCode.RightShift);
         isSprinting = shiftHeld && !isCrouching && pushedObject == null
                       && (SurvivalStats.Instance == null || SurvivalStats.Instance.CanSprint); // out of breath = walk
 
-        if (GameInput.GetKeyDown(KeyCode.Space) && isGrounded && !isCrouching && pushedObject == null && !jumpQueued && rb != null
+        if (GameInput.GetKeyDown(KeyCode.Space) && isGrounded && !isCrouching && !IsSwimming && pushedObject == null && !jumpQueued && rb != null
             && SurvivalStats.SpendJump())
         {
             jumpQueued = true;
@@ -1411,6 +1428,24 @@ public class Cube_Player_Movement : MonoBehaviour
         bool isMoving = moveDir.sqrMagnitude > 0.01f;
         bool isSprintingNow = isSprinting && isMoving;
 
+        // Deep water: swimming takes over (no gravity, float at the surface, Space up, C/Ctrl dive).
+        if (swimming != null)
+        {
+            bool menu = InventoryUI.AnyOpen;
+            bool upHeld = !menu && GameInput.GetKey(KeyCode.Space);
+            bool downHeld = !menu && ((crouchKey != KeyCode.None && GameInput.GetKey(crouchKey)) ||
+                            (altCrouchKey != KeyCode.None && GameInput.GetKey(altCrouchKey)) ||
+                            GameInput.GetKey(KeyCode.LeftControl) || GameInput.GetKey(KeyCode.RightControl));
+            if (swimming.Step(moveDir, isSprintingNow, upHeld, downHeld, isGrounded, Time.fixedDeltaTime))
+            {
+                jumpQueued = false;
+                rb.WakeUp();
+                if (heldObject != null) heldObject.MoveTowardHoldPoint(GetCrosshairHoldPoint());
+                UpdateRoboAnimator(isMoving, false);
+                return;
+            }
+        }
+
         float currentSpeed;
         if (isCrouching)
         {
@@ -1452,7 +1487,49 @@ public class Cube_Player_Movement : MonoBehaviour
         Vector3 desiredHorizontalVel = new Vector3(moveDir.x * currentSpeed, 0f, moveDir.z * currentSpeed);
         Vector3 finalHorizontalVel = ComputeHorizontalVelocity(desiredHorizontalVel, Time.fixedDeltaTime);
 
-        rb.linearVelocity = new Vector3(finalHorizontalVel.x, nextYVelocity, finalHorizontalVel.z);
+        Vector3 newVelocity = new Vector3(finalHorizontalVel.x, nextYVelocity, finalHorizontalVel.z);
+
+        // Slopes / stair ramps: walk along the surface instead of into it, and don't slide down when standing still.
+        bool onSlope = false;
+        if (isGrounded && Time.time - lastJumpTime > 0.2f && TryGetGroundNormal(out Vector3 groundNormal))
+        {
+            float slopeAngle = Vector3.Angle(groundNormal, Vector3.up);
+            if (slopeAngle > 2f && slopeAngle <= maxWalkSlope)
+            {
+                onSlope = true;
+                if (isMoving)
+                {
+                    Vector3 along = Vector3.ProjectOnPlane(finalHorizontalVel, groundNormal);
+                    newVelocity = along.sqrMagnitude > 1e-6f ? along.normalized * finalHorizontalVel.magnitude : Vector3.zero;
+                }
+                else
+                {
+                    newVelocity = Vector3.zero;
+                }
+            }
+        }
+        // Step over small ledges / seams between colliders (stair-step style), and stay on the ground over small drops.
+        bool recentlyJumped = Time.time - lastJumpTime < 0.3f;
+        if (isMoving && !recentlyJumped && maxStepHeight > 0f)
+        {
+            if (isGrounded && TryStepUp(new Vector3(finalHorizontalVel.x, 0f, finalHorizontalVel.z), out float stepUp))
+            {
+                rb.position += Vector3.up * stepUp;
+                if (newVelocity.y < 0f) newVelocity.y = 0f;
+                isGrounded = true;
+            }
+            else if (snapDownToGround && !isGrounded && groundedLastStep && rb.linearVelocity.y <= 0.5f &&
+                     TrySnapDown(out float drop))
+            {
+                rb.position += Vector3.down * drop;
+                if (newVelocity.y < 0f) newVelocity.y = 0f;
+                isGrounded = true;
+            }
+        }
+        groundedLastStep = isGrounded;
+
+        rb.linearVelocity = newVelocity;
+        if (onSlope && rb.useGravity) rb.AddForce(-Physics.gravity, ForceMode.Acceleration); // gravity is what slides you down
 
         if (conveyorVelocity.sqrMagnitude > 0.0001f)
         {
@@ -1509,6 +1586,129 @@ public class Cube_Player_Movement : MonoBehaviour
             if (hit.distance <= 0f || hit.normal.y > 0.5f) return true;
         }
         return false;
+    }
+
+    /// <summary>Normal of the ground right under the feet (ray first, then the sphere probe's hit). False in the air.</summary>
+    bool TryGetGroundNormal(out Vector3 normal)
+    {
+        normal = Vector3.up;
+        Vector3 bottom = boxCol != null
+            ? transform.TransformPoint(boxCol.center - Vector3.up * (boxCol.size.y * 0.5f))
+            : transform.position;
+        Vector3 origin = bottom + Vector3.up * 0.3f;
+        int count = Physics.RaycastNonAlloc(origin, Vector3.down, groundProbeHits, 0.3f + groundProbeDistance + 0.35f,
+            ~0, QueryTriggerInteraction.Ignore);
+        float best = float.MaxValue;
+        for (int i = 0; i < count; i++)
+        {
+            RaycastHit hit = groundProbeHits[i];
+            Transform t = hit.collider.transform;
+            if (t == transform || t.IsChildOf(transform)) continue;
+            if (heldObject != null && (t == heldObject.transform || t.IsChildOf(heldObject.transform))) continue;
+            if (hit.collider.attachedRigidbody == rb) continue;
+            if (hit.distance < best && hit.normal.y > 0.17f) { best = hit.distance; normal = hit.normal; }
+        }
+        return best < float.MaxValue;
+    }
+
+    bool IsOwnCollider(Collider c)
+    {
+        if (c == null) return true;
+        Transform t = c.transform;
+        if (t == transform || t.IsChildOf(transform)) return true;
+        if (heldObject != null && (t == heldObject.transform || t.IsChildOf(heldObject.transform))) return true;
+        return c.attachedRigidbody == rb;
+    }
+
+    /// <summary>Body box in world space: feet point, half extents (x, z) and rotation.</summary>
+    bool GetBodyBox(out Vector3 feet, out Vector3 half, out Quaternion rot)
+    {
+        rot = transform.rotation;
+        if (boxCol == null) { feet = transform.position; half = new Vector3(0.3f, 0.9f, 0.3f); return false; }
+        Vector3 s = transform.lossyScale;
+        half = Vector3.Scale(boxCol.size * 0.5f, new Vector3(Mathf.Abs(s.x), Mathf.Abs(s.y), Mathf.Abs(s.z)));
+        feet = transform.TransformPoint(boxCol.center - Vector3.up * (boxCol.size.y * 0.5f));
+        return true;
+    }
+
+    readonly RaycastHit[] stepHits = new RaycastHit[16];
+    readonly Collider[] stepOverlaps = new Collider[16];
+
+    /// <summary>
+    /// A ledge (or the edge of the next collider) up to Max Step Height in front of the feet, with a walkable top and
+    /// room for the body above it: returns how far to lift the player.
+    /// </summary>
+    bool TryStepUp(Vector3 horizontalVel, out float lift)
+    {
+        lift = 0f;
+        if (!GetBodyBox(out Vector3 feet, out Vector3 half, out Quaternion rot)) return false;
+        float speed = horizontalVel.magnitude;
+        if (speed < 0.05f) return false;
+        Vector3 dir = horizontalVel / speed;
+        float minWalkNormalY = Mathf.Cos(maxWalkSlope * Mathf.Deg2Rad);
+        float castDist = speed * Time.fixedDeltaTime + 0.08f;
+
+        // 1) something blocks the lower legs (not a walkable ramp)
+        const float floorSkin = 0.008f; // low enough to catch 1-2 cm seams between colliders
+        float lowH = (maxStepHeight - floorSkin) * 0.5f;
+        Vector3 lowCenter = feet + Vector3.up * (floorSkin + lowH) - dir * 0.02f;
+        Vector3 lowHalf = new Vector3(half.x * 0.9f, lowH, half.z * 0.9f);
+        int n = Physics.BoxCastNonAlloc(lowCenter, lowHalf, dir, stepHits, rot, castDist, ~0, QueryTriggerInteraction.Ignore);
+        bool blocked = false; Vector3 blockPoint = Vector3.zero; float blockDist = float.MaxValue;
+        for (int i = 0; i < n; i++)
+        {
+            var h = stepHits[i];
+            if (h.distance <= 0f || IsOwnCollider(h.collider)) continue;
+            if (h.normal.y >= minWalkNormalY) continue; // a ramp / slope: the slope code walks along it
+            if (h.distance < blockDist) { blockDist = h.distance; blockPoint = h.point; blocked = true; }
+        }
+        if (!blocked) return false;
+
+        // 2) find the top of the step just past the blocking edge
+        float best = float.MinValue;
+        Vector3 probeXZ = blockPoint + dir * 0.06f;
+        Vector3 rayOrigin = new Vector3(probeXZ.x, feet.y + maxStepHeight + 0.05f, probeXZ.z);
+        n = Physics.RaycastNonAlloc(rayOrigin, Vector3.down, stepHits, maxStepHeight + 0.05f, ~0, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < n; i++)
+        {
+            var h = stepHits[i];
+            if (h.distance <= 0f || IsOwnCollider(h.collider) || h.normal.y < minWalkNormalY) continue;
+            best = Mathf.Max(best, h.point.y);
+        }
+        if (best == float.MinValue) return false;
+        float stepH = best - feet.y;
+        if (stepH < 0.005f || stepH > maxStepHeight) return false;
+
+        // 3) room for the whole body on top of the step
+        Vector3 bodyCenter = feet + Vector3.up * (half.y + stepH + 0.02f) + dir * Mathf.Min(castDist, 0.1f);
+        Vector3 bodyHalf = new Vector3(half.x * 0.9f, half.y - 0.03f, half.z * 0.9f);
+        n = Physics.OverlapBoxNonAlloc(bodyCenter, bodyHalf, stepOverlaps, rot, ~0, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < n; i++)
+            if (!IsOwnCollider(stepOverlaps[i])) return false;
+
+        lift = stepH + 0.01f;
+        return true;
+    }
+
+    /// <summary>Ground a little below the feet (walking off a small ledge / seam): returns how far to drop.</summary>
+    bool TrySnapDown(out float drop)
+    {
+        drop = 0f;
+        if (!GetBodyBox(out Vector3 feet, out Vector3 half, out Quaternion rot)) return false;
+        float minWalkNormalY = Mathf.Cos(maxWalkSlope * Mathf.Deg2Rad);
+        Vector3 center = feet + Vector3.up * 0.1f;
+        Vector3 thin = new Vector3(half.x * 0.8f, 0.02f, half.z * 0.8f);
+        int n = Physics.BoxCastNonAlloc(center, thin, Vector3.down, stepHits, rot, maxStepHeight + 0.1f, ~0, QueryTriggerInteraction.Ignore);
+        float best = float.MaxValue;
+        for (int i = 0; i < n; i++)
+        {
+            var h = stepHits[i];
+            if (h.distance <= 0f || IsOwnCollider(h.collider) || h.normal.y < minWalkNormalY) continue;
+            best = Mathf.Min(best, h.distance);
+        }
+        if (best == float.MaxValue) return false;
+        drop = best - 0.08f + 0.005f; // box bottom starts 0.08 above the feet; stop just above the ground
+        return drop > 0.02f && drop <= maxStepHeight;
     }
 
     void UpdateGroundContact(Collision collision)
@@ -1586,4 +1786,4 @@ public class Cube_Player_Movement : MonoBehaviour
         groundColliders.Remove(collision.collider);
         touchingVerticalWall = false;
     }
-}
+}
