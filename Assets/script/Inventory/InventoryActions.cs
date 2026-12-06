@@ -104,13 +104,8 @@ public static class InventoryActions
             if (pickup != null) amount = Mathf.Max(1, pickup.amount);
             amount = Mathf.Min(amount, counter.GetResourceCount(itemName));
             if (!counter.RemoveItem(itemName, amount)) { counter.RegisterCarriedObject(itemName, kept); return false; }
-            if (pickup != null) { pickup.amount = amount; pickup.ReturnToWorld(pos, rot, vel); }
-            else
-            {
-                kept.transform.SetPositionAndRotation(pos, rot);
-                kept.SetActive(true);
-                if (kept.TryGetComponent(out Rigidbody body) && !body.isKinematic) body.linearVelocity = vel;
-            }
+            if (pickup != null) { pickup.amount = amount; pickup.ReturnToWorld(pos, rot, vel, PlayerOf(counter.transform)); }
+            else DropPlacement.Place(kept, pos, rot, vel, ViewPoint(), PlayerOf(counter.transform));
             return true;
         }
 
@@ -119,11 +114,22 @@ public static class InventoryActions
         if (data != null && data.worldPrefab != null && counter.RemoveItem(itemName, 1))
         {
             GameObject spawned = Object.Instantiate(data.worldPrefab, pos, rot);
-            if (spawned.TryGetComponent(out Rigidbody body) && !body.isKinematic) body.linearVelocity = vel;
+            DropPlacement.Place(spawned, pos, rot, vel, ViewPoint(), PlayerOf(counter.transform));
             return true;
         }
         return false;
     }
+
+    /// <summary>The player (its colliders never count as ground or wall for a drop).</summary>
+    static Transform PlayerOf(Transform t)
+    {
+        Cube_Player_Movement p = t.GetComponentInParent<Cube_Player_Movement>();
+        if (p == null) p = Object.FindFirstObjectByType<Cube_Player_Movement>();
+        return p != null ? p.transform : t;
+    }
+
+    /// <summary>The player's eyes, so a drop never ends up on the far side of a wall / slope.</summary>
+    static Vector3? ViewPoint() => Camera.main != null ? Camera.main.transform.position : (Vector3?)null;
 
     /// <summary>Where the n-th dropped item lands: in front of the player, spread a little so they don't overlap.</summary>
     public static void GetDropPoint(Transform player, int n, float forwardDistance, out Vector3 pos, out Quaternion rot, out Vector3 vel)

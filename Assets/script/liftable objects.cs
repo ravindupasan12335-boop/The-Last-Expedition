@@ -336,12 +336,29 @@ public class LiftableObject : MonoBehaviour, IInteractable
         lastSafeRotation = transform.rotation;
         rescueCount = 0;
         Physics.SyncTransforms(); // colliders at the new spot before the next physics step
-        if (continuousCollisionTime > 0f && !rb.isKinematic && isActiveAndEnabled)
-        {
-            if (continuousRoutine != null) StopCoroutine(continuousRoutine);
-            continuousRoutine = StartCoroutine(ContinuousCollisionForAWhile());
-        }
+        StartContinuousCollision();
         handCamera = null;
+    }
+
+    /// <summary>
+    /// Called by <see cref="DropPlacement"/> after it was put back in the world somewhere else than where it left the hand
+    /// (dropped from the inventory window, or let go while stowed/hidden): the fall rescue now brings it back to THIS spot,
+    /// and it gets continuous collision for the fall. (While hidden, Drop() could not start that.)
+    /// </summary>
+    public void OnPlacedInWorld()
+    {
+        if (rb == null) rb = GetComponent<Rigidbody>();
+        lastSafePosition = rb.position;
+        lastSafeRotation = rb.rotation;
+        rescueCount = 0;
+        StartContinuousCollision();
+    }
+
+    void StartContinuousCollision()
+    {
+        if (continuousCollisionTime <= 0f || rb.isKinematic || !isActiveAndEnabled) return;
+        if (continuousRoutine != null) StopCoroutine(continuousRoutine);
+        continuousRoutine = StartCoroutine(ContinuousCollisionForAWhile());
     }
 
     Coroutine continuousRoutine;
@@ -389,11 +406,15 @@ public class LiftableObject : MonoBehaviour, IInteractable
             return center - pivotToCenter;
         }
         // Also make sure the spot isn't below the ground straight underneath it.
+        // (Ray from eye height, so under a roof it finds the floor, not the roof; terrain height also counts, because a spot
+        // already under the terrain surface can't be seen by a ray and the item would start inside the ground.)
         Vector3 wantCenter = want + pivotToCenter;
-        if (Physics.Raycast(wantCenter + Vector3.up * 2f, Vector3.down, out RaycastHit g, 2f + radius, releaseBlockMask, QueryTriggerInteraction.Ignore)
-            && !IsPlayerOrSelf(g.collider) && wantCenter.y - radius < g.point.y)
+        Cube_Player_Movement holder = handCamera.GetComponentInParent<Cube_Player_Movement>();
+        Transform playerRoot = holder != null ? holder.transform : null;
+        if (DropPlacement.TryGroundHeight(wantCenter, Mathf.Max(wantCenter.y, from.y) + 0.1f, transform, playerRoot, out float groundY)
+            && wantCenter.y - radius < groundY)
         {
-            wantCenter.y = g.point.y + radius + 0.02f;
+            wantCenter.y = groundY + radius + 0.02f;
         }
         return wantCenter - pivotToCenter;
     }

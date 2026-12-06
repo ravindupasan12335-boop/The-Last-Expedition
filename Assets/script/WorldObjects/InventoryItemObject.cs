@@ -71,15 +71,10 @@ public class InventoryItemObject : WorldObject, IInteractable
     }
 
     /// <summary>Puts a carried item back into the world (dropped from the inventory window).</summary>
-    public void ReturnToWorld(Vector3 position, Quaternion rotation, Vector3 velocity)
+    public void ReturnToWorld(Vector3 position, Quaternion rotation, Vector3 velocity, Transform player = null)
     {
         collected = false;
-        transform.SetPositionAndRotation(position, rotation);
-        gameObject.SetActive(true);
-        if (TryGetComponent(out Rigidbody body) && !body.isKinematic)
-        {
-            body.linearVelocity = velocity;
-            body.angularVelocity = Vector3.zero;
-        }
+        Camera c = Camera.main;
+        DropPlacement.Place(gameObject, position, rotation, velocity, c != null ? c.transform.position : (Vector3?)null, player);
     }
 }

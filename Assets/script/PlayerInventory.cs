@@ -631,7 +631,7 @@ public class PlayerInventory : MonoBehaviour
                 if (o == null) continue;
                 InventoryItemObject pickup = o.GetComponent<InventoryItemObject>();
                 int amount = pickup != null ? Mathf.Max(1, pickup.amount) : 1;
-                if (pickup != null) pickup.ReturnToWorld(positionFor(n), Quaternion.identity, velocity);
+                if (pickup != null) pickup.ReturnToWorld(positionFor(n), Quaternion.identity, velocity, player != null ? player.transform : transform);
                 else PlaceInWorld(o, positionFor(n), velocity);
                 dropped += amount;
                 n++;
@@ -700,15 +700,13 @@ public class PlayerInventory : MonoBehaviour
         return true;
     }
 
-    static void PlaceInWorld(GameObject obj, Vector3 position, Vector3 velocity)
+    /// <summary>Puts a dropped object in the world near this spot, on top of the ground (never inside a slope / rock / wall).</summary>
+    void PlaceInWorld(GameObject obj, Vector3 position, Vector3 velocity)
     {
-        obj.transform.position = position;
-        obj.SetActive(true);
-        if (obj.TryGetComponent(out Rigidbody body) && !body.isKinematic)
-        {
-            body.linearVelocity = velocity;
-            body.angularVelocity = Vector3.zero;
-        }
+        Camera c = Camera.main;
+        Transform playerRoot = player != null ? player.transform : transform;
+        DropPlacement.Place(obj, position, obj.transform.rotation, velocity,
+                            c != null ? c.transform.position : (Vector3?)null, playerRoot);
     }
 
     // ---------------------------------------------------------------- helpers
