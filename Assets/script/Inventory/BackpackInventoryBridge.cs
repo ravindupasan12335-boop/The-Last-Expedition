@@ -100,6 +100,9 @@ public class BackpackInventoryBridge : MonoBehaviour
         if (ui == null) return;
         BuildActionButtons();
         BuildCraftingButton();
+        // The Notes pocket (front pocket) is merged into the Bag: hide its button on the backpack
+        foreach (var b in ui.GetComponentsInChildren<LastExpedition.UI.Inventory.InventoryPocketButtonUI>(true))
+            if (b.PocketType == NotesPocket) b.gameObject.SetActive(false);
         Hook();
         Rebuild();
     }
@@ -241,9 +244,10 @@ public class BackpackInventoryBridge : MonoBehaviour
         }
 
         // Story items. (Notes are kept in the crafting book's MISSING PAGES, so StoryItem.Owned() leaves them out.)
+        // The old Notes pocket is merged into the Bag: any note that does show up goes in the Bag.
         foreach (StoryItem s in StoryItem.Owned())
         {
-            Pocket p = s.GetComponent<NoteObject>() != null ? NotesPocket : StoryPocket;
+            Pocket p = s.GetComponent<NoteObject>() != null ? BagPocket : StoryPocket;
             entries[(p, contents[p].Count)] = new Entry { kind = Kind.Story, name = s.Title, story = s };
             contents[p].Add(new BackpackSlot { item = StoryBackpackItem(s), quantity = 1 });
         }
@@ -252,10 +256,21 @@ public class BackpackInventoryBridge : MonoBehaviour
         LastExpedition.UI.Inventory.InventoryManager.SetPocketDisplayName(BagPocket, hasBag ? bagName : bagName + " (NO BACKPACK)");
         LastExpedition.UI.Inventory.InventoryManager.SetPocketDisplayName(FoodPocket, hasBag ? foodName : foodName + " (NO BACKPACK)");
         LastExpedition.UI.Inventory.InventoryManager.SetPocketDisplayName(StoryPocket, storyName);
-        LastExpedition.UI.Inventory.InventoryManager.SetPocketDisplayName(NotesPocket,
-            contents[NotesPocket].Count > 0 ? notesName : notesName + " (IN THE CRAFTING BOOK)");
 
-        manager.SetAllPockets(contents);
+        // Each pocket shows its own number of slots, empty ones too, in its own shape
+        // (Assets/Resources/NewInventoryUI.asset > Pocket sizes): Bag 12 (4 x 3), Food 6 (3 x 2), Story 4 (2 x 2), Hand 4 (4 x 1)
+        NewInventoryUISettings st = NewInventoryUISettings.Load();
+        void Size(Pocket p, int slots, int columns)
+        {
+            while (contents[p].Count < slots) contents[p].Add(new BackpackSlot());
+            LastExpedition.UI.Inventory.InventoryManager.SetPocketColumns(p, columns);
+        }
+        Size(BagPocket, st != null ? st.bagSlots : 12, st != null ? st.bagColumns : 4);
+        Size(FoodPocket, st != null ? st.foodSlots : 6, st != null ? st.foodColumns : 3);
+        Size(StoryPocket, st != null ? st.storySlots : 4, st != null ? st.storyColumns : 2);
+        Size(HandPocket, PlayerInventory.SlotCount, st != null ? st.handColumns : 4);
+
+        manager.SetAllPockets(contents, 1);   // no extra padding: the sizes above are the pockets' own
         UpdateButtons();
     }
 
@@ -284,8 +299,16 @@ public class BackpackInventoryBridge : MonoBehaviour
         if (stats.Length > 0) text = stats + (string.IsNullOrEmpty(text) ? "" : "\n\n" + text);
         text += (string.IsNullOrEmpty(text) ? "" : "\n\n") +
                 (inHand ? $"Hand slot {hand + 1}: in your hand." : $"Hand slot {hand + 1}: press {hand + 1} to take it out.");
-        BackpackItem item = Cached("hand:" + itemName, itemName);
-        item.SetRuntimeData(data != null ? data.itemName : itemName, IconOf(data, itemName), text);
+        // same clean name + picture as the HUD ("Object" -> "Flashlight", "sm_fire_axe" -> "Fire Axe")
+        string shown = PlayerHUDBridge.DisplayNameFor(itemName, hotbar != null ? hotbar.GetSlotItem(hand) : null, out Sprite icon);
+        if (shown != itemName)
+        {
+            InventoryItemData better = InventoryItemData.Find(shown);
+            if (better != null) data = better;
+        }
+        if (icon == null) icon = IconOf(data, itemName);
+        BackpackItem item = Cached("hand:" + itemName, shown);
+        item.SetRuntimeData(shown, icon, text);
         return item;
     }
 
@@ -446,7 +469,7 @@ public class BackpackInventoryBridge : MonoBehaviour
     {
         if (ui.InventoryRoot == null || craftingButton != null) return;
         TMP_FontAsset font = ui.DescriptionBodyText != null ? ui.DescriptionBodyText.font : null;
-        craftingButton = MakeButton(ui.InventoryRoot.transform, "CRAFTING  [B]", font, OpenCrafting, out _);
+        craftingButton = MakeButton(ui.InventoryRoot.transform, "JOURNAL  [B]", font, OpenCrafting, out _);
         var rt = (RectTransform)craftingButton.transform;
         rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(1f, 1f);
         rt.anchoredPosition = new Vector2(-48f, -40f);

@@ -129,7 +129,6 @@ public class BushObject : WorldObject, IInteractable
 
         PlaySound(gatherSound, transform.position);
         GathersLeft--;
-        BuildingPlacer.ShowMessage($"+{added} {fiberItem}  ({counter.GetCount(fiberItem)})", 1.5f);
         Debug.Log($"[Inventory] Gathered {fiberItem} x{added} from {displayName} ({GathersLeft} gathers left)", this);
 
         if (PickedClean)

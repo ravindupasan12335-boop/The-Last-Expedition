@@ -112,7 +112,6 @@ public class HarvestPlantObject : WorldObject
         if (added > 0)
         {
             PlaySound(harvestSound, transform.position);
-            BuildingPlacer.ShowMessage($"+{added} {item}  ({counter.GetCount(item)})", 1.5f);
             Debug.Log($"[Inventory] {displayName}: {item} x{added}", this);
         }
         else BuildingPlacer.ShowMessage($"No room for {item}", 1.5f);

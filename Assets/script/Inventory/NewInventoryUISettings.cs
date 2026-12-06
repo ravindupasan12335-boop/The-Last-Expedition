@@ -25,6 +25,18 @@ public class NewInventoryUISettings : ScriptableObject
     [Header("Backpack inventory (Tab)")]
     public bool useBackpackInventory = true;
     public GameObject backpackInventoryPrefab;
+    [Header("Pocket sizes: slots shown (grows past this if you carry more) and slots per row")]
+    [Tooltip("Bag (main compartment): how many slots it shows.")]
+    [Min(1)] public int bagSlots = 12;
+    [Min(1)] public int bagColumns = 4;
+    [Tooltip("Food & Medicine (left pouch).")]
+    [Min(1)] public int foodSlots = 6;
+    [Min(1)] public int foodColumns = 3;
+    [Tooltip("Story Items (right pouch).")]
+    [Min(1)] public int storySlots = 4;
+    [Min(1)] public int storyColumns = 2;
+    [Tooltip("Hand slots (top flap): always the 4 hotbar slots; this is only how many per row.")]
+    [Min(1)] public int handColumns = 4;
 
     [Header("Crafting journal (B)")]
     public bool useCraftingJournal = true;

@@ -204,7 +204,7 @@ public class CookingSkewer : MonoBehaviour
         int added = counter != null ? counter.AddItem(item, 1) : 0;
         if (added > 0)
         {
-            BuildingPlacer.ShowMessage(Stage == CookingMeat.Stage.Burnt ? $"+1 {item} - it's burnt" : $"+1 {item}", 2f);
+            if (Stage == CookingMeat.Stage.Burnt) BuildingPlacer.ShowMessage("It's burnt", 2f);   // no "+1 item" pickup text
             return;
         }
         // No room: put it on the ground in front of the player.

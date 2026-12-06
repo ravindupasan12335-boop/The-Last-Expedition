@@ -4,7 +4,9 @@ using UnityEngine.Events;
 /// <summary>
 /// Snake behaviour.
 ///
-///   Idle    default. Sits reared up and sways.
+///   Idle    default. Sits reared up and sways (its resting pose) for Rest Seconds...
+///   Wander  ...then slithers off slowly in a random direction for Wander Seconds (staying within Wander Radius
+///           of where it started), and rests again. Seeing the player while wandering = Ready as usual.
 ///   Ready   the player came within Alert Range: flares its hood, leans back, hisses and keeps turning to face
 ///           them (Ready clip). Goes back to Idle once the player is further than Calm Range.
 ///   Strike  the player is within Attack Range (and it is facing them): strikes at once (Strike clip), lunging up
@@ -23,7 +25,7 @@ using UnityEngine.Events;
 [RequireComponent(typeof(Rigidbody))]
 public class SnakeAI : MonoBehaviour
 {
-    public enum State { Idle, Ready, Strike, Flee, Dead }
+    public enum State { Idle, Wander, Ready, Strike, Flee, Dead }
 
     [Header("Health")]
     [Min(1f)] public float maxHealth = 40f;
@@ -59,6 +61,8 @@ public class SnakeAI : MonoBehaviour
     [Range(5f, 180f)] public float strikeFacingAngle = 35f;
     [Tooltip("Health taken from the player per strike.")]
     [Min(0f)] public float attackDamage = 12f;
+    [Tooltip("Seconds of poison each bite adds (health keeps dropping, HUD poison icon).")]
+    [Min(0f)] public float venomSeconds = 10f;
     [Tooltip("Point in the Strike clip (0..1) where the bite lands.")]
     [Range(0f, 1f)] public float strikeHitMoment = 0.42f;
     [Tooltip("Push on the player per strike (0 = none).")]
@@ -80,6 +84,18 @@ public class SnakeAI : MonoBehaviour
     [Min(0f)] public float fleeDuration = 1.5f;
     [Tooltip("Layers it walks on / collides with while fleeing.")]
     public LayerMask groundMask = ~0;
+
+    [Header("Wander (when calm)")]
+    [Tooltip("Off = it stays in its resting pose where it was placed.")]
+    public bool wander = true;
+    [Tooltip("Seconds it rests in its idle pose before moving (random between X and Y).")]
+    public Vector2 restSeconds = new Vector2(4f, 10f);
+    [Tooltip("Seconds it slithers each time (random between X and Y).")]
+    public Vector2 wanderSeconds = new Vector2(3f, 7f);
+    [Tooltip("Wander speed in body-lengths per second (slower than fleeing).")]
+    [Min(0.05f)] public float wanderBodyLengthsPerSecond = 0.35f;
+    [Tooltip("It never wanders further than this from where it started (metres).")]
+    [Min(0.5f)] public float wanderRadius = 8f;
 
     [Header("Animation")]
     [Tooltip("SnakeAnimator.controller. Put on the snake's Animator at start if it has none (e.g. the raw FBX " +
@@ -126,6 +142,11 @@ public class SnakeAI : MonoBehaviour
     // Which way the head points, in this object's local space (the FBX faces +X, the prefab +Z).
     Vector3 localForward = Vector3.forward;
     Vector3 Forward => transform.TransformDirection(localForward);
+
+    // Wander
+    Vector3 home, wanderDir;
+    float nextWanderTime, wanderUntil;
+    float WanderTopSpeed => wanderBodyLengthsPerSecond * BodyLengthAtScale1 * SizeScale;
 
     // Flee movement
     float moveSpeed;           // current, m/s
@@ -180,6 +201,8 @@ public class SnakeAI : MonoBehaviour
         }
         health = Mathf.Clamp(health, 0f, maxHealth);
         lastHealth = health;
+        home = transform.position;
+        nextWanderTime = Time.time + Random.Range(restSeconds.x, restSeconds.y);   // snakes don't all move at once
     }
 
     void OnValidate()
@@ -235,7 +258,27 @@ public class SnakeAI : MonoBehaviour
         {
             case State.Idle:
                 if (dist <= alertRange) SetState(State.Ready);
+                else if (wander && Time.time >= nextWanderTime) StartWander();
                 break;
+
+            case State.Wander:
+            {
+                if (dist <= alertRange) { SetState(State.Ready); break; }
+                bool going = Time.time < wanderUntil;
+                Vector3 toHome = home - transform.position; toHome.y = 0f;
+                if (toHome.magnitude > wanderRadius) wanderDir = toHome.normalized;   // too far: head back
+                float angleOff = Face(wanderDir, fleeTurnSpeed * 0.5f);
+                float target = going ? WanderTopSpeed * Mathf.Lerp(0.3f, 1f, Mathf.Clamp01(1f - angleOff / 120f)) : 0f;
+                moveSpeed = Mathf.MoveTowards(moveSpeed, target, WanderTopSpeed / fleeAccelerationTime * Time.deltaTime);
+                Slither(moveSpeed);
+                SyncAnimSpeed();
+                if (!going && moveSpeed <= 0.01f)
+                {
+                    SetState(State.Idle);
+                    nextWanderTime = Time.time + Random.Range(restSeconds.x, restSeconds.y);
+                }
+                break;
+            }
 
             case State.Ready:
             {
@@ -273,14 +316,24 @@ public class SnakeAI : MonoBehaviour
 
     // ------------------------------------------------------------------ states
 
+    void StartWander()
+    {
+        float a = Random.Range(0f, 360f);
+        wanderDir = Quaternion.Euler(0f, a, 0f) * Vector3.forward;
+        Vector3 toHome = home - transform.position; toHome.y = 0f;
+        if (toHome.magnitude > wanderRadius * 0.6f) wanderDir = (toHome.normalized + wanderDir * 0.5f).normalized;   // drift back toward home
+        wanderUntil = Time.time + Random.Range(wanderSeconds.x, wanderSeconds.y);
+        SetState(State.Wander);
+    }
+
     void SetState(State s)
     {
-        if (s != State.Flee) moveSpeed = 0f;
-        if ((s == State.Flee || s == State.Strike) && state != s) haveGround = false;
+        if (s != State.Flee) moveSpeed = 0f;   // wander -> flee keeps its speed and just speeds up
+        if ((s == State.Flee || s == State.Strike || s == State.Wander) && state != s) haveGround = false;
         state = s;
         if (animator == null || animator.runtimeAnimatorController == null) return;
         animator.SetBool(AlertHash, s == State.Ready || s == State.Strike);
-        animator.SetBool(FleeHash, s == State.Flee);
+        animator.SetBool(FleeHash, s == State.Flee || s == State.Wander);   // wandering uses the slither clip, slower
         if (s != State.Strike) animator.ResetTrigger(StrikeHash);
         animator.speed = s == State.Dead ? 0f : s == State.Strike ? strikeSpeed : 1f;
     }
@@ -400,6 +453,7 @@ public class SnakeAI : MonoBehaviour
                               : player != null ? player.GetComponentInParent<SurvivalStats>() : null;
         if (stats == null || stats.IsDead) return;
         stats.Damage(attackDamage);
+        stats.Poison(venomSeconds);
 
         if (knockback > 0f && player != null)
         {

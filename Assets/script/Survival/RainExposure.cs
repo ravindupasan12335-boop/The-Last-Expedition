@@ -2,9 +2,10 @@ using UnityEngine;
 
 /// <summary>
 /// Getting wet in the rain. While it rains and nothing is above you (a shelter roof, a building, a big rock, a tree),
-/// "Wetness" goes up; under cover or in dry weather it goes down again. When you are soaked you get cold:
-/// a little health is lost every second. Sleeping in a shelter dries you.
-/// Added to the player automatically at Play. Shown as a small "Wet" line on the screen while it matters.
+/// "Wetness" goes up; under cover or in dry weather it goes down again. When you are soaked (above Cold Above) you get
+/// cold: no health is lost, but stamina is held lower (SurvivalStats Cold Stamina Cap) and the HUD shows the cold icon.
+/// Sleeping in a shelter dries you.
+/// Added to the player automatically at Play. "Sheltered from the rain" shows on screen while a roof keeps you dry.
 /// </summary>
 [DisallowMultipleComponent]
 public class RainExposure : MonoBehaviour
@@ -14,8 +15,6 @@ public class RainExposure : MonoBehaviour
     [Min(1f)] public float secondsToSoak = 90f;
     [Tooltip("Seconds to dry completely (under cover or when it stops raining).")]
     [Min(1f)] public float secondsToDry = 120f;
-    [Tooltip("Health lost per second while soaked (above 'Cold Above').")]
-    [Min(0f)] public float coldDamagePerSecond = 0.15f;
     [Range(0f, 100f)] public float coldAbove = 80f;
     [Tooltip("Rain lighter than this does not make you wet.")]
     [Range(0f, 1f)] public float minRain = 0.15f;
@@ -23,6 +22,8 @@ public class RainExposure : MonoBehaviour
     public float roofCheckHeight = 25f;
 
     public bool IsSheltered { get; private set; }
+    /// <summary>Soaked: cold (stamina held lower, cold icon).</summary>
+    public bool IsCold => wetness > coldAbove;
     public bool IsInRain { get; private set; }
     GUIStyle style;
     float nextCheck;
@@ -45,10 +46,6 @@ public class RainExposure : MonoBehaviour
         IsInRain = rain >= minRain && !IsSheltered;
         if (IsInRain) wetness = Mathf.Min(100f, wetness + 100f / secondsToSoak * rain * Time.deltaTime);
         else wetness = Mathf.Max(0f, wetness - 100f / secondsToDry * Time.deltaTime);
-
-        var s = SurvivalStats.Instance;
-        if (wetness > coldAbove && s != null && !s.IsDead && coldDamagePerSecond > 0f)
-            s.Damage(coldDamagePerSecond * Time.deltaTime);
     }
 
     bool HasRoof()
@@ -65,15 +62,15 @@ public class RainExposure : MonoBehaviour
 
     void OnGUI()
     {
-        if (wetness < 1f && !(IsSheltered && ShelterObject.RainNow() >= minRain)) return;
+        // soaked = the HUD's cold icon; this line only says when a roof is keeping the rain off you
+        if (!(IsSheltered && ShelterObject.RainNow() >= minRain)) return;
         if (style == null) style = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
         float k = Screen.height / 1080f;
         style.fontSize = Mathf.RoundToInt(18 * k);
-        string text = wetness >= 1f ? $"Wet {Mathf.RoundToInt(wetness)}%{(wetness > coldAbove ? "  (cold!)" : "")}" : "";
-        if (IsSheltered && ShelterObject.RainNow() >= minRain) text += (text.Length > 0 ? "   " : "") + "Sheltered from the rain";
-        Rect r = new Rect(24f * k, Screen.height - 150f * k, 600f * k, 30f * k);
+        const string text = "Sheltered from the rain";
+        Rect r = new Rect(24f * k, Screen.height - 320f * k, 600f * k, 30f * k);   // above the HUD's status icons
         GUI.color = new Color(0f, 0f, 0f, 0.8f); GUI.Label(new Rect(r.x + 2, r.y + 2, r.width, r.height), text, style);
-        GUI.color = wetness > coldAbove ? new Color(0.6f, 0.8f, 1f) : Color.white; GUI.Label(r, text, style);
+        GUI.color = new Color(0.6f, 0.8f, 1f); GUI.Label(r, text, style);
         GUI.color = Color.white;
     }
 }

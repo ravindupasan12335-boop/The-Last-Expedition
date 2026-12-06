@@ -488,7 +488,7 @@ public class CraftingJournalBridge : MonoBehaviour
         {
             // READ: put the book away and open the page in the reading / inspect view
             if (menu != null && menu.IsOpen) menu.Close(); else journal.CloseJournal();
-            StoryItemInspector.OpenFromWorld(note);
+            StoryItemInspector.OpenFromJournal(note);   // B / Esc on the page comes back here
             return;
         }
         if (page == null || menu == null || !pageRecipe.TryGetValue(page, out BuildRecipe r) || r == null) return;

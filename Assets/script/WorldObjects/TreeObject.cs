@@ -116,7 +116,6 @@ public class TreeObject : WorldObject
         int added = counter.AddItem(item, want);
         if (added > 0)
         {
-            BuildingPlacer.ShowMessage($"+{added} {item}  ({counter.GetCount(item)})", 2f);
             Debug.Log($"[Inventory] {displayName} felled: {item} x{added}", this);
         }
         else BuildingPlacer.ShowMessage($"No room for {item}", 2f);

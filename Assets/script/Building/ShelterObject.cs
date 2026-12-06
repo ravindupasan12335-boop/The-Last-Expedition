@@ -171,6 +171,7 @@ public class ShelterObject : MonoBehaviour, IInteractable
         if (s != null && !s.IsDead)
         {
             float k = Mathf.Clamp01(hours / 9f);
+            s.Rested();   // not tired any more (before Restore so the stamina refill isn't capped)
             s.Restore(-hungerPerNight * k, -waterPerNight * k, healPerNight * k, s.maxStamina);
         }
         var rain = FindAnyObjectByType<RainExposure>();

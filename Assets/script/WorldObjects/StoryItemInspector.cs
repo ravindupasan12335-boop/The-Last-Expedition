@@ -24,7 +24,7 @@ public class StoryItemInspector : MonoBehaviour
 
     GameObject overlay;
     RawImage view;
-    TextMeshProUGUI title, body, hint, tag;
+    TextMeshProUGUI title, body, hint, tag, closeLabel;
     RenderTexture rt;
     StoryItem current;
     Quaternion rotation;
@@ -51,6 +51,23 @@ public class StoryItemInspector : MonoBehaviour
 
     static Canvas worldCanvas;
     bool fromWorld;
+    bool fromJournal;   // opened with READ in the journal: closing goes back to the journal, not to the game
+
+    /// <summary>The key that goes from a note back to the journal (B, the journal's own key; Esc and right click too).</summary>
+    public static KeyCode BackToJournalKey = KeyCode.B;
+
+    /// <summary>
+    /// Opens a page from the journal (READ in MISSING PAGES). B, Esc, Backspace, right click or the button go back to
+    /// the journal at the same page; nothing else closes it, so other keys don't drop you back into the game.
+    /// </summary>
+    public static void OpenFromJournal(StoryItem item)
+    {
+        if (item == null) return;
+        OpenFromWorld(item);
+        if (inst == null) return;
+        inst.fromJournal = true;
+        inst.ShowTexts();
+    }
     int openedFrame;
 
     /// <summary>
@@ -80,6 +97,7 @@ public class StoryItemInspector : MonoBehaviour
 #endif
         if (inst == null) inst = new GameObject("Story Item Inspector").AddComponent<StoryItemInspector>();
         inst.openedFrame = Time.frameCount;
+        inst.fromJournal = false;
         if (!inst.fromWorld)
         {
             inst.fromWorld = true;
@@ -101,11 +119,7 @@ public class StoryItemInspector : MonoBehaviour
         current = item;
         title.text = item.Title;
         body.text = string.IsNullOrWhiteSpace(item.description) ? "" : item.description.Trim();
-        if (tag != null) tag.text = item.inJournal ? "MISSING PAGE" : "STORY ITEM";
-        string readAgain = item.inJournal ? "read again in the crafting book (B > Missing Pages)" : "read again in the inventory (Tab)";
-        hint.text = fromWorld
-            ? "Drag: turn      Scroll: zoom      F / Esc: put away  -  " + readAgain
-            : "Drag: turn      Scroll: zoom      Esc / right click: close";
+        ShowTexts();
 
         EnsureStage();
         ClearStage();
@@ -128,8 +142,39 @@ public class StoryItemInspector : MonoBehaviour
         Place();
     }
 
+    void ShowTexts()
+    {
+        if (current == null || hint == null) return;
+        if (tag != null) tag.text = current.inJournal ? "MISSING PAGE" : "STORY ITEM";
+        string readAgain = current.inJournal ? "read again in the journal (B > Missing Pages)" : "read again in the inventory (Tab)";
+        if (fromJournal)
+            hint.text = $"Drag: turn      Scroll: zoom      {BackToJournalKey} / Esc: back to the journal";
+        else if (fromWorld)
+            hint.text = "Drag: turn      Scroll: zoom      F / Esc: put away  -  " + readAgain;
+        else
+            hint.text = "Drag: turn      Scroll: zoom      Esc / right click: close";
+        if (closeLabel != null) closeLabel.text = fromJournal ? $"Back to Journal  ({BackToJournalKey})" : "Close  (Esc)";
+    }
+
+    /// <summary>The Close button / back keys: from the journal, back to the journal; otherwise just close.</summary>
+    void CloseOrBack()
+    {
+        bool back = fromJournal;
+        Hide();
+        if (back) StartCoroutine(ReopenJournal());
+    }
+
+    // Next frame, so the B that closed this page isn't also read by the crafting menu as "close the journal".
+    System.Collections.IEnumerator ReopenJournal()
+    {
+        yield return null;
+        CraftingMenu menu = FindAnyObjectByType<CraftingMenu>();
+        if (menu != null && !menu.IsOpen) menu.Open();   // the journal remembers its bookmark and page
+    }
+
     void Hide()
     {
+        fromJournal = false;
         if (overlay != null) overlay.SetActive(false);
         if (cam != null) { cam.enabled = false; cam.targetTexture = null; }
         ClearStage();
@@ -153,9 +198,15 @@ public class StoryItemInspector : MonoBehaviour
     {
         if (!IsOpen) return;
         if (current == null) { Hide(); return; }
-        if (GameInput.GetKeyDown(KeyCode.Escape) || GameInput.GetMouseButtonDown(1)) { Hide(); return; }
+        if (fromJournal)
+        {
+            // only these go back to the journal; other keys (F, E, Tab...) do nothing while reading
+            if (Time.frameCount > openedFrame && (GameInput.GetKeyDown(BackToJournalKey) || GameInput.GetKeyDown(KeyCode.Escape) ||
+                GameInput.GetKeyDown(KeyCode.Backspace) || GameInput.GetMouseButtonDown(1))) { CloseOrBack(); return; }
+        }
+        else if (GameInput.GetKeyDown(KeyCode.Escape) || GameInput.GetMouseButtonDown(1)) { Hide(); return; }
         // Opened from the world: F / E (the pick-up keys) also put it away - but not the F that opened it.
-        if (fromWorld && Time.frameCount > openedFrame && (GameInput.GetKeyDown(KeyCode.F) || GameInput.GetKeyDown(KeyCode.E))) { Hide(); return; }
+        if (fromWorld && !fromJournal && Time.frameCount > openedFrame && (GameInput.GetKeyDown(KeyCode.F) || GameInput.GetKeyDown(KeyCode.E))) { Hide(); return; }
         // turn with the mouse (while the left button is held), zoom with the wheel
         if (GameInput.GetMouseButton(0))
         {
@@ -336,17 +387,24 @@ public class StoryItemInspector : MonoBehaviour
         Stretch((RectTransform)v.transform, new Vector2(0.05f, 0.08f), new Vector2(0.62f, 0.92f));
         view = v.GetComponent<RawImage>();
 
-        title = Text(ort, "Title", 54, FontStyles.Bold, new Vector2(0.65f, 0.74f), new Vector2(0.96f, 0.86f));
+        // the tag (MISSING PAGE / STORY ITEM) sits on its own line above the title; long titles shrink to fit
+        // their box instead of growing up over the tag
+        title = Text(ort, "Title", 54, FontStyles.Bold, new Vector2(0.65f, 0.73f), new Vector2(0.96f, 0.865f));
         title.alignment = TextAlignmentOptions.BottomLeft;
-        body = Text(ort, "Body", 28, FontStyles.Normal, new Vector2(0.65f, 0.25f), new Vector2(0.96f, 0.72f));
+        title.enableAutoSizing = true;
+        title.fontSizeMin = 24f; title.fontSizeMax = 54f;
+        title.overflowMode = TextOverflowModes.Ellipsis;
+        body = Text(ort, "Body", 28, FontStyles.Normal, new Vector2(0.65f, 0.18f), new Vector2(0.96f, 0.71f));
         body.alignment = TextAlignmentOptions.TopLeft;
         body.color = new Color(0.86f, 0.84f, 0.8f);
         body.enableAutoSizing = true;   // long notes shrink to fit instead of running off the screen
         body.fontSizeMin = 16f; body.fontSizeMax = 28f;
-        hint = Text(ort, "Hint", 24, FontStyles.Normal, new Vector2(0.65f, 0.08f), new Vector2(0.96f, 0.16f));
+        hint = Text(ort, "Hint", 22, FontStyles.Normal, new Vector2(0.65f, 0.06f), new Vector2(0.96f, 0.15f));
+        hint.enableAutoSizing = true;
+        hint.fontSizeMin = 14f; hint.fontSizeMax = 22f;
         hint.alignment = TextAlignmentOptions.BottomLeft;
         hint.color = new Color(1f, 1f, 1f, 0.55f);
-        tag = Text(ort, "Tag", 24, FontStyles.Bold, new Vector2(0.65f, 0.86f), new Vector2(0.96f, 0.9f));
+        tag = Text(ort, "Tag", 24, FontStyles.Bold, new Vector2(0.65f, 0.875f), new Vector2(0.96f, 0.915f));
         tag.text = "STORY ITEM";
         tag.alignment = TextAlignmentOptions.BottomLeft;
         tag.color = new Color(0.95f, 0.75f, 0.35f);
@@ -355,12 +413,14 @@ public class StoryItemInspector : MonoBehaviour
         var crt = (RectTransform)close.transform;
         crt.SetParent(ort, false);
         crt.anchorMin = crt.anchorMax = crt.pivot = new Vector2(1f, 1f);
-        crt.anchoredPosition = new Vector2(-20f, -20f);
-        crt.sizeDelta = new Vector2(170f, 44f);
+        crt.anchoredPosition = new Vector2(-36f, -32f);
+        crt.sizeDelta = new Vector2(260f, 48f);
         close.GetComponent<Image>().color = new Color32(80, 80, 80, 255);
-        var cl = Text(crt, "Text", 22, FontStyles.Normal, Vector2.zero, Vector2.one);
-        cl.text = "Close  (Esc)"; cl.alignment = TextAlignmentOptions.Center;
-        close.GetComponent<Button>().onClick.AddListener(Hide);
+        closeLabel = Text(crt, "Text", 22, FontStyles.Normal, Vector2.zero, Vector2.one);
+        closeLabel.text = "Close  (Esc)"; closeLabel.alignment = TextAlignmentOptions.Center;
+        closeLabel.enableAutoSizing = true; closeLabel.fontSizeMin = 14f; closeLabel.fontSizeMax = 22f;
+        closeLabel.margin = new Vector4(8f, 0f, 8f, 0f);
+        close.GetComponent<Button>().onClick.AddListener(CloseOrBack);
         overlay.SetActive(false);
     }
 

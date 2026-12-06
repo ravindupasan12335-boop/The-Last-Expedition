@@ -575,7 +575,8 @@ namespace LastExpedition.UI.Inventory
                 if (manager != null)
                 {
                     int used = manager.GetPocketUsedSlots(pocketBtn.PocketType);
-                    int total = Mathf.Max(InventoryManager.SlotsPerPocket, manager.GetPocketSlots(pocketBtn.PocketType).Length);
+                    int length = manager.GetPocketSlots(pocketBtn.PocketType).Length;
+                    int total = length > 0 ? length : InventoryManager.SlotsPerPocket;   // each pocket's own size (Bag 12, Food 6...)
                     pocketBtn.SetItemCount(used, total);
                 }
             }
@@ -600,7 +601,7 @@ namespace LastExpedition.UI.Inventory
 
             int used = InventoryManager.Instance.GetPocketUsedSlots(_selectedPocket);
             var slots = InventoryManager.Instance.GetPocketSlots(_selectedPocket);
-            int slotCount = Mathf.Max(InventoryManager.SlotsPerPocket, slots.Length);
+            int slotCount = slots.Length > 0 ? slots.Length : InventoryManager.SlotsPerPocket;
             if (pocketGridTitleText != null)
             {
                 pocketGridTitleText.text = InventoryManager.GetPocketDisplayName(_selectedPocket);
@@ -610,7 +611,7 @@ namespace LastExpedition.UI.Inventory
                 pocketGridCountText.text = $"({used} / {slotCount} slots)";
             }
 
-            EnsureSlotUICount(slotCount);
+            EnsureSlotUICount(slotCount, InventoryManager.GetPocketColumns(_selectedPocket));
             for (int i = 0; i < slotUIs.Count; i++)
             {
                 if (slotUIs[i] == null) continue;
@@ -632,7 +633,7 @@ namespace LastExpedition.UI.Inventory
         private int _gridColumns;
         private bool _gridCached;
 
-        private void EnsureSlotUICount(int count)
+        private void EnsureSlotUICount(int count, int columnsOverride = 0)
         {
             InventorySlotUI template = slotUIs.Count > 0 ? slotUIs[0] : null;
             if (template == null) return;
@@ -656,16 +657,109 @@ namespace LastExpedition.UI.Inventory
             }
             if (_slotsGrid == null) return;
 
-            int columns = count <= InventoryManager.SlotsPerPocket ? _gridColumns : Mathf.CeilToInt(Mathf.Sqrt(count));
+            // Each pocket can set its own shape (InventoryManager.SetPocketColumns): Hand 4 x 1, Food 3 x 2, Bag 4 x 3...
+            int columns = columnsOverride > 0 ? Mathf.Min(columnsOverride, count)
+                : count <= InventoryManager.SlotsPerPocket ? _gridColumns : Mathf.CeilToInt(Mathf.Sqrt(count));
             int rows = Mathf.CeilToInt(count / (float)columns);
-            Vector2 area = ((RectTransform)_slotsGrid.transform).rect.size;
+            // the prefab's full grid area (cached once): the grid itself is resized per pocket below, so reading
+            // its current size here made every pocket switch shrink the slots further until they vanished
+            CachePanel();
+            Vector2 area = _gridRect != null ? _gridSize0 : ((RectTransform)_slotsGrid.transform).rect.size;
             Vector2 spacing = _slotsGrid.spacing;
+            RectOffset pad = _slotsGrid.padding;
+            // Same slot size as the prefab's Cell Size, smaller only when that many don't fit the grid area
             float cell = Mathf.Min(_gridCellSize.x,
-                (area.x - (columns - 1) * spacing.x) / columns,
-                (area.y - (rows - 1) * spacing.y) / rows);
+                (area.x - pad.horizontal - (columns - 1) * spacing.x) / columns,
+                (area.y - pad.vertical - (rows - 1) * spacing.y) / rows);
             _slotsGrid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             _slotsGrid.constraintCount = columns;
-            _slotsGrid.cellSize = count <= InventoryManager.SlotsPerPocket ? _gridCellSize : new Vector2(cell, cell);
+            _slotsGrid.cellSize = new Vector2(cell, cell);
+
+            FitPocketPanel(columns, rows, cell);
+            ApplyPocketLook(_selectedPocket);
+        }
+
+        // ---- The grid window's border + background fit each pocket (Bag 4 x 3, Food 3 x 2, Story 2 x 2, Hand 4 x 1)
+        [Header("Pocket window shape")]
+        [Tooltip("The pocket window is never narrower than this (so the title fits).")]
+        [SerializeField] private float pocketPanelMinWidth = 360f;
+        [Tooltip("Border / background tint of each pocket's window: Hand, Bag, Food & Medicine, Story Items, Notes.")]
+        [SerializeField] private Color topFlapTint = new Color(0.85f, 0.65f, 0.35f);
+        [SerializeField] private Color mainCompartmentTint = new Color(0.62f, 0.72f, 0.42f);
+        [SerializeField] private Color leftSidePouchTint = new Color(0.85f, 0.42f, 0.38f);
+        [SerializeField] private Color rightSidePouchTint = new Color(0.45f, 0.62f, 0.85f);
+        [SerializeField] private Color frontPocketTint = new Color(0.8f, 0.8f, 0.8f);
+        [Tooltip("How strongly the tint colours the border (0 = original look).")]
+        [Range(0f, 1f)] [SerializeField] private float pocketTintStrength = 0.55f;
+
+        private RectTransform _panelRect, _gridRect;
+        private Vector2 _panelSize0, _panelPos0, _gridSize0;
+        private Image _panelBorder, _panelBackground;
+        private Color _borderColor0, _backgroundColor0;
+        private bool _panelCached;
+
+        private void CachePanel()
+        {
+            if (_panelCached || pocketGridPanel == null || _slotsGrid == null) return;
+            _panelCached = true;
+            _panelRect = pocketGridPanel.transform as RectTransform;
+            _gridRect = _slotsGrid.transform as RectTransform;
+            _panelSize0 = _panelRect.sizeDelta;
+            _panelPos0 = _panelRect.anchoredPosition;
+            _gridSize0 = _gridRect.sizeDelta;
+            _panelBackground = pocketGridPanel.GetComponent<Image>();
+            if (_panelBackground != null) _backgroundColor0 = _panelBackground.color;
+            Transform border = pocketGridPanel.transform.Find("PanelBorder");
+            _panelBorder = border != null ? border.GetComponent<Image>() : null;
+            if (_panelBorder != null) _borderColor0 = _panelBorder.color;
+        }
+
+        private void FitPocketPanel(int columns, int rows, float cell)
+        {
+            CachePanel();
+            if (_panelRect == null || _gridRect == null) return;
+            Vector2 spacing = _slotsGrid.spacing;
+            RectOffset pad = _slotsGrid.padding;
+            Vector2 grid = new Vector2(
+                columns * cell + (columns - 1) * spacing.x + pad.horizontal,
+                rows * cell + (rows - 1) * spacing.y + pad.vertical);
+            _gridRect.sizeDelta = grid;
+
+            // same margins around the grid as the prefab's window (title + count above, border all around)
+            Vector2 panel = grid + (_panelSize0 - _gridSize0);
+            panel.x = Mathf.Max(panel.x, pocketPanelMinWidth);
+            _panelRect.sizeDelta = panel;
+            // keep the window's top edge where it was, so it grows / shrinks downwards
+            float pivotY = _panelRect.pivot.y;
+            _panelRect.anchoredPosition = _panelPos0 + new Vector2(0f, (1f - pivotY) * (_panelSize0.y - panel.y));
+        }
+
+        private void ApplyPocketLook(InventoryPocketType pocket)
+        {
+            CachePanel();
+            Color tint;
+            switch (pocket)
+            {
+                case InventoryPocketType.TopFlap: tint = topFlapTint; break;
+                case InventoryPocketType.MainCompartment: tint = mainCompartmentTint; break;
+                case InventoryPocketType.LeftSidePouch: tint = leftSidePouchTint; break;
+                case InventoryPocketType.RightSidePouch: tint = rightSidePouchTint; break;
+                default: tint = frontPocketTint; break;
+            }
+            if (_panelBorder != null)
+            {
+                // the prefab's border is a faint white line (22% opacity): make it a clear coloured frame
+                Color c = Color.Lerp(_borderColor0, tint, pocketTintStrength);
+                c.a = Mathf.Lerp(_borderColor0.a, 0.95f, pocketTintStrength);
+                _panelBorder.color = c;
+            }
+            if (_panelBackground != null)
+            {
+                Color c = Color.Lerp(_backgroundColor0, tint * 0.35f, pocketTintStrength * 0.35f);
+                c.a = _backgroundColor0.a;
+                _panelBackground.color = c;
+            }
+            if (pocketGridTitleText != null) pocketGridTitleText.color = Color.Lerp(Color.white, tint, 0.6f);
         }
 
         private void RefreshDescriptionBox(bool animateWindow)

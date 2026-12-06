@@ -128,7 +128,7 @@ public class InteractHighlighter : MonoBehaviour
             Matrix4x4 m;
             if (d.skinned != null)
             {
-                if (d.subMesh == 0) d.skinned.BakeMesh(d.mesh, true);
+                if (d.subMesh == 0) d.skinned.BakeMesh(d.mesh, false);   // false: with the TRS below (no scale) this matches the drawn body; true came out unscaled on the 0.59-scale snake
                 Transform t = d.skinned.transform;
                 m = Matrix4x4.TRS(t.position, t.rotation, Vector3.one);
             }

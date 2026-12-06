@@ -1,7 +1,9 @@
 using UnityEngine;
 
 /// <summary>
-/// A dead animal you can butcher: look at the body and press F to get Raw Meat, then the body is gone.
+/// A dead animal you can butcher. Big animals: chop the body with an axe (stone axe, fire axe or machete),
+/// each chop gives Meat Per Chop until the meat runs out, then the body is gone.
+/// Small animals (crab, frog): look at the body and press F to take its meat.
 /// Added to an animal by its AI when it dies (PreyAI, OstrichAI, PerchedBirdAI, LeopardAI, AlligatorAI, SnakeAI),
 /// so every animal works without setup. Put one on an animal's prefab yourself to choose its meat amount / sound.
 /// While it can be harvested the body stays (the AI's Remove After waits) until Lasts Seconds runs out.
@@ -16,10 +18,27 @@ public class AnimalCarcass : MonoBehaviour, IInteractable
     public string meatItem = "Raw Meat";
     [Tooltip("The body disappears this long after death if you don't harvest it (seconds). 0 = never.")]
     [Min(0f)] public float lastsSeconds = 180f;
+    [Tooltip("Auto = crab and frog are taken with F, every other animal is chopped with an axe.")]
+    public HarvestMode harvestBy = HarvestMode.Auto;
+    [Tooltip("Meat each axe chop gives.")]
+    [Min(1)] public int meatPerChop = 1;
     public AudioClip harvestSound;
     [Range(0f, 1f)] public float soundVolume = 1f;
 
+    public enum HarvestMode { Auto, Axe, Hand }
+
     public bool IsHarvestable { get; private set; }
+
+    /// <summary>Taken with F (small animals) instead of chopped with an axe.</summary>
+    public bool ByHand
+    {
+        get
+        {
+            if (harvestBy != HarvestMode.Auto) return harvestBy == HarvestMode.Hand;
+            string n = gameObject.name.ToLowerInvariant();
+            return n.Contains("crab") || n.Contains("frog");
+        }
+    }
 
     float diedAt;
     static bool hintShown;
@@ -50,7 +69,8 @@ public class AnimalCarcass : MonoBehaviour, IInteractable
         if (!hintShown && NearPlayer(25f))
         {
             hintShown = true;
-            BuildingPlacer.ShowMessage("Look at the body and press F to harvest its meat", 3f);
+            BuildingPlacer.ShowMessage(ByHand ? "Look at the body and press F to take its meat"
+                                              : "Chop the body with an axe to butcher it", 3f);
         }
     }
 
@@ -62,15 +82,29 @@ public class AnimalCarcass : MonoBehaviour, IInteractable
     public void Interact(Cube_Player_Movement player)
     {
         if (!IsHarvestable) return; // still alive
+        if (!ByHand) { BuildingPlacer.ShowMessage("Chop it with an axe or machete to butcher it", 2f); return; }
+        Give(player, Mathf.Max(1, meat));
+    }
+
+    /// <summary>Sent by the stone axe, fire axe, machete and other swung tools. Only the cutting ones butcher.</summary>
+    void OnAxeHit(RaycastHit hit)
+    {
+        if (!IsHarvestable || ByHand || meat <= 0) return;   // meat <= 0: already emptied, going away this frame
+        if (!ItemDurability.CanChopNow) { BuildingPlacer.ShowMessage("You need an axe or machete to butcher it", 1.5f); return; }
+        Give(FindAnyObjectByType<Cube_Player_Movement>(), Mathf.Min(meatPerChop, Mathf.Max(1, meat)));
+    }
+
+    void Give(Cube_Player_Movement player, int amount)
+    {
         InventoryItemCounter counter = player != null ? player.GetComponent<InventoryItemCounter>() : null;
         if (counter == null) counter = FindAnyObjectByType<InventoryItemCounter>();
         if (counter == null) { Debug.LogWarning("AnimalCarcass: no InventoryItemCounter, can't harvest.", this); return; }
 
-        int added = counter.AddItem(meatItem, Mathf.Max(1, meat));
+        int added = counter.AddItem(meatItem, amount);
         if (added <= 0) { BuildingPlacer.ShowMessage($"Can't carry more {meatItem}", 1.5f); return; }
 
         if (harvestSound != null) AudioSource.PlayClipAtPoint(harvestSound, transform.position, soundVolume);
-        BuildingPlacer.ShowMessage($"Harvested {meatItem} x{added}   Cook it on a fire before eating", 2.5f);
+        BuildingPlacer.ShowMessage("Cook it on a fire before eating", 2f);   // the +N pop-up shows what you got
         meat -= added;
         if (meat <= 0) Destroy(gameObject); // all taken: the body is gone
     }

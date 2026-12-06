@@ -400,17 +400,12 @@ public class VideoCameraObject : WorldObject
 
     void OnGUI()
     {
-        if (!Held || (!Watching && InventoryUI.AnyOpen)) return;
+        // Just holding it: no text (the HUD's tool panel shows the battery bar and how many videos). Watching: the keys.
+        if (!Held || !Watching) return;
         float k = Screen.height / 1080f;
         if (hintStyle == null) hintStyle = new GUIStyle(GUI.skin.label) { wordWrap = false };
         hintStyle.fontSize = Mathf.RoundToInt(19 * k);
-        string hint;
-        if (Watching) hint = $"{previousKey} / {nextKey}  other video      {pauseKey}  pause      {watchKey}  lower the camera";
-        else
-        {
-            int fresh = MemoryChipObject.Carried.Count;
-            hint = $"Video camera   battery {BatteryText()}   videos {Library.Count}" + (fresh > 0 ? $"   ({fresh} new chip{(fresh > 1 ? "s" : "")} to upload)" : "") + $"   [{watchKey}] watch";
-        }
+        string hint = $"{previousKey} / {nextKey}  other video      {pauseKey}  pause      {watchKey}  lower the camera";
         Rect r = new Rect(24 * k, Screen.height - 250 * k, 1400 * k, 32 * k);
         GUI.color = new Color(0, 0, 0, 0.85f); GUI.Label(new Rect(r.x + 2, r.y + 2, r.width, r.height), hint, hintStyle);
         GUI.color = Color.white; GUI.Label(r, hint, hintStyle);

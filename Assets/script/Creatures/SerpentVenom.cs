@@ -44,6 +44,7 @@ public class SerpentVenom : MonoBehaviour
             if ((at - near).sqrMagnitude < HitRadius * HitRadius)
             {
                 Hurt(owner != null ? owner.venomDamage : 10f);
+                SurvivalStats.Instance?.Poison(8f);
                 Land(f);
                 return;
             }
@@ -79,6 +80,7 @@ public class SerpentVenom : MonoBehaviour
         {
             poolFrame = Time.frameCount;
             Hurt((owner != null ? owner.poolDamage : 6f) * Time.deltaTime);
+            SurvivalStats.Instance?.Poison(3f, false);   // standing in the pool keeps you poisoned
         }
     }
 

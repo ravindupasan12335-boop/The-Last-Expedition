@@ -108,6 +108,18 @@ namespace LastExpedition.UI.Inventory
             else PocketNameOverrides[pocket] = displayName;
         }
 
+        private static readonly Dictionary<InventoryPocketType, int> PocketColumnOverrides = new Dictionary<InventoryPocketType, int>();
+
+        /// <summary>How many slots per row this pocket's grid shows (0 = automatic).</summary>
+        public static void SetPocketColumns(InventoryPocketType pocket, int columns)
+        {
+            if (columns <= 0) PocketColumnOverrides.Remove(pocket);
+            else PocketColumnOverrides[pocket] = columns;
+        }
+
+        public static int GetPocketColumns(InventoryPocketType pocket) =>
+            PocketColumnOverrides.TryGetValue(pocket, out int c) ? c : 0;
+
         public InventorySlotData[] GetPocketSlots(InventoryPocketType pocket)
         {
             return _pockets.TryGetValue(pocket, out var slots) ? slots : Array.Empty<InventorySlotData>();
