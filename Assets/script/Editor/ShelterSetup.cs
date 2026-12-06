@@ -416,6 +416,14 @@ public static class ShelterSetup
     /// far too heavy to repeat a hundred times on a roof.)
     static void GetLeaf(out Mesh mesh, out Material mat, out Matrix4x4 baseM)
     {
+        mesh = PalmFrondMesh();
+        baseM = Matrix4x4.identity;
+        mat = MakeLeafMaterial(false);
+    }
+
+    /// The palm frond mesh alone (BedSetup lays these on the palm bed too).
+    internal static Mesh PalmFrondMesh()
+    {
         float L = LeafLength;
         var v = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
         Vector3 Spine(float t) => new Vector3(0f, 0.05f * L * t - 0.17f * L * t * t, (t - 0.5f) * L);
@@ -456,16 +464,15 @@ public static class ShelterSetup
                 else Quad(b0, b1, mid, tip, new Vector2(0.05f, t), new Vector2(0.05f, t + 0.03f), new Vector2(0.5f, t + 0.03f), new Vector2(1f, t));
             }
         }
-        mesh = new Mesh { name = "Shelter_PalmFrond" };
+        var mesh = new Mesh { name = "Shelter_PalmFrond" };
         mesh.SetVertices(v); mesh.SetUVs(0, uv); mesh.SetTriangles(tri, 0);
         mesh.RecalculateNormals(); mesh.RecalculateTangents(); mesh.RecalculateBounds();
-        baseM = Matrix4x4.identity;
-        mat = MakeLeafMaterial(false);
+        return mesh;
     }
 
     /// A banana leaf: one long, wide, flat paddle (not a frond of thin leaflets) with a raised midrib, edges
     /// curling down, and a few tears running from the edge towards the rib. Same size rules as GetLeaf.
-    static Mesh BananaLeafMesh()
+    internal static Mesh BananaLeafMesh()
     {
         float L = LeafLength * 1.15f;
         const int segs = 18, across = 8;
@@ -620,7 +627,7 @@ public static class ShelterSetup
         for (int i = 0; i < 8; i++) yield return b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
     }
 
-    static GameObject Part(GameObject root, string name, Mesh mesh, Material[] mats, bool collider)
+    internal static GameObject Part(GameObject root, string name, Mesh mesh, Material[] mats, bool collider)
     {
         var go = new GameObject(name);
         go.transform.SetParent(root.transform, false);
@@ -630,7 +637,7 @@ public static class ShelterSetup
         return go;
     }
 
-    static void Slot(GameObject root, string name, Mesh mesh, string item, Material[] solid,
+    internal static void Slot(GameObject root, string name, Mesh mesh, string item, Material[] solid,
                      string finishedPart = "", string lookItem = null, Material[] lookMats = null)
     {
         var go = new GameObject(name);
@@ -677,21 +684,21 @@ public static class ShelterSetup
         i.textureType = type; i.sRGBTexture = srgb; i.maxTextureSize = 1024; i.SaveAndReimport();
     }
 
-    static void SaveMeshes(string path, List<Mesh> meshes)
+    internal static void SaveMeshes(string path, List<Mesh> meshes)
     {
         AssetDatabase.DeleteAsset(path);
         AssetDatabase.CreateAsset(meshes[0], path);
         for (int i = 1; i < meshes.Count; i++) AssetDatabase.AddObjectToAsset(meshes[i], path);
     }
 
-    static GameObject Save(GameObject root, string path)
+    internal static GameObject Save(GameObject root, string path)
     {
         GameObject p = PrefabUtility.SaveAsPrefabAsset(root, path);
         Object.DestroyImmediate(root);
         return p;
     }
 
-    static void Folder(string path)
+    internal static void Folder(string path)
     {
         if (AssetDatabase.IsValidFolder(path)) return;
         string parent = System.IO.Path.GetDirectoryName(path).Replace('\\', '/');

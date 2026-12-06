@@ -90,7 +90,7 @@ public static class ItemIconsSetup
         return cut > 0 && n.Length - cut == 9 ? n.Substring(0, cut) + n.Substring(cut, 5) : n;   // keep 4 hash chars so twins stay apart
     }
 
-    static Color[] Shrink(Texture2D t, int n)
+    internal static Color[] Shrink(Texture2D t, int n)
     {
         Color32[] s = t.GetPixels32(); int w = t.width, h = t.height;
         var o = new Color[n * n];
@@ -139,7 +139,7 @@ public static class ItemIconsSetup
     }
 
     /// <summary>Graphite lines with see-through paper: outline + pencil dodge shading + light hatching.</summary>
-    static Color[] Sketch(Color[] p)
+    internal static Color[] Sketch(Color[] p)
     {
         int n = Size; Color bg = Background(p); float[] a = Mask(p, bg);
         var lum = new float[p.Length];
@@ -189,7 +189,7 @@ public static class ItemIconsSetup
         return Mathf.Sqrt(gx * gx + gy * gy);
     }
 
-    static void WritePng(string path, Color[] px)
+    internal static void WritePng(string path, Color[] px)
     {
         var t = new Texture2D(Size, Size, TextureFormat.RGBA32, false);
         t.SetPixels(px); t.Apply();
@@ -197,7 +197,7 @@ public static class ItemIconsSetup
         Object.DestroyImmediate(t);
     }
 
-    static void MakeSprite(string path)
+    internal static void MakeSprite(string path)
     {
         var imp = AssetImporter.GetAtPath(path) as TextureImporter;
         if (imp == null) return;
@@ -221,6 +221,7 @@ public static class ItemIconsSetup
         {
             var r = AssetDatabase.LoadAssetAtPath<BuildRecipe>(AssetDatabase.GUIDToAssetPath(guid));
             if (r == null || r.kind != BuildRecipe.Kind.Structure) continue;
+            if (r.icon != null && r.icon.name.EndsWith("_Art_Sketch")) { log.Add(r.name + " keeps its painted sketch (BedSetup)"); continue; }
             GameObject prefab = r.finalPrefab != null ? r.finalPrefab : r.previewPrefab != null ? r.previewPrefab : r.ghostPrefab;
             if (prefab == null) { log.Add("no model for " + r.name); continue; }
             Color[] px = null;
