@@ -333,6 +333,8 @@ public class TempleStairs : MonoBehaviour, IStoneSource
         // warp maps a point, warpNormal maps a normal given the polygon's centre (both in unbent space).
         public System.Func<Vector3, Vector3> warp;
         public System.Func<Vector3, Vector3, Vector3> warpNormal;
+        // When bending, faces longer than this along z are cut into strips so they follow the curve. 0 = never.
+        public float warpMaxLength;
 
         public MeshBuilder(int submeshes)
         {
@@ -341,6 +343,13 @@ public class TempleStairs : MonoBehaviour, IStoneSource
         }
 
         // Plain quad for collision meshes (normal from winding).
+        // Top/bottom faces normally run the texture across x; set this to run it along z instead.
+        public bool swapTopUV;
+        int[] AxesFor(int face) => swapTopUV && Axis(face) == 1 ? new[] { 2, 0 } : UvAxes[Axis(face)];
+
+        // Any flat polygon with its own UVs.
+        public void Polygon(int sub, Vector3 normal, Vector3[] p, Vector2[] uv) => Poly(sub, normal, p, uv);
+
         public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
         {
             Vector3 nrm = Vector3.Cross(b - a, c - a).normalized;
@@ -351,6 +360,31 @@ public class TempleStairs : MonoBehaviour, IStoneSource
         void Poly(int sub, Vector3 normal, Vector3[] p, Vector2[] t)
         {
             if (sub >= tris.Length) sub = 0;
+            if (warp != null && warpMaxLength > 0f && p.Length == 4)
+            {
+                // Long quads would stay flat when bent: cut them into strips along z first.
+                float dzA = Mathf.Max(Mathf.Abs(p[1].z - p[0].z), Mathf.Abs(p[2].z - p[3].z));
+                float dzB = Mathf.Max(Mathf.Abs(p[3].z - p[0].z), Mathf.Abs(p[2].z - p[1].z));
+                float dz = Mathf.Max(dzA, dzB);
+                if (dz > warpMaxLength)
+                {
+                    int k = Mathf.CeilToInt(dz / warpMaxLength);
+                    // edges e0: a0->a1 and e1: b0->b1 run along z; strips go between them
+                    int a0, a1, b0, b1;
+                    if (dzA >= dzB) { a0 = 0; a1 = 1; b0 = 3; b1 = 2; } else { a0 = 0; a1 = 3; b0 = 1; b1 = 2; }
+                    for (int s = 0; s < k; s++)
+                    {
+                        float f0 = (float)s / k, f1 = (float)(s + 1) / k;
+                        var pp = new[] { Vector3.Lerp(p[a0], p[a1], f0), Vector3.Lerp(p[a0], p[a1], f1), Vector3.Lerp(p[b0], p[b1], f1), Vector3.Lerp(p[b0], p[b1], f0) };
+                        var tt = new[] { Vector2.Lerp(t[a0], t[a1], f0), Vector2.Lerp(t[a0], t[a1], f1), Vector2.Lerp(t[b0], t[b1], f1), Vector2.Lerp(t[b0], t[b1], f0) };
+                        float keep = warpMaxLength;
+                        warpMaxLength = 0f;          // strips are short enough now
+                        Poly(sub, normal, pp, tt);
+                        warpMaxLength = keep;
+                    }
+                    return;
+                }
+            }
             if (warp != null)
             {
                 Vector3 c = Vector3.zero;
@@ -401,7 +435,7 @@ public class TempleStairs : MonoBehaviour, IStoneSource
             for (int f = 0; f < 6; f++)
             {
                 if (faces[f] == null) continue;
-                int[] ax = UvAxes[Axis(f)];
+                int[] ax = AxesFor(f);
                 win[f] = fixedWindows != null && fixedWindows[f].HasValue ? fixedWindows[f].Value : owner.Window(faces[f].p, size[ax[0]], size[ax[1]]);
                 sub[f] = faces[f].p.submesh;
                 has[f] = true;
@@ -414,7 +448,7 @@ public class TempleStairs : MonoBehaviour, IStoneSource
             Vector2 UV(int f, Vector3 p)
             {
                 if (f < 0) return Vector2.zero;
-                int[] ax = UvAxes[Axis(f)];
+                int[] ax = AxesFor(f);
                 float u = (p[ax[0]] - min[ax[0]]) / Mathf.Max(size[ax[0]], 1e-4f);
                 float w = (p[ax[1]] - min[ax[1]]) / Mathf.Max(size[ax[1]], 1e-4f);
                 return new Vector2(win[f].x + u * win[f].width, win[f].y + w * win[f].height);

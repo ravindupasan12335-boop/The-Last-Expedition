@@ -48,6 +48,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -5754084199372789682, guid: 183765e3bf87105428d1e2a350087920, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: cbc21eb8c5afe6b478ee121c04898e6a, type: 2}
     - target: {fileID: 919132149155446097, guid: 183765e3bf87105428d1e2a350087920, type: 3}
       propertyPath: m_Name
       value: Ruins_DoubleDoor_Gate
@@ -59,6 +63,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 183765e3bf87105428d1e2a350087920, type: 3}
       insertIndex: -1
       addedObject: {fileID: 6034562595317085329}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 183765e3bf87105428d1e2a350087920, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8323657277242298422}
     - targetCorrespondingSourceObject: {fileID: -6948632732658236248, guid: 183765e3bf87105428d1e2a350087920, type: 3}
       insertIndex: -1
       addedObject: {fileID: 5765778924708157814}
@@ -92,7 +99,31 @@ MeshCollider:
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
-  m_Mesh: {fileID: 1681035484573960854, guid: 183765e3bf87105428d1e2a350087920, type: 3}
+  m_Mesh: {fileID: 4300000, guid: cbc21eb8c5afe6b478ee121c04898e6a, type: 2}
+--- !u!114 &8323657277242298422
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 255312197575447014}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6af5ff5de12fa6c42b11ece03ccbde9c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TempleGateOpener
+  openDistance: 8
+  closeDistance: 11
+  stayOpen: 0
+  leftLeaf: {fileID: 4502092326054222597}
+  rightLeaf: {fileID: 6620496571757924698}
+  opensTowards: 0
+  openAngle: 95
+  openSpeed: 45
+  openSound: {fileID: 0}
+  closeSound: {fileID: 0}
+  volume: 1
+  door: {fileID: 0}
 --- !u!1 &1214594894086219807 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: -6948632732658236248, guid: 183765e3bf87105428d1e2a350087920, type: 3}
@@ -147,3 +178,13 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: 7636907590721165001, guid: 183765e3bf87105428d1e2a350087920, type: 3}
+--- !u!4 &4502092326054222597 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -5678825993448753230, guid: 183765e3bf87105428d1e2a350087920, type: 3}
+  m_PrefabInstance: {fileID: 1101803863352159415}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &6620496571757924698 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6100933049049988589, guid: 183765e3bf87105428d1e2a350087920, type: 3}
+  m_PrefabInstance: {fileID: 1101803863352159415}
+  m_PrefabAsset: {fileID: 0}

@@ -118,6 +118,19 @@ public class HarvestablePalmTree : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// How much bigger/smaller this tree is than its prefab (the Tree Brush's random size; 1 = normal).
+    /// The tree prefabs have a root scale of 1, so this is simply the tree's world scale.
+    /// </summary>
+    private Vector3 SizeFactor
+    {
+        get
+        {
+            Vector3 s = transform.lossyScale;
+            return new Vector3(Mathf.Max(0.01f, Mathf.Abs(s.x)), Mathf.Max(0.01f, Mathf.Abs(s.y)), Mathf.Max(0.01f, Mathf.Abs(s.z)));
+        }
+    }
+
     public void SetAnchor(TreeRegrowAnchor anchor)
     {
         regrowAnchor = anchor;
@@ -157,12 +170,14 @@ public class HarvestablePalmTree : MonoBehaviour
         Vector3 anchorPos = regrowAnchor != null ? regrowAnchor.transform.position : transform.position;
         Quaternion anchorRot = regrowAnchor != null ? regrowAnchor.transform.rotation : transform.rotation;
 
+        // Spawn points are children, so they already follow the tree's size; the fallback heights scale too.
+        Vector3 size = SizeFactor;
         Vector3 baseWoodPos = woodSpawnPoint != null
             ? woodSpawnPoint.position
-            : anchorPos + Vector3.up * 2f;
+            : anchorPos + Vector3.up * (2f * size.y);
         Vector3 baseLeafPos = leafSpawnPoint != null
             ? leafSpawnPoint.position
-            : anchorPos + Vector3.up * 6f;
+            : anchorPos + Vector3.up * (6f * size.y);
 
         // 1. Detach hanging coconuts so they drop freely
         foreach (Rigidbody coconutRb in attachedCoconuts)
@@ -190,6 +205,8 @@ public class HarvestablePalmTree : MonoBehaviour
         if (stumpPrefab != null)
         {
             spawnedStump = Instantiate(stumpPrefab, anchorPos, anchorRot);
+            // A bigger or smaller tree leaves a matching stump.
+            spawnedStump.transform.localScale = Vector3.Scale(spawnedStump.transform.localScale, size);
         }
 
         // 5. Spawn wood sticks and palm leaves from their saved heights
@@ -232,7 +249,11 @@ public class HarvestablePalmTree : MonoBehaviour
     private void ReleaseCoconut(Rigidbody coconutRb, Vector3 push)
     {
         if (coconutRb == null) return;
+        Vector3 size = SizeFactor;
         coconutRb.transform.SetParent(null, true);
+        // Coconuts keep their normal size even when the tree was planted bigger or smaller.
+        Vector3 s = coconutRb.transform.localScale;
+        coconutRb.transform.localScale = new Vector3(s.x / size.x, s.y / size.y, s.z / size.z);
         coconutRb.isKinematic = false;
         coconutRb.useGravity = true;
         coconutRb.interpolation = RigidbodyInterpolation.Interpolate;

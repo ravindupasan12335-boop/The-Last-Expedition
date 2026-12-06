@@ -1,0 +1,107 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &3133403882620448257
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4949511681100066847}
+  - component: {fileID: 3502591666820112228}
+  - component: {fileID: 8894185960366220603}
+  - component: {fileID: 51566149578434862}
+  m_Layer: 0
+  m_Name: Trap_SpikePit
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4949511681100066847
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3133403882620448257}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &3502591666820112228
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3133403882620448257}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 4, y: 1.2438397, z: 4}
+  m_Center: {x: 0, y: 0.6219199, z: 0}
+--- !u!114 &8894185960366220603
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3133403882620448257}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a9325ca367c85f048a6bb9abab05e419, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TempleTrapHit
+  instantKill: 1
+  damagePercent: 25
+  cooldown: 0.8
+  knockback: 0
+  knockUp: 0
+  hitSounds: []
+  killSound: {fileID: 0}
+  volume: 1
+--- !u!114 &51566149578434862
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3133403882620448257}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 97696ee2008a97842a6cd1709555558a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TempleSpikePit
+  size: {x: 4, y: 4}
+  spacing: 0.45
+  jitter: 0.2
+  heightVariation: 0.2
+  basePlates: 1
+  solidFloor: 1
+  seed: 1
+  killZoneAbove: 0.6
+  spikeMeshes:
+  - {fileID: -3461940273807397495, guid: 70c1de741b7d5a644a63fe75dd1506a7, type: 3}
+  - {fileID: 1217455255001785954, guid: 70c1de741b7d5a644a63fe75dd1506a7, type: 3}
+  - {fileID: 8867285854628362588, guid: 70c1de741b7d5a644a63fe75dd1506a7, type: 3}
+  - {fileID: -114765309111771395, guid: 70c1de741b7d5a644a63fe75dd1506a7, type: 3}
+  - {fileID: 7312166184702045459, guid: 70c1de741b7d5a644a63fe75dd1506a7, type: 3}
+  baseMesh: {fileID: -8372810919326547104, guid: 70c1de741b7d5a644a63fe75dd1506a7, type: 3}
+  material: {fileID: 2100000, guid: 46a048b16b4c4a038ad5b6c4ff607b16, type: 2}
+  meshScale: 1.0000005
+  meshRotation: {x: -0, y: 270, z: 0}
