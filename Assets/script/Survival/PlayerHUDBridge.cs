@@ -266,7 +266,10 @@ public class PlayerHUDBridge : MonoBehaviour
     void HookCounter()
     {
         if (counter != null) return;
-        counter = FindAnyObjectByType<InventoryItemCounter>();
+        // the player's own counter (that's where pickups go), any other only as a fallback
+        PlayerInventory inv = inventory != null ? inventory : FindAnyObjectByType<PlayerInventory>();
+        counter = inv != null ? inv.GetComponent<InventoryItemCounter>() : null;
+        if (counter == null) counter = FindAnyObjectByType<InventoryItemCounter>();
         if (counter == null) return;
         counter.Recount();
         lastCounts.Clear();

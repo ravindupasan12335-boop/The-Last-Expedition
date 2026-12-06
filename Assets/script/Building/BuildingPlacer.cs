@@ -316,7 +316,11 @@ public class BuildingPlacer : MonoBehaviour
         if (text != null) DrawShadowed(line, text);
 
         if (message != null && Time.unscaledTime < messageUntil)
-            DrawShadowed(new Rect(line.x, line.y + 40f * k, line.width, line.height), message);
+        {
+            // grows downwards for long / multi-line messages (the radio script has two lines)
+            float h = Mathf.Max(line.height, hintStyle.CalcHeight(new GUIContent(message), line.width) + 6f * k);
+            DrawShadowed(new Rect(line.x, line.y + 40f * k, line.width, h), message);
+        }
     }
 
     void DrawShadowed(Rect r, string text)

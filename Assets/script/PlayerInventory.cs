@@ -140,11 +140,29 @@ public class PlayerInventory : MonoBehaviour
 
     static bool Valid(int index) => index >= 0 && index < SlotCount;
 
+    /// <summary>
+    /// The inventory counter belongs on the player. A copy sitting on some other object in the scene (e.g. one
+    /// added to a prop by mistake) splits the inventory in two: pickups go to the player's counter while the HUD
+    /// "+1 item" pop-up, the bag window, crafting etc. may read the other one and never see them. Remove those.
+    /// Done immediately (not Destroy) so nothing finds the stray one in its Start this frame.
+    /// </summary>
+    void RemoveStrayCounters()
+    {
+        foreach (InventoryItemCounter c in FindObjectsByType<InventoryItemCounter>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (c == null || c.gameObject == gameObject) continue;
+            if (c.GetComponent<PlayerInventory>() != null) continue;
+            Debug.LogWarning($"PlayerInventory: removed a stray InventoryItemCounter on '{c.gameObject.name}' - the player's counter is the only inventory. Remove it from that object in the scene.", c.gameObject);
+            DestroyImmediate(c);
+        }
+    }
+
     void Awake()
     {
         for (int i = 0; i < SlotCount; i++) slots[i] = new Slot();
         player = GetComponent<Cube_Player_Movement>();
 
+        RemoveStrayCounters();
         if (addInventoryWindow)
         {
             if (GetComponent<InventoryItemCounter>() == null) gameObject.AddComponent<InventoryItemCounter>();
