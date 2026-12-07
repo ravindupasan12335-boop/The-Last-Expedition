@@ -32,6 +32,8 @@ public class PlayerVignetteSettings : ScriptableObject
         new Style(),
         new Style { name = "Damage", color = new Color(0.75f, 0.05f, 0.05f), intensity = 0.45f, smoothness = 0.8f,
                     fadeIn = 0.03f, hold = 0.15f, fadeOut = 0.6f, flicker = 0f },
+        new Style { name = "Drowning", color = new Color(0.02f, 0.08f, 0.2f), intensity = 0.55f, smoothness = 0.85f,
+                    fadeIn = 0.25f, hold = 0.4f, fadeOut = 0.6f, flicker = 0.15f, flickerSpeed = 3f },
     };
 
     public Style Find(string styleName)

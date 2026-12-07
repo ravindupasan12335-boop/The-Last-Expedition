@@ -53,7 +53,7 @@ public class PlayerSwimming : MonoBehaviour
         if (body == null) body = GetComponent<Collider>();
     }
 
-    void OnDisable() { if (IsSwimming) StopSwimming(); }
+    void OnDisable() { if (IsSwimming) StopSwimming(); ThirdPerson_Camera.ExtraOffset = Vector3.zero; }
 
     float BodyHeight => body != null ? Mathf.Max(0.5f, body.bounds.size.y) : 1.8f;
     float FeetY => body != null ? body.bounds.min.y : transform.position.y;
@@ -159,6 +159,33 @@ public class PlayerSwimming : MonoBehaviour
         IsSwimming = false;
         switchTimer = 0f;
         if (rb != null) rb.useGravity = savedGravity;
+    }
+
+    // ---------------------------------------------------------------- first-person sway in time with the swim strokes
+
+    [Header("Camera sway while swimming")]
+    [Tooltip("Up/down and side sway of the view in time with the strokes (the body plays the Swim animation).")]
+    public bool swimCameraSway = true;
+    [Tooltip("Metres of up/down sway while swimming forward (treading water uses half).")]
+    [Range(0f, 0.2f)] public float swaySwimming = 0.06f;
+    [Tooltip("Seconds per stroke (match the Swim Breaststroke clip: 1.5) and per treading cycle (Swim Tread: 2).")]
+    public float strokeSeconds = 1.5f, treadSeconds = 2f;
+
+    float swayPhase, swayWeight;
+
+    void Update()
+    {
+        float dt = Time.deltaTime;
+        bool moving = rb != null && new Vector2(rb.linearVelocity.x, rb.linearVelocity.z).sqrMagnitude > 0.5f;
+        swayWeight = Mathf.MoveTowards(swayWeight, swimCameraSway && IsSwimming && !IsUnderwater ? 1f : 0f, dt * 2f);
+        if (swayWeight <= 0f) { swayPhase = 0f; ThirdPerson_Camera.ExtraOffset = Vector3.zero; return; }
+        float period = moving ? strokeSeconds : treadSeconds;
+        swayPhase = (swayPhase + dt / Mathf.Max(0.1f, period)) % 1f;
+        float amp = swaySwimming * (moving ? 1f : 0.5f) * swayWeight;
+        float a = swayPhase * Mathf.PI * 2f;
+        // forward stroke: rise as the arms pull, dip as they glide; a little side to side
+        Vector3 local = new Vector3(Mathf.Sin(a) * amp * 0.35f, Mathf.Sin(a * (moving ? 1f : 2f)) * amp, 0f);
+        ThirdPerson_Camera.ExtraOffset = transform.TransformDirection(local);
     }
 
     void Ripple(Vector3 p, float strength)

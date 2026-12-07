@@ -21,6 +21,14 @@ public static class InventoryActions
         if (counter == null || string.IsNullOrEmpty(itemName)) return false;
         InventoryItemData data = InventoryItemData.FindOrMake(itemName);
         if (data == null) return false;
+
+        // Empty canteen: "Fill" it at fresh water (PlayerWaterUse).
+        if (string.Equals(data.itemName, PlayerWaterUse.EmptyCanteen, System.StringComparison.OrdinalIgnoreCase))
+        {
+            PlayerWaterUse water = PlayerWaterUse.Instance;
+            return water != null && water.TryFillCanteen(counter);
+        }
+
         if (!data.consumable)
         {
             BuildingPlacer.ShowMessage($"{data.itemName} can't be used like that");
@@ -32,6 +40,13 @@ public static class InventoryActions
         if (stats != null) stats.Restore(data.hungerRestore, data.waterRestore, data.healthRestore, data.staminaRestore);
         if (data.useSound != null && Camera.main != null) AudioSource.PlayClipAtPoint(data.useSound, Camera.main.transform.position);
         BuildingPlacer.ShowMessage($"{data.useVerb} {data.itemName}   {data.EffectsText}", 2f);
+
+        // A drunk canteen is kept (empty): fill it again at fresh water.
+        if (string.Equals(data.itemName, PlayerWaterUse.FullCanteen, System.StringComparison.OrdinalIgnoreCase))
+        {
+            counter.AddItem(PlayerWaterUse.EmptyCanteen, 1);
+            BuildingPlacer.ShowMessage($"{data.useVerb} {data.itemName}   {data.EffectsText}   (the canteen is empty - fill it at fresh water)", 2.5f);
+        }
 
         // Raw / bad food can make you sick; herbs and medicine cure it. (After the eat message so it stays on screen.)
         if (stats != null)

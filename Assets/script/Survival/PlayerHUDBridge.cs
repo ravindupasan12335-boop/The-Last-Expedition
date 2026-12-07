@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 /// that has the player, hides the old PlayerStatusHUD bars, and feeds the new one the real values every frame:
 ///   bottom left   health, stamina, hydration (water), hunger from SurvivalStats
 ///                 status pop-ups: Poison = food sickness, Cold = wet from the rain (RainExposure);
-///                 Fire and Electricity stay hidden until the game has them
+///                 Fire, Electricity; Oxygen while in the water (PlayerOxygen; ring = air left)
 ///   bottom right  the tool in your hand: icon, its name under the frame, and a bar. Weapons / tools: durability. Flashlight: battery.
 ///                 Video camera: battery, and "x3" = how many recordings it holds. Icons = the painted inventory icons
 ///                 (Nandun's drawings only for items without one). Hidden when your hands are empty.
@@ -86,6 +86,7 @@ public class PlayerHUDBridge : MonoBehaviour
             }
             nr.sizeDelta = new Vector2(260f, 34f);
         }
+        MakeOxygenPopUp();
         // the old bars: still updated by SurvivalStats, just not shown
         foreach (PlayerStatusHUD old in FindObjectsByType<PlayerStatusHUD>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             old.gameObject.SetActive(false);
@@ -113,6 +114,59 @@ public class PlayerHUDBridge : MonoBehaviour
         if (rain == null) rain = FindAnyObjectByType<RainExposure>();
         bool cold = rain != null && rain.IsCold;
         stats.SetColdState(cold, cold ? rain.wetness : 0f);
+        UpdateOxygen();
+    }
+
+    // ------------------------------------------------------------------ oxygen pop-up (under water), a copy of the electricity one
+
+    GameObject oxygenGroup;
+    UnityEngine.UI.Image oxygenFill;
+
+    void MakeOxygenPopUp()
+    {
+        if (stats == null || stats.electricityGroup == null || oxygenGroup != null) return;
+        Sprite icon = LoadSprite("UI/HUD/oxygen icon"), ring = LoadSprite("UI/HUD/oxygen icon fill");
+        GameObject src = stats.electricityGroup;
+        oxygenGroup = Instantiate(src, src.transform.parent, false);
+        oxygenGroup.name = "Oxygen";
+        oxygenGroup.transform.SetSiblingIndex(0);   // first in the pop-up row
+        // the copy's fill = the image at the same place as the electricity fill
+        string fillPath = stats.electricityFill != null ? PathUnder(src.transform, stats.electricityFill.transform) : null;
+        Transform f = fillPath != null ? (fillPath.Length == 0 ? oxygenGroup.transform : oxygenGroup.transform.Find(fillPath)) : null;
+        oxygenFill = f != null ? f.GetComponent<UnityEngine.UI.Image>() : null;
+        Sprite elecIcon = null;
+        foreach (var img in src.GetComponentsInChildren<UnityEngine.UI.Image>(true))
+            if (stats.electricityFill == null || img != stats.electricityFill) { elecIcon = img.sprite; break; }
+        foreach (var img in oxygenGroup.GetComponentsInChildren<UnityEngine.UI.Image>(true))
+        {
+            if (img == oxygenFill) { if (ring != null) img.sprite = ring; }
+            else if (icon != null && img.sprite == elecIcon) img.sprite = icon;
+        }
+        oxygenGroup.SetActive(false);
+    }
+
+    static Sprite LoadSprite(string path)
+    {
+        Sprite s = Resources.Load<Sprite>(path);
+        if (s == null) { var all = Resources.LoadAll<Sprite>(path); if (all.Length > 0) s = all[0]; }
+        return s;
+    }
+
+    static string PathUnder(Transform root, Transform t)
+    {
+        if (t == root) return "";
+        string p = t.name;
+        for (Transform x = t.parent; x != null && x != root; x = x.parent) p = x.name + "/" + p;
+        return t.IsChildOf(root) ? p : null;
+    }
+
+    void UpdateOxygen()
+    {
+        if (oxygenGroup == null) return;
+        PlayerOxygen o = PlayerOxygen.Instance;
+        bool show = o != null && o.ShowOnHud;
+        if (oxygenGroup.activeSelf != show) oxygenGroup.SetActive(show);
+        if (show && oxygenFill != null) oxygenFill.fillAmount = Mathf.Clamp01(o.oxygen);
     }
 
     void UpdateTool()

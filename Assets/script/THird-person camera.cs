@@ -232,6 +232,12 @@ public class ThirdPerson_Camera : MonoBehaviour
         return target.TransformPoint(smoothedEyeLocal);
     }
 
+    /// <summary>World-space offset other scripts add to the eye (e.g. PlayerSwimming's stroke sway). Reset at Play.</summary>
+    public static Vector3 ExtraOffset;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetExtraOffset() => ExtraOffset = Vector3.zero;
+
     void LateUpdate()
     {
         if (target == null) return;
@@ -252,7 +258,7 @@ public class ThirdPerson_Camera : MonoBehaviour
             desiredFpPos = ResolveCameraCollision(origin, desiredFpPos);
         }
 
-        transform.position = desiredFpPos;
+        transform.position = desiredFpPos + ExtraOffset;
 
         float fpPitch = Mathf.Clamp(pitch * firstPersonPitchScale, -maxLookUpAngle, maxLookDownAngle);
 

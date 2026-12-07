@@ -113,6 +113,8 @@ public class Cube_Player_Movement : MonoBehaviour
     public string jumpTriggerParameter = "Jump";
     [Tooltip("Float used as the crouch state's speed: 0 holds the crouch pose, 1 plays crouch-walking.")]
     public string crouchSpeedFloatParameter = "CrouchSpeed";
+    [Tooltip("Bool: true while swimming (the Swim state, added by Tools > The Last Expedition > Add Swim Animation).")]
+    public string swimBoolParameter = "IsSwimming";
     [Tooltip("Mouse turn rate (degrees/second) that counts as a full turn animation.")]
     public float fullTurnDegreesPerSecond = 220f;
     [Tooltip("How much A/D input adds to the turn animation while walking.")]
@@ -127,8 +129,8 @@ public class Cube_Player_Movement : MonoBehaviour
     private float playerYaw = 0f;
     private float lookYawThisFrame = 0f;
     private float smoothedYawRate = 0f;
-    private bool hasSpeedParam, hasTurnParam, hasGroundedParam, hasJumpParam, hasCrouchSpeedParam;
-    private string resolvedSpeedParam = "", resolvedTurnParam = "", resolvedGroundedParam = "", resolvedJumpParam = "", resolvedCrouchSpeedParam = "";
+    private bool hasSpeedParam, hasTurnParam, hasGroundedParam, hasJumpParam, hasCrouchSpeedParam, hasSwimParam;
+    private string resolvedSpeedParam = "", resolvedTurnParam = "", resolvedGroundedParam = "", resolvedJumpParam = "", resolvedCrouchSpeedParam = "", resolvedSwimParam = "";
 
     private Rigidbody rb;
     private PlayerSwimming swimming;
@@ -216,6 +218,10 @@ public class Cube_Player_Movement : MonoBehaviour
 
         swimming = GetComponent<PlayerSwimming>();
         if (swimming == null) swimming = gameObject.AddComponent<PlayerSwimming>();
+        // fall damage, breath under water, drinking from water / filling the canteen
+        if (GetComponent<PlayerFallDamage>() == null) gameObject.AddComponent<PlayerFallDamage>();
+        if (GetComponent<PlayerOxygen>() == null) gameObject.AddComponent<PlayerOxygen>();
+        if (GetComponent<PlayerWaterUse>() == null) gameObject.AddComponent<PlayerWaterUse>();
 
         if (rb != null)
         {
@@ -287,6 +293,7 @@ public class Cube_Player_Movement : MonoBehaviour
         hasGroundedParam = TryResolveParameter(AnimatorControllerParameterType.Bool, out resolvedGroundedParam, groundedBoolParameter, "IsGrounded");
         hasJumpParam = TryResolveParameter(AnimatorControllerParameterType.Trigger, out resolvedJumpParam, jumpTriggerParameter, "Jump");
         hasCrouchSpeedParam = TryResolveParameter(AnimatorControllerParameterType.Float, out resolvedCrouchSpeedParam, crouchSpeedFloatParameter, "CrouchSpeed");
+        hasSwimParam = TryResolveParameter(AnimatorControllerParameterType.Bool, out resolvedSwimParam, swimBoolParameter, "IsSwimming");
 
         if (!string.IsNullOrEmpty(holdLayerName))
         {
@@ -547,6 +554,7 @@ public class Cube_Player_Movement : MonoBehaviour
         if (hasTurnParam) roboAnimator.SetFloat(resolvedTurnParam, turn, animatorDampTime * 1.5f, dt);
 
         if (hasGroundedParam) roboAnimator.SetBool(resolvedGroundedParam, isGrounded);
+        if (hasSwimParam) roboAnimator.SetBool(resolvedSwimParam, IsSwimming);
         if (hasCrouchSpeedParam) roboAnimator.SetFloat(resolvedCrouchSpeedParam, isMoving ? 1f : 0f, animatorDampTime, dt);
     }
 
@@ -1009,6 +1017,17 @@ public class Cube_Player_Movement : MonoBehaviour
             interactable.Interact(this);
             return;
         }
+
+        // F on water in reach (nothing else targeted, or the water is in front of it): drink.
+        PlayerWaterUse water = PlayerWaterUse.Instance;
+        if (water != null)
+        {
+            Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+            bool waterFirst = WaterSource.Look(ray, water.reach, transform, out _, out float waterDist) != WaterSource.Kind.None
+                              && (!found || waterDist <= hit.distance + 0.05f);
+            if ((waterFirst || !found) && water.TryDrink()) return;
+        }
+
         if (!found)
         {
             return;
