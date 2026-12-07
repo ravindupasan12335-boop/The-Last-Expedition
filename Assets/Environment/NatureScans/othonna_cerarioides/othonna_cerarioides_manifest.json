@@ -1,0 +1,167 @@
+{
+ "name": "othonna_cerarioides",
+ "kind": "plant",
+ "parts": [
+  {
+   "name": "othonna_cerarioides_a",
+   "fbx": "othonna_cerarioides_a.fbx",
+   "lods": [
+    26421,
+    6756,
+    1695
+   ],
+   "trunk": {
+    "radius": 0.4514646172523498,
+    "bottom": -0.061036571860313416,
+    "top": 1.9085502624511719,
+    "size": [
+     1.0992342233657837,
+     1.9695868343114853,
+     1.025305151939392
+    ]
+   }
+  },
+  {
+   "name": "othonna_cerarioides_b",
+   "fbx": "othonna_cerarioides_b.fbx",
+   "lods": [
+    14181,
+    6486,
+    1626
+   ],
+   "trunk": {
+    "radius": 0.43829180076718327,
+    "bottom": -0.044192105531692505,
+    "top": 1.7215957641601562,
+    "size": [
+     1.0077276229858398,
+     1.7657878696918488,
+     1.054822027683258
+    ]
+   }
+  },
+  {
+   "name": "othonna_cerarioides_c",
+   "fbx": "othonna_cerarioides_c.fbx",
+   "lods": [
+    6689,
+    6337,
+    1611
+   ],
+   "trunk": {
+    "radius": 0.3541883550584316,
+    "bottom": -0.04130241274833679,
+    "top": 1.3939783573150635,
+    "size": [
+     0.7203159332275391,
+     1.4352807700634003,
+     0.946452796459198
+    ]
+   }
+  },
+  {
+   "name": "othonna_cerarioides_d",
+   "fbx": "othonna_cerarioides_d.fbx",
+   "lods": [
+    5229,
+    4943,
+    1598
+   ],
+   "trunk": {
+    "radius": 0.2600461013615131,
+    "bottom": -0.03467589616775513,
+    "top": 1.1174383163452148,
+    "size": [
+     0.6550419330596924,
+     1.15211421251297,
+     0.5687044262886047
+    ]
+   }
+  },
+  {
+   "name": "othonna_cerarioides_e",
+   "fbx": "othonna_cerarioides_e.fbx",
+   "lods": [
+    2259,
+    2127,
+    1542
+   ],
+   "trunk": {
+    "radius": 0.21092646960169076,
+    "bottom": -0.029552482068538666,
+    "top": 0.9289720058441162,
+    "size": [
+     0.5587485432624817,
+     0.9585244879126549,
+     0.4598105549812317
+    ]
+   }
+  },
+  {
+   "name": "othonna_cerarioides_f",
+   "fbx": "othonna_cerarioides_f.fbx",
+   "lods": [
+    2000,
+    1846,
+    1555
+   ],
+   "trunk": {
+    "radius": 0.17853210270404815,
+    "bottom": -0.030175112187862396,
+    "top": 0.650710940361023,
+    "size": [
+     0.3927135467529297,
+     0.6808860525488853,
+     0.45642995834350586
+    ]
+   }
+  },
+  {
+   "name": "othonna_cerarioides_g",
+   "fbx": "othonna_cerarioides_g.fbx",
+   "lods": [
+    2065,
+    1933,
+    1542
+   ],
+   "trunk": {
+    "radius": 0.17804028876125813,
+    "bottom": -0.03538679704070091,
+    "top": 0.42763349413871765,
+    "size": [
+     0.49740469455718994,
+     0.46302029117941856,
+     0.4356876611709595
+    ]
+   }
+  }
+ ],
+ "materials": [
+  {
+   "name": "othonna_cerarioides",
+   "alpha": true,
+   "base": "Textures/othonna_cerarioides_albedo.png",
+   "normal": "Textures/othonna_cerarioides_normal.png",
+   "mask": "Textures/othonna_cerarioides_mask.png"
+  },
+  {
+   "name": "othonna_cerarioides_leaves",
+   "alpha": true,
+   "base": "Textures/othonna_cerarioides_leaves_albedo.png",
+   "normal": "Textures/othonna_cerarioides_leaves_normal.png",
+   "mask": "Textures/othonna_cerarioides_leaves_mask.png"
+  },
+  {
+   "name": "othonna_cerarioides_rose_pink",
+   "alpha": false,
+   "base": "Textures/othonna_cerarioides_rose_pink_albedo.png",
+   "petals": true
+  },
+  {
+   "name": "othonna_cerarioides_rose_red",
+   "alpha": false,
+   "base": "Textures/othonna_cerarioides_rose_red_albedo.png",
+   "petals": true
+  }
+ ]
+}

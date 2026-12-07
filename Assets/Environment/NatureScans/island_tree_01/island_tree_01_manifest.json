@@ -1,0 +1,40 @@
+{
+ "name": "island_tree_01",
+ "kind": "tree_gn",
+ "parts": [
+  {
+   "name": "island_tree_01",
+   "fbx": "island_tree_01.fbx",
+   "lods": [
+    38028,
+    15024,
+    5348
+   ],
+   "trunk": {
+    "radius": 0.4957531154155731,
+    "bottom": -0.022694146260619164,
+    "top": 3.5592143535614014,
+    "size": [
+     3.1500316858291626,
+     3.5819084998220205,
+     2.9895389080047607
+    ]
+   }
+  }
+ ],
+ "materials": [
+  {
+   "name": "island_tree_01_foliage",
+   "alpha": true,
+   "base": "Textures/island_tree_01_foliage_albedo.png",
+   "foliage": true
+  },
+  {
+   "name": "island_tree_01",
+   "alpha": false,
+   "base": "Textures/island_tree_01_albedo.png",
+   "normal": "Textures/island_tree_01_normal.png",
+   "mask": "Textures/island_tree_01_mask.png"
+  }
+ ]
+}

@@ -24,10 +24,13 @@ public class TreeObject : WorldObject
     [Header("Tree: Falling")]
     [Tooltip("Fall over before turning into logs. Off = break instantly.")]
     public bool fallWhenChopped = true;
-    [Tooltip("Mass while falling (heavier = slower, heavier landing).")]
+    [Tooltip("Kept for old prefabs; the fall is a hinge around the stump now (tall trees fall slower by themselves).")]
     public float fallMass = 150f;
-    [Tooltip("Push that starts the fall, away from the hit.")]
+    [Tooltip("How hard the first push is (degrees per second added to the start of the fall), away from the hit.")]
     public float fallPush = 4f;
+    [Tooltip("Small bounce when it hits the ground (degrees).")]
+    public float landingBounce = 3f;
+    public AudioClip landSound;
     [Tooltip("Seconds it lies on the ground (counted from when it lands) before it turns into logs.")]
     public float timeOnGround = 1f;
     public AudioClip fallSound;
@@ -121,27 +124,81 @@ public class TreeObject : WorldObject
         else BuildingPlacer.ShowMessage($"No room for {item}", 2f);
     }
 
+    /// <summary>
+    /// The fall: a hinge around the stump, tipping away from the hit and speeding up like a real trunk
+    /// (no rigidbody, so it can't spin like a top or roll away). It stops where the ground is, bounces a little,
+    /// lies there for Time On Ground, then turns into logs.
+    /// </summary>
     IEnumerator Fall(Vector3 direction)
     {
         falling = true;
         PlaySound(fallSound, transform.position);
+        if (TryGetComponent(out Rigidbody rb)) { rb.isKinematic = true; rb.detectCollisions = false; }
+        foreach (Collider c in GetComponentsInChildren<Collider>()) c.enabled = false;   // don't shove the player around
 
-        foreach (MeshCollider mc in GetComponentsInChildren<MeshCollider>()) mc.convex = true; // a moving body needs convex colliders
-        if (!TryGetComponent(out Rigidbody rb)) rb = gameObject.AddComponent<Rigidbody>();
-        rb.isKinematic = false;
-        rb.mass = fallMass;
-        rb.interpolation = RigidbodyInterpolation.Interpolate;
-
-        Vector3 push = Vector3.ProjectOnPlane(direction, Vector3.up);
-        if (push.sqrMagnitude < 0.0001f) push = transform.forward;
+        Vector3 dir = Vector3.ProjectOnPlane(direction, Vector3.up);
+        if (dir.sqrMagnitude < 0.0001f) dir = Vector3.ProjectOnPlane(transform.forward, Vector3.up);
+        dir.Normalize();
+        Vector3 axis = Vector3.Cross(Vector3.up, dir).normalized;
+        Vector3 pivot = transform.position;
         Bounds b = GetBounds();
-        rb.AddForceAtPosition(push.normalized * fallPush * fallMass, new Vector3(b.center.x, b.max.y, b.center.z), ForceMode.Impulse);
+        float length = Mathf.Max(1f, b.max.y - pivot.y);
+        float target = GroundAngle(pivot, dir, length, b);
 
-        // Let it come down first: "Time On Ground" counts from when it has landed (so 0 still shows the fall).
-        for (float t = 0f; t < 6f && Vector3.Angle(transform.up, Vector3.up) < 60f; t += Time.deltaTime) yield return null;
-        for (float t = 0f; t < 0.75f && rb != null && rb.linearVelocity.sqrMagnitude > 0.09f; t += Time.deltaTime) yield return null;
+        float angle = 0f;
+        float speed = 6f + fallPush * 2f;                       // degrees / second
+        float accel = 1.5f * 9.81f / length * Mathf.Rad2Deg;    // falling rod: alpha = 3g/2L * sin(angle)
+        for (float t = 0f; angle < target && t < 12f; t += Time.deltaTime)
+        {
+            speed += accel * Mathf.Sin(Mathf.Max(angle, 2f) * Mathf.Deg2Rad) * Time.deltaTime;
+            float step = Mathf.Min(speed * Time.deltaTime, target - angle);
+            transform.RotateAround(pivot, axis, step);
+            angle += step;
+            yield return null;
+        }
+        PlaySound(landSound, pivot + dir * length * 0.6f);
+
+        // Bounce: up a little and back down.
+        float bounce = Mathf.Min(landingBounce, target * 0.1f);
+        for (float t = 0f; t < 0.35f; t += Time.deltaTime)
+        {
+            float a = Mathf.Sin(t / 0.35f * Mathf.PI) * bounce;
+            float delta = (target - a) - angle;
+            transform.RotateAround(pivot, axis, delta);
+            angle += delta;
+            yield return null;
+        }
+        transform.RotateAround(pivot, axis, target - angle);
+
         yield return new WaitForSeconds(timeOnGround);
         DropLogs();
         Shatter();
+    }
+
+    /// <summary>How far it can tip (degrees from upright) before the trunk line meets the ground.</summary>
+    float GroundAngle(Vector3 pivot, Vector3 dir, float length, Bounds b)
+    {
+        float best = 88f;
+        int mask = ~0;
+        for (int i = 1; i <= 4; i++)
+        {
+            float d = length * i / 4f;
+            Vector3 from = pivot + dir * d + Vector3.up * (length + 5f);
+            RaycastHit[] hits = Physics.RaycastAll(from, Vector3.down, length * 2f + 10f, mask, QueryTriggerInteraction.Ignore);
+            System.Array.Sort(hits, (x, y) => x.distance.CompareTo(y.distance));
+            foreach (RaycastHit hit in hits)
+            {
+                if (hit.collider.transform.IsChildOf(transform)) continue;
+                if (hit.collider.attachedRigidbody != null && !hit.collider.attachedRigidbody.isKinematic) continue;
+                float rise = hit.point.y - pivot.y;
+                float a = Mathf.Atan2(d, Mathf.Max(rise, -d)) * Mathf.Rad2Deg;   // angle from upright to reach that point
+                best = Mathf.Min(best, a);
+                break;
+            }
+        }
+        // The crown rests on its branches: stop a bit before the trunk line touches the ground.
+        float crown = Mathf.Max(b.size.x, b.size.z) * 0.25f;
+        best -= Mathf.Atan2(crown, length) * Mathf.Rad2Deg * 0.5f;
+        return Mathf.Clamp(best, 45f, 100f);
     }
 }

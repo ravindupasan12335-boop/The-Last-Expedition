@@ -1,0 +1,47 @@
+{
+ "name": "jacaranda_tree",
+ "kind": "tree_gn",
+ "parts": [
+  {
+   "name": "jacaranda_tree",
+   "fbx": "jacaranda_tree.fbx",
+   "lods": [
+    62668,
+    24120,
+    8322
+   ],
+   "trunk": {
+    "radius": 1.0178762711584568,
+    "bottom": -0.1498337835073471,
+    "top": 17.843612670898438,
+    "size": [
+     19.98564052581787,
+     17.993446454405785,
+     14.463633060455322
+    ]
+   }
+  }
+ ],
+ "materials": [
+  {
+   "name": "jacaranda_tree_foliage",
+   "alpha": true,
+   "base": "Textures/jacaranda_tree_foliage_albedo.png",
+   "foliage": true
+  },
+  {
+   "name": "jacaranda_tree_branches",
+   "alpha": false,
+   "base": "Textures/jacaranda_tree_branches_albedo.png",
+   "normal": "Textures/jacaranda_tree_branches_normal.png",
+   "mask": "Textures/jacaranda_tree_branches_mask.png"
+  },
+  {
+   "name": "jacaranda_tree_trunk",
+   "alpha": false,
+   "base": "Textures/jacaranda_tree_trunk_albedo.png",
+   "normal": "Textures/jacaranda_tree_trunk_normal.png",
+   "mask": "Textures/jacaranda_tree_trunk_mask.png"
+  }
+ ]
+}

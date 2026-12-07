@@ -1,0 +1,34 @@
+{
+ "name": "dead_tree_trunk_02",
+ "kind": "log",
+ "parts": [
+  {
+   "name": "dead_tree_trunk_02",
+   "fbx": "dead_tree_trunk_02.fbx",
+   "lods": [
+    6000,
+    2000,
+    600
+   ],
+   "trunk": {
+    "radius": 1.0858976751565932,
+    "bottom": -0.3282527029514313,
+    "top": 0.7254549860954285,
+    "size": [
+     4.053496360778809,
+     1.0537076890468597,
+     1.056610345840454
+    ]
+   }
+  }
+ ],
+ "materials": [
+  {
+   "name": "dead_tree_trunk_02",
+   "alpha": false,
+   "base": "Textures/dead_tree_trunk_02_albedo.png",
+   "normal": "Textures/dead_tree_trunk_02_normal.png",
+   "mask": "Textures/dead_tree_trunk_02_mask.png"
+  }
+ ]
+}
