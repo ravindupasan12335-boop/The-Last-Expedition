@@ -94,6 +94,7 @@ Shader "TLE/Grass Wind"
         float4 _TLE_GrassWindDir;      // xz = direction, w = strength
         float4 _TLE_GrassWindParams;   // x = speed, y = gust strength, z = gust size, w = flutter
         float _TLE_GrassTime;
+        float _TLE_GrassFadeEnd;       // set by the game's Grass Distance setting (0 = use the material's values)
 
         float3 GrassWindOffset(float3 posWS, float3 rootWS, float weight)
         {
@@ -135,7 +136,9 @@ Shader "TLE/Grass Wind"
 
             // Shrink smoothly toward the root before the detail distance -> no popping.
             float d = distance(rootWS, GetCameraPositionWS());
-            float keep = 1 - saturate((d - _FadeStart) / max(_FadeEnd - _FadeStart, 0.01));
+            float fadeEnd = _TLE_GrassFadeEnd > 0 ? _TLE_GrassFadeEnd : _FadeEnd;
+            float fadeStart = _TLE_GrassFadeEnd > 0 ? _TLE_GrassFadeEnd * 0.75 : _FadeStart;
+            float keep = 1 - saturate((d - fadeStart) / max(fadeEnd - fadeStart, 0.01));
             posWS = lerp(rootWS, posWS, keep);
 
             posWS += GrassWindOffset(posWS, rootWS, weight * weight) * keep;

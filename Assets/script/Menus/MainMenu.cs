@@ -1,0 +1,228 @@
+using System.Collections;
+using TMPro;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+/// <summary>
+/// The game's main menu: Continue / New Game / Settings / Quit over a slowly moving picture of the island.
+/// Lives in the MainMenu scene (Tools > The Last Expedition > Menus > Create Main Menu Scene).
+/// Look (title, fonts, colours, background, music) comes from Resources/MenuTheme.
+/// </summary>
+public class MainMenu : MonoBehaviour
+{
+    [Tooltip("Scene that New Game / Continue loads.")]
+    public string gameScene = "MAP_Udula";
+    [Tooltip("Optional: overrides Resources/MenuTheme.")]
+    public MenuTheme theme;
+
+    Canvas canvas;
+    RawImage background;
+    RectTransform menuPanel, titleBlock;
+    CanvasGroup menuGroup;
+    SettingsPanel settings;
+    AudioSource music;
+    float t, intro;
+    bool loading;
+
+    MenuTheme Th => theme != null ? theme : MenuTheme.Current;
+
+    void Start()
+    {
+        Time.timeScale = 1f;
+        AudioListener.pause = false;
+        InventoryUI.OtherMenuOpen = false;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+        GameSettings.Apply();
+
+        canvas = MenuUI.Canvas("Main Menu Canvas", 100, transform);
+        Build();
+
+        if (Th.menuMusic != null)
+        {
+            music = gameObject.AddComponent<AudioSource>();
+            music.clip = Th.menuMusic;
+            music.loop = true;
+            music.volume = 0f;
+            music.Play();
+        }
+    }
+
+    void Build()
+    {
+        var th = Th;
+        var root = (RectTransform)canvas.transform;
+
+        // Background picture (slow drift) + darkening + left-side gradient for the buttons.
+        var bgFrame = MenuUI.Rect("Background", root);
+        MenuUI.Stretch(bgFrame);
+        var black = bgFrame.gameObject.AddComponent<Image>();
+        black.color = new Color(0.04f, 0.05f, 0.05f, 1f);
+        background = MenuUI.Rect("Picture", bgFrame).gameObject.AddComponent<RawImage>();
+        background.raycastTarget = false;
+        MenuUI.Stretch(background.rectTransform);
+        if (th.background != null) background.texture = th.background;
+        else background.color = new Color(0.1f, 0.13f, 0.11f, 1f);
+        var fit = background.gameObject.AddComponent<AspectRatioFitter>();
+        fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+        fit.aspectRatio = th.background != null ? (float)th.background.width / th.background.height : 16f / 9f;
+
+        var darken = MenuUI.Image("Darken", root, new Color(0, 0, 0, th.backgroundDarken));
+        MenuUI.Stretch(darken.rectTransform);
+        var grad = MenuUI.Rect("Left Shade", root).gameObject.AddComponent<RawImage>();
+        grad.texture = Gradient();
+        grad.raycastTarget = false;
+        grad.rectTransform.anchorMin = Vector2.zero; grad.rectTransform.anchorMax = new Vector2(0.62f, 1);
+        grad.rectTransform.offsetMin = grad.rectTransform.offsetMax = Vector2.zero;
+
+        // Title
+        titleBlock = MenuUI.Rect("Title", root);
+        titleBlock.anchorMin = new Vector2(0, 1); titleBlock.anchorMax = new Vector2(1, 1); titleBlock.pivot = new Vector2(0, 1);
+        titleBlock.anchoredPosition = new Vector2(130, -150); titleBlock.sizeDelta = new Vector2(-260, 220);
+        var title = MenuUI.Text(titleBlock, th.title, th.titleSize, th.textColor, TextAlignmentOptions.TopLeft, th.TitleFont);
+        MenuUI.Stretch(title.rectTransform);
+        title.characterSpacing = 10;
+        title.fontStyle = FontStyles.Bold;
+        var titleShadow = title.gameObject.AddComponent<Shadow>();
+        titleShadow.effectColor = new Color(0, 0, 0, 0.6f);
+        titleShadow.effectDistance = new Vector2(3, -3);
+        var line = MenuUI.Image("Line", titleBlock, th.accentColor);
+        line.rectTransform.anchorMin = line.rectTransform.anchorMax = new Vector2(0, 1);
+        line.rectTransform.pivot = new Vector2(0, 1);
+        line.rectTransform.anchoredPosition = new Vector2(4, -th.titleSize * 1.15f);
+        line.rectTransform.sizeDelta = new Vector2(120, 4);
+        var sub = MenuUI.Text(titleBlock, th.subtitle, 26, th.dimTextColor, TextAlignmentOptions.TopLeft);
+        sub.rectTransform.anchorMin = new Vector2(0, 1); sub.rectTransform.anchorMax = new Vector2(1, 1);
+        sub.rectTransform.pivot = new Vector2(0, 1);
+        sub.rectTransform.anchoredPosition = new Vector2(4, -th.titleSize * 1.15f - 22); sub.rectTransform.sizeDelta = new Vector2(0, 40);
+        sub.characterSpacing = 6;
+
+        // Buttons
+        menuPanel = MenuUI.Rect("Menu", root);
+        menuPanel.anchorMin = menuPanel.anchorMax = new Vector2(0, 0); menuPanel.pivot = new Vector2(0, 0);
+        menuPanel.anchoredPosition = new Vector2(104, 150); menuPanel.sizeDelta = new Vector2(620, 420);
+        menuGroup = menuPanel.gameObject.AddComponent<CanvasGroup>();
+        var col = MenuUI.Column(menuPanel, 2);
+        col.childAlignment = TextAnchor.LowerLeft;
+
+        if (SaveSystem.HasSave(gameScene))
+            MenuUI.MenuButton(menuPanel, "CONTINUE", () => Play(true), 44);
+        MenuUI.MenuButton(menuPanel, "NEW GAME", () => Play(false), 44);
+        MenuUI.MenuButton(menuPanel, "SETTINGS", OpenSettings, 44);
+        MenuUI.MenuButton(menuPanel, "QUIT", Quit, 44);
+
+        var ver = MenuUI.Text(root, "v" + Application.version, 18, th.dimTextColor, TextAlignmentOptions.BottomRight);
+        ver.rectTransform.anchorMin = ver.rectTransform.anchorMax = ver.rectTransform.pivot = new Vector2(1, 0);
+        ver.rectTransform.anchoredPosition = new Vector2(-30, 24); ver.rectTransform.sizeDelta = new Vector2(400, 30);
+    }
+
+    static Texture2D Gradient()
+    {
+        var tex = new Texture2D(64, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+        for (int x = 0; x < 64; x++)
+        {
+            float a = Mathf.Pow(1f - x / 63f, 1.6f) * 0.78f;
+            tex.SetPixel(x, 0, new Color(0.02f, 0.03f, 0.03f, a));
+        }
+        tex.Apply();
+        return tex;
+    }
+
+    void Update()
+    {
+        float dt = Time.unscaledDeltaTime;
+        t += dt;
+        intro = Mathf.MoveTowards(intro, 1f, dt * 0.8f);
+        float e = 1f - Mathf.Pow(1f - intro, 3f);
+
+        // Background: slow zoom + drift.
+        if (background != null)
+        {
+            float m = Th.backgroundMotion;
+            float s = 1f + m * (0.6f + 0.4f * Mathf.Sin(t * 0.05f));
+            background.rectTransform.localScale = new Vector3(s, s, 1f);
+            background.rectTransform.anchoredPosition = new Vector2(Mathf.Sin(t * 0.031f), Mathf.Cos(t * 0.023f)) * 900f * m;
+        }
+        if (menuGroup != null) menuGroup.alpha = settings == null ? e : 0f;
+        if (titleBlock != null) titleBlock.anchoredPosition = new Vector2(130 - 40 * (1 - e), -150);
+        if (music != null && !loading) music.volume = Mathf.MoveTowards(music.volume, Th.menuMusicVolume * GameSettings.MasterVolume, dt * 0.3f);
+
+        if (settings != null && GameInput.GetKeyDown(KeyCode.Escape)) CloseSettings();
+    }
+
+    void OpenSettings()
+    {
+        menuPanel.gameObject.SetActive(false);
+        titleBlock.gameObject.SetActive(false);
+        settings = SettingsPanel.Create(canvas.transform, CloseSettings);
+    }
+
+    void CloseSettings()
+    {
+        if (settings == null) return;
+        Destroy(settings.gameObject);
+        settings = null;
+        PlayerPrefs.Save();
+        menuPanel.gameObject.SetActive(true);
+        titleBlock.gameObject.SetActive(true);
+    }
+
+    void Play(bool continueSave)
+    {
+        if (loading) return;
+        if (!Application.CanStreamedLevelBeLoaded(gameScene))
+        {
+            Debug.LogError($"Main Menu: scene '{gameScene}' is not in File > Build Profiles (scene list).");
+            return;
+        }
+        loading = true;
+        StartCoroutine(Load(continueSave));
+    }
+
+    IEnumerator Load(bool continueSave)
+    {
+        var th = Th;
+        var cover = MenuUI.Image("Loading", canvas.transform, new Color(0.02f, 0.03f, 0.03f, 0f), true);
+        MenuUI.Stretch(cover.rectTransform);
+        var label = MenuUI.Text(cover.transform, "LOADING", 30, th.textColor, TextAlignmentOptions.BottomRight);
+        label.rectTransform.anchorMin = label.rectTransform.anchorMax = label.rectTransform.pivot = new Vector2(1, 0);
+        label.rectTransform.anchoredPosition = new Vector2(-70, 70); label.rectTransform.sizeDelta = new Vector2(600, 50);
+        label.characterSpacing = 10;
+        var bar = MenuUI.Image("Bar", cover.transform, th.accentColor);
+        bar.rectTransform.anchorMin = new Vector2(0, 0); bar.rectTransform.anchorMax = new Vector2(0, 0); bar.rectTransform.pivot = new Vector2(0, 0);
+        bar.rectTransform.sizeDelta = new Vector2(0, 4);
+
+        for (float a = 0; a < 1f; a += Time.unscaledDeltaTime * 3f)
+        {
+            cover.color = new Color(cover.color.r, cover.color.g, cover.color.b, a);
+            label.alpha = a;
+            if (music != null) music.volume *= 0.9f;
+            yield return null;
+        }
+        cover.color = new Color(cover.color.r, cover.color.g, cover.color.b, 1f);
+
+        if (continueSave)
+        {
+            SaveSystem.LoadScene(gameScene);
+            yield break;
+        }
+        var op = SceneManager.LoadSceneAsync(gameScene);
+        while (!op.isDone)
+        {
+            bar.rectTransform.sizeDelta = new Vector2(((RectTransform)canvas.transform).rect.width * Mathf.Clamp01(op.progress / 0.9f), 4);
+            label.text = "LOADING  " + Mathf.RoundToInt(Mathf.Clamp01(op.progress / 0.9f) * 100) + "%";
+            yield return null;
+        }
+    }
+
+    static void Quit()
+    {
+        PlayerPrefs.Save();
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
+    }
+}

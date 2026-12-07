@@ -40,6 +40,7 @@ public static class SaveSystem
 
     static string PathFor(string scene) => Path.Combine(Application.persistentDataPath, "save_" + scene + ".json");
     public static bool HasSave() => File.Exists(PathFor(SceneManager.GetActiveScene().name));
+    public static bool HasSave(string scene) => File.Exists(PathFor(scene));
 
     public static bool Save()
     {
@@ -91,9 +92,12 @@ public static class SaveSystem
     }
 
     /// <summary>Reloads the scene and puts everything back the way it was saved.</summary>
-    public static void Load()
+    public static void Load() => LoadScene(SceneManager.GetActiveScene().name);
+
+    /// <summary>Loads that scene and puts back its saved game (used by the main menu's Continue).</summary>
+    public static void LoadScene(string scene)
     {
-        string scene = SceneManager.GetActiveScene().name, path = PathFor(scene);
+        string path = PathFor(scene);
         if (!File.Exists(path)) { BuildingPlacer.ShowMessage("No saved game yet: save in a shelter"); return; }
         try { pending = JsonUtility.FromJson<Data>(File.ReadAllText(path)); }
         catch (Exception e) { Debug.LogError("SaveSystem: bad save file: " + e.Message); return; }
