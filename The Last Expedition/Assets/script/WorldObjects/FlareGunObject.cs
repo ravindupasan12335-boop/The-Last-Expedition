@@ -208,6 +208,7 @@ public class FlareGunObject : WorldObject
         p.burnTime = flareBurnTime;
         p.fadeTime = flareFadeTime;
         p.intensity = flareLightIntensity;
+        FlareFX.Attach(flare, flareColor); // red smoke trail, sparks, burst in the sky that lights the area
     }
 
     GameObject MakeFlare(Vector3 pos, Vector3 dir)
@@ -237,18 +238,7 @@ public class FlareGunObject : WorldObject
         light.intensity = flareLightIntensity;
         light.range = flareLightRange;
 
-        var trail = go.AddComponent<TrailRenderer>();
-        trail.time = 0.6f;
-        trail.startWidth = flareSize * 1.5f;
-        trail.endWidth = 0f;
-        trail.minVertexDistance = 0.1f;
-        trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
-        if (unlit != null) trail.sharedMaterial = new Material(unlit) { color = flareColor };
-        var g = new Gradient();
-        g.SetKeys(new[] { new GradientColorKey(Color.Lerp(flareColor, Color.white, 0.5f), 0f), new GradientColorKey(flareColor, 1f) },
-                  new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });
-        trail.colorGradient = g;
+        // (no trail renderer: FlareFX gives it red smoke, sparks and a glow instead)
         return go;
     }
 

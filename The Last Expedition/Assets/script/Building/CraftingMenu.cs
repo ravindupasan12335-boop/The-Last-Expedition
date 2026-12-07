@@ -128,6 +128,7 @@ public class CraftingMenu : MonoBehaviour
         crafting = null;
         var made = new List<GameObject>();
         for (int i = 0; i < r.resultAmount; i++) made.Add(Give(r.resultPrefab));
+        CraftFX.Crafted(r); // shavings / grit of what it was made from, and a glint
         yield return null; // picked-up world items are removed at the end of the frame
         bool allTaken = true;
         foreach (GameObject go in made)

@@ -282,6 +282,8 @@ public class FirstPersonViewModel : MonoBehaviour
             {
                 h.rigidbody.AddForceAtPosition(from.forward * swingForce, h.point, ForceMode.Impulse);
             }
+            WoodChopFX.AxeHit(h, from.position, from.forward); // wood chips and sawdust when it's a tree
+            HitFX.MeleeHit(h, from.position, from.forward); // blood, sparks or dust: what it hit
             HarvestablePalmTree tree = h.collider.GetComponentInParent<HarvestablePalmTree>();
             if (tree != null)
             {

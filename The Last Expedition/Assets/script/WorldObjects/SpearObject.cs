@@ -226,6 +226,7 @@ public class SpearObject : WorldObject       // ": WorldObject" puts it in the d
 
         flying = true;
         flightTime = 0f;
+        ProjectileTrailFX.Attach(transform, () => flying); // faint air trail while it flies
         rb.useGravity = false; // our own gravity (Gravity Scale) while flying
         rb.angularVelocity = Vector3.zero;
 
@@ -317,6 +318,7 @@ public class SpearObject : WorldObject       // ": WorldObject" puts it in the d
                 h.rigidbody.AddForceAtPosition(from.forward * stabPush, h.point, ForceMode.Impulse);
             h.collider.SendMessageUpwards("OnSpearHit", h, SendMessageOptions.DontRequireReceiver);
             PlaySound(stabHitSound, h.point);
+            HitFX.MeleeHit(h, from.position, from.forward, 1f, true); // blood, sparks, chips or dust
             break;
         }
     }
@@ -392,6 +394,7 @@ public class SpearObject : WorldObject       // ": WorldObject" puts it in the d
             if (target != null && target != this && impactHits > 0) target.Hit(contact.point, dir, impactHits);
             if (collision.rigidbody != null && !collision.rigidbody.isKinematic && impactPush > 0f)
                 collision.rigidbody.AddForceAtPosition(dir * impactPush, contact.point, ForceMode.Impulse);
+            HitFX.Hit(collision.collider, contact.point, contact.normal, dir, Mathf.Clamp(speed / Mathf.Max(1f, minStickSpeed * 1.5f), 0.4f, 1.3f)); // thrown impact
         }
 
         // Stick in if it hit tip-first, fast enough, on a stickable layer.

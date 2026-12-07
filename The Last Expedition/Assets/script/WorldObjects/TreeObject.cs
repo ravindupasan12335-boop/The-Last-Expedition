@@ -47,6 +47,7 @@ public class TreeObject : WorldObject
     {
         falling = true;
         PlaySound(fallSound, transform.position);
+        WoodChopFX.TreeFalls(gameObject); // leaves shower off the canopy as it falls
 
         foreach (MeshCollider mc in GetComponentsInChildren<MeshCollider>()) mc.convex = true; // a moving body needs convex colliders
         if (!TryGetComponent(out Rigidbody rb)) rb = gameObject.AddComponent<Rigidbody>();

@@ -278,6 +278,8 @@ public class FireaxeObject : WorldObject
 
             PlaySound(swingHitSound, h.point);
             SpawnEffect(swingHitEffect, h.point, -h.normal);
+            WoodChopFX.AxeHit(h, from.position, from.forward); // wood chips and sawdust when it's a tree
+            HitFX.MeleeHit(h, from.position, from.forward); // blood, sparks or dust: what it hit
 
             HarvestablePalmTree tree = ChopsPalmTrees ? h.collider.GetComponentInParent<HarvestablePalmTree>() : null;
             if (tree != null)

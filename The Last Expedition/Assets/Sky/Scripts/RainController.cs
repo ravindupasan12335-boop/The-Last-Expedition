@@ -73,6 +73,7 @@ public class RainController : MonoBehaviour
 
     [Header("Read Only")]
     [SerializeField] private float visibleIntensity;
+    public float VisibleIntensity => visibleIntensity;
 
     private ParticleSystem rainPS;
     private ParticleSystemRenderer rainRenderer;
@@ -200,6 +201,11 @@ public class RainController : MonoBehaviour
             rainPS.transform.rotation = Quaternion.identity;
         }
 
+        // Rings on the sea and ponds: as many as the drops actually falling per square metre
+        RainRippleFX.SetRain(visibleIntensity, dropsPerSecond * visibleIntensity / Mathf.Max(1f, areaSize * areaSize));
+        // Rain sheets in the distance and splashes on the ground and roofs
+        TropicalRainFX.SetRain(visibleIntensity, dropsPerSecond * visibleIntensity / Mathf.Max(1f, areaSize * areaSize), WindVelocity());
+
         // Audio
         if (audioSource != null)
         {
@@ -277,7 +283,7 @@ public class RainController : MonoBehaviour
 
         // Splashes
         var sub = rainPS.subEmitters;
-        sub.enabled = collideWithWorld && splashes;
+        sub.enabled = collideWithWorld && splashes && !TropicalRainFX.ReplacesBasicSplashes;   // TropicalRainFX draws better ones
 
         var sMain = splashPS.main;
         sMain.startLifetime = new ParticleSystem.MinMaxCurve(splashLifetime * 0.6f, splashLifetime);

@@ -146,6 +146,7 @@ public class BuildingPlacer : MonoBehaviour
             if (gb.finalPrefab == null) gb.finalPrefab = recipe.finalPrefab;
         }
         if (snapTarget != null) snapTarget.Occupied = true;
+        BuildFX.Placed(ghost); // dust puff around the footprint
         ShowMessage("Blueprint placed: look at a piece and press F to add the item it needs", 4f);
         CancelPlacing();
     }

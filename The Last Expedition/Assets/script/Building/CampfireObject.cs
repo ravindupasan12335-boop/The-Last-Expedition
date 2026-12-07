@@ -88,6 +88,7 @@ public class CampfireObject : MonoBehaviour, IInteractable
             loop.spatialBlend = 1f;
         }
         SetLit(litOnStart, false);
+        if (GetComponent<CampfireFX>() == null) gameObject.AddComponent<CampfireFX>(); // particle flames, embers and smoke
     }
 
     float FireHeight()

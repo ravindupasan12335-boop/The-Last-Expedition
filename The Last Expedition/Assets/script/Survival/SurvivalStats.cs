@@ -142,6 +142,7 @@ public class SurvivalStats : MonoBehaviour
     {
         if (IsDead || amount <= 0f) return;
         health = Mathf.Max(0f, health - amount);
+        DamageFX.Hit(amount, health / maxHealth); // blood drops on the screen
         if (health <= 0f)
         {
             IsDead = true;
@@ -158,7 +159,12 @@ public class SurvivalStats : MonoBehaviour
         water = Mathf.Clamp(water + waterAmount, 0f, maxWater);
         stamina = Mathf.Clamp(stamina + staminaAmount, 0f, maxStamina);
         if (healthAmount < 0f) Damage(-healthAmount);
-        else if (!IsDead) health = Mathf.Min(maxHealth, health + healthAmount);
+        else if (!IsDead)
+        {
+            float before = health;
+            health = Mathf.Min(maxHealth, health + healthAmount);
+            if (health > before) HealFX.Flash(health - before); // white healing flash on the screen
+        }
     }
 
     // Called by the game's actions. Each returns false (and shows "Too tired") when there isn't enough stamina.

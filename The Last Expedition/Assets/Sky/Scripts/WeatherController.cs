@@ -34,6 +34,13 @@ public class WeatherController : MonoBehaviour
     public WeatherProfile cloudy = WeatherProfile.DefaultCloudy();
     public WeatherProfile darkCloudy = WeatherProfile.DefaultDarkCloudy();
     public WeatherProfile rainy = WeatherProfile.DefaultRainy();
+    [Tooltip("The daily storms the WeatherDirector picks from.")]
+    public WeatherProfile rainOnly = WeatherProfile.DefaultRain();
+    public WeatherProfile dryThunder = WeatherProfile.DefaultDryThunder();
+    public WeatherProfile thunderstorm = WeatherProfile.DefaultThunderstorm();
+    [Tooltip("The thunderstorm borrows the Dry Thunder sky, clouds, light and fog; only its rain and lightning come from the Thunderstorm profile.")]
+    public bool thunderstormUsesDryThunderSky = true;
+    private readonly WeatherProfile stormMix = new WeatherProfile();
 
     [Header("References")]
     public DynamicSkyController sky;
@@ -55,6 +62,11 @@ public class WeatherController : MonoBehaviour
     [Header("Read Only")]
     [SerializeField] private float transitionProgress = 1f;
     [SerializeField] private float secondsUntilNextChange;
+
+    // Extra fog laid over the weather (the WeatherDirector's morning / night fog). Not saved, set every frame.
+    [System.NonSerialized] public float extraFogDensity;
+    [System.NonSerialized] public float extraFogBlend;
+    [System.NonSerialized] public Color extraFogColor = Color.grey;
 
     /// <summary>The blended, currently active weather values.</summary>
     public WeatherProfile Current { get; private set; } = new WeatherProfile();
@@ -81,8 +93,20 @@ public class WeatherController : MonoBehaviour
         {
             case WeatherType.DarkCloudy: return darkCloudy;
             case WeatherType.Rainy: return rainy;
+            case WeatherType.Rain: return rainOnly;
+            case WeatherType.DryThunder: return dryThunder;
+            case WeatherType.Thunderstorm: return thunderstormUsesDryThunderSky ? StormMix() : thunderstorm;
             default: return cloudy;
         }
+    }
+
+    // Dry Thunder's sky and atmosphere with the Thunderstorm's rain and lightning
+    private WeatherProfile StormMix()
+    {
+        stormMix.SetLerp(dryThunder, dryThunder, 1f);
+        stormMix.rainIntensity = thunderstorm.rainIntensity;
+        stormMix.lightningPerMinute = thunderstorm.lightningPerMinute;
+        return stormMix;
     }
 
     /// <summary>Change weather from code.</summary>
@@ -260,9 +284,11 @@ public class WeatherController : MonoBehaviour
             float sunsetF = sky != null ? sky.SunsetFactor : 0f;
             Color fogCol = Color.Lerp(Current.fogNightColor, Current.fogDayColor, dayF);
             if (sky != null) fogCol = Color.Lerp(fogCol, sky.CurrentHorizonColor, sunsetF * fogSunsetBlend);
+            fogCol = Color.Lerp(fogCol, extraFogColor, Mathf.Clamp01(extraFogBlend));
             fogCol += flashCol * flash * 0.1f;
 
             float density = Current.fogDensity * fogDensityMultiplier;
+            density += extraFogDensity;
             RenderSettings.fog = density > 0.00001f;
             RenderSettings.fogMode = fogMode;
             RenderSettings.fogDensity = density;

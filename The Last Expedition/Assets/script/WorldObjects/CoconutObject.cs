@@ -68,6 +68,7 @@ public class CoconutObject : MonoBehaviour
         {
             if (stats != null) stats.Restore(0f, stats.maxWater * drinkWaterPercent / 100f, 0f, 0f);
             PlaySound(drinkSound);
+            ConsumeFX.Drink("Coconut"); // drops spilling from the mouth
             BuildingPlacer.ShowMessage($"Drank the coconut   Water +{drinkWaterPercent:0}%", 2f);
             stage = Stage.Empty;
             ApplyName();
@@ -76,6 +77,7 @@ public class CoconutObject : MonoBehaviour
 
         if (stats != null) stats.Restore(stats.maxHunger * eatHungerPercent / 100f, 0f, 0f, 0f);
         PlaySound(eatSound);
+        ConsumeFX.Eat("Coconut"); // crumbs
         BuildingPlacer.ShowMessage($"Ate the coconut   Hunger +{eatHungerPercent:0}%", 2f);
         return true;
     }

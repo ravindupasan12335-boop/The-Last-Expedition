@@ -199,6 +199,7 @@ public class HarvestablePalmTree : MonoBehaviour
         currentFallAngle = 0f;
         currentAngularSpeed = initialFallSpeed;
         currentDropSpeed = 0f;
+        WoodChopFX.TreeFalls(gameObject); // leaves shower off the canopy as it falls
 
         // 4. Spawn stump right on the anchor spot
         GameObject spawnedStump = null;

@@ -680,6 +680,7 @@ public class InventoryUIController : MonoBehaviour
 
         SurvivalStats stats = SurvivalStats.Instance;
         if (stats != null) stats.Restore(data.hungerRestore, data.waterRestore, data.healthRestore, data.staminaRestore);
+        ConsumeFX.Consumed(data.itemName, data.useVerb, data.hungerRestore, data.waterRestore); // crumbs or drink drops
         if (data.useSound != null && Camera.main != null) AudioSource.PlayClipAtPoint(data.useSound, Camera.main.transform.position);
         BuildingPlacer.ShowMessage($"{data.useVerb} {data.itemName}   {data.EffectsText}", 2f);
         RefreshInventoryUI();
