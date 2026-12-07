@@ -50,7 +50,8 @@ public class FacilityPower : MonoBehaviour
             Bounds b = BuildingBounds();
             foreach (Light l in FindObjectsByType<Light>(FindObjectsSortMode.None))
                 if (l.type != LightType.Directional && !found.Contains(l) && b.Contains(l.transform.position)
-                    && l.GetComponentInParent<Cube_Player_Movement>() == null) found.Add(l);   // never the player's torch
+                    && l.GetComponentInParent<Cube_Player_Movement>() == null      // never the player's torch
+                    && l.GetComponentInParent<GeneratorPowered>() == null) found.Add(l); // those power themselves
         }
         foreach (Light l in found)
         {

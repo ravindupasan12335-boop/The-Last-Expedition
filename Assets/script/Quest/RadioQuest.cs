@@ -33,6 +33,11 @@ public static class RadioQuest
     public const string RadioTuned = "radio_tuned";
     /// <summary>Intro: "Search the facility" until the player walks up to the radio (set by the tracker).</summary>
     public const string RadioFound = "radio_found";
+    // quest 2 "Answer the call" (after the voice on the radio): walkie-talkie + two signal spots
+    public const string WalkieTaken = "has_walkie";
+    public const string SignalOne = "walkie_signal_1";
+    public const string SignalTwo = "walkie_signal_2";
+    public const string RadioQuestTitle = "RESTORE THE RADIO", CallQuestTitle = "ANSWER THE CALL";
 
     static readonly HashSet<string> done = new HashSet<string>();
 
@@ -61,7 +66,7 @@ public static class RadioQuest
         public string text, key; public Kind kind; public string[] items; public string partShown, partHidden;
     }
 
-    public class Stage { public string title, where; public Objective[] objectives; }
+    public class Stage { public string title, where; public Objective[] objectives; public string quest = RadioQuestTitle; }
 
     static Objective Find(string text, string key, params string[] items) =>
         new Objective { text = text, key = key, kind = Kind.Item, items = items };
@@ -97,7 +102,32 @@ public static class RadioQuest
         new Stage { title = "Establish communication", where = "Back at the radio desk: the script sheet and the dial", objectives = new[] {
             Do("Read the radio script", ScriptRead),
             Do("Turn the dial to the right frequency", RadioTuned) } },
+
+        // ---- quest 2: the voice asked for a field radio. Signal spots: WalkieSignalPoint (key SignalOne / SignalTwo).
+        new Stage { quest = CallQuestTitle, title = "Take the walkie-talkie", where = "The radio desk - the field radio beside the MR300", objectives = new[] {
+            Find("Take the walkie-talkie", WalkieTaken, "walkietalkie") } },
+        new Stage { quest = CallQuestTitle, title = "Find the first signal", where = "Follow the static on the walkie-talkie", objectives = new[] {
+            Do("Answer the call (walkie-talkie in hand)", SignalOne) } },
+        new Stage { quest = CallQuestTitle, title = "Find the second signal", where = "Follow the static on the walkie-talkie", objectives = new[] {
+            Do("Answer the call (walkie-talkie in hand)", SignalTwo) } },
     };
+
+    /// <summary>First stage index of the quest that stage s belongs to, and how many stages that quest has.</summary>
+    public static void QuestRange(int s, out int first, out int count)
+    {
+        s = Mathf.Clamp(s, 0, Stages.Length - 1);
+        string q = Stages[s].quest;
+        first = s; while (first > 0 && Stages[first - 1].quest == q) first--;
+        count = 0; while (first + count < Stages.Length && Stages[first + count].quest == q) count++;
+    }
+
+    /// <summary>The stage (index) whose objectives include this key, or -1.</summary>
+    public static int StageOf(string key)
+    {
+        for (int s = 0; s < Stages.Length; s++)
+            foreach (Objective o in Stages[s].objectives) if (o.key == key) return s;
+        return -1;
+    }
 
     /// <summary>Index of the first stage that isn't finished; Stages.Length = all done.</summary>
     public static int CurrentStage
@@ -118,7 +148,11 @@ public static class RadioQuest
             foreach (Objective o in st.objectives)
             {
                 if (IsDone(o.key)) continue;
-                if (o.kind == Kind.Item) { foreach (string w in o.items) if (OwnedName(counter, w) != null) { Complete(o.key); break; } }
+                if (o.kind == Kind.Item)
+                {
+                    int need = NeededAmount(o);
+                    foreach (string w in o.items) if (OwnedCount(counter, w) >= need) { Complete(o.key); break; }
+                }
                 else if (o.partShown != null) { var p = RadioQuestPart.Find(o.partShown); if (p != null && p.gameObject.activeInHierarchy) Complete(o.key); }
                 else if (o.partHidden != null) { var p = RadioQuestPart.Find(o.partHidden); if (p != null && !p.gameObject.activeInHierarchy) Complete(o.key); }
             }
@@ -139,6 +173,58 @@ public static class RadioQuest
             foreach (string w in ws) if (w.Length > 0 && n.Contains(w)) return kv.Key;
         }
         return null;
+    }
+
+    /// <summary>How many of the items matching these words ("gasoline", "powercable|cable") the player has in all.</summary>
+    public static int OwnedCount(InventoryItemCounter counter, string words)
+    {
+        if (counter == null || string.IsNullOrEmpty(words)) return 0;
+        string[] ws = words.Split('|');
+        int n = 0;
+        foreach (var kv in counter.Counts)
+        {
+            if (kv.Value <= 0) continue;
+            string s = Squash(kv.Key);
+            foreach (string w in ws) if (w.Length > 0 && s.Contains(w)) { n += kv.Value; break; }
+        }
+        return n;
+    }
+
+    /// <summary>Uses up this many of the matching items (from several stacks if needed). Returns how many were taken.</summary>
+    public static int Take(InventoryItemCounter counter, string words, int amount)
+    {
+        int taken = 0;
+        while (taken < amount)
+        {
+            string name = OwnedName(counter, words);
+            if (name == null || !counter.RemoveItem(name, 1)) break;
+            taken++;
+        }
+        return taken;
+    }
+
+    /// <summary>
+    /// How many of an objective's items the stage's repair steps use up (gasoline x 4 -> 4), at least 1.
+    /// A "Find ..." objective is ticked only once the player has that many.
+    /// </summary>
+    public static int NeededAmount(Objective o)
+    {
+        int n = 1;
+        if (o == null || o.items == null) return n;
+        foreach (RadioRepairStep s in Object.FindObjectsByType<RadioRepairStep>(FindObjectsSortMode.None))
+            foreach (string w in o.items) n = Mathf.Max(n, s.AmountNeeded(w));
+        return n;
+    }
+
+    /// <summary>The objective's line in the tracker: "Find gasoline (1/4)" while more than one is needed.</summary>
+    public static string ObjectiveText(Objective o, InventoryItemCounter counter)
+    {
+        if (o.kind != Kind.Item || IsDone(o.key)) return o.text;
+        int need = NeededAmount(o);
+        if (need <= 1) return o.text;
+        int have = 0;
+        foreach (string w in o.items) have = Mathf.Max(have, OwnedCount(counter, w));
+        return $"{o.text} ({Mathf.Min(have, need)}/{need})";
     }
 
     /// <summary>The player's inventory counter (where pickups go).</summary>
@@ -291,6 +377,8 @@ public class RadioQuestTracker : MonoBehaviour
                         RadioScrew screw = step.GetComponent<RadioScrew>();
                         int left = screw != null ? screw.Remaining() : 0;
                         if (why.Length == 0 && left > 0) why = $"{left} screw{(left == 1 ? "" : "s")} left";
+                        string tool = step.HandTool();
+                        if (why.Length == 0 && screw == null && !RadioRepairStep.Holding(tool)) why = $"Take the {RadioRepairStep.Pretty(tool)} in hand";
                     }
                     text = $"<color=#ffa040>{key}</color> {step.action}" + (why.Length > 0 ? $"\n<size=16><color=#ff8a5c>{why}</color></size>" : "");
                 }
@@ -310,7 +398,11 @@ public class RadioQuestTracker : MonoBehaviour
             Camera cam = player != null ? player.GetComponentInChildren<Camera>() : null;
             if (cam == null || !cam.isActiveAndEnabled) cam = Camera.main;
             if (player != null && cam != null)
-                RadioScrew.Click(player.LookTarget(), cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)));
+            {
+                GameObject look = player.LookTarget();
+                if (!RadioScrew.Click(look, cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f))))
+                    RadioRepairStep.Click(look);   // spanner / wrench / hammer / screwdriver steps
+            }
         }
 
         if (Time.unscaledTime >= nextRefresh)
@@ -327,9 +419,10 @@ public class RadioQuestTracker : MonoBehaviour
             RadioQuest.Refresh(counter);
             int now = RadioQuest.CurrentStage;
             if (Discovered && now > before && before < RadioQuest.Stages.Length)
-                BuildingPlacer.ShowMessage(now >= RadioQuest.Stages.Length
-                    ? "Radio restored - a signal is coming through"
-                    : $"Stage complete: {RadioQuest.Stages[before].title}", 3f);
+                BuildingPlacer.ShowMessage(now >= RadioQuest.Stages.Length ? "Quest complete: " + RadioQuest.Stages[before].quest
+                    : RadioQuest.Stages[now].quest != RadioQuest.Stages[before].quest
+                        ? $"Quest complete: {RadioQuest.Stages[before].quest}\nNew quest: {RadioQuest.Stages[now].quest}"
+                        : $"Stage complete: {RadioQuest.Stages[before].title}", 4f);
             Redraw(now);
         }
 
@@ -337,7 +430,9 @@ public class RadioQuestTracker : MonoBehaviour
         if (finished && finishedAt < 0f) finishedAt = Time.unscaledTime;
         float fade = finished ? Mathf.Clamp01(1f - (Time.unscaledTime - finishedAt - 6f) / 2f) : 1f;   // fades away 6 s after the end
         canvas.enabled = !MenuHud.Covering;
-        bool showPanel = near && !hidden && fade > 0f;
+        bool away = !finished && RadioQuest.Stages[RadioQuest.CurrentStage].quest != RadioQuest.RadioQuestTitle;   // quest 2 is out in the world
+        bool showPanel = (near || away) && !hidden && fade > 0f;
+        if (away && canvas.enabled && Time.unscaledTime >= nextSignal) { nextSignal = Time.unscaledTime + 0.25f; UpdateSignalLine(); }
         if (panel.gameObject.activeSelf != showPanel) panel.gameObject.SetActive(showPanel);
         group.alpha = fade;
         if (canvas.enabled) UpdateHint();
@@ -383,6 +478,19 @@ public class RadioQuestTracker : MonoBehaviour
         BuildingPlacer.ShowMessage("You found the radio. It's dead - time to get it working.", 4f);
     }
 
+    float nextSignal;
+    string whereBase = "";
+
+    /// <summary>Quest 2: "Go to" line plus signal bars while the walkie-talkie is in hand.</summary>
+    void UpdateSignalLine()
+    {
+        WalkieSignalPoint point = WalkieSignalPoint.Active();
+        if (point == null) { whereLine.text = whereBase; return; }
+        if (WalkieTalkieItem.InHand() == null) { whereLine.text = whereBase + "\nTake the walkie-talkie in hand to pick up the signal"; return; }
+        int bars = point.Bars(player != null ? player.transform.position : point.transform.position);
+        whereLine.text = whereBase + "\nSignal  " + new string('■', bars) + new string('□', 5 - bars) + (bars >= 5 ? "  - right here" : "");
+    }
+
     void Redraw(int stage)
     {
         if (!RadioQuest.IsDone(RadioQuest.RadioFound) && stage < RadioQuest.Stages.Length)
@@ -399,25 +507,29 @@ public class RadioQuestTracker : MonoBehaviour
         }
         var sb = new System.Text.StringBuilder();
         if (stage < RadioQuest.Stages.Length)
-            foreach (var o in RadioQuest.Stages[stage].objectives) sb.Append(RadioQuest.IsDone(o.key) ? '1' : '0');
+            foreach (var o in RadioQuest.Stages[stage].objectives) sb.Append(RadioQuest.ObjectiveText(o, counter)).Append(RadioQuest.IsDone(o.key) ? '1' : '0');
         string state = stage + ":" + sb;
         if (state == shownState) return;
         shownState = state;
 
         if (stage >= RadioQuest.Stages.Length)
         {
-            stageLine.text = "Radio restored";
+            stageLine.text = "Base Camp knows where you are";
             whereLine.text = "";
             foreach (var r in rows) r.row.SetActive(false);
             var last = Row(0); last.row.SetActive(true);
-            last.text.text = "A distant signal is coming through..."; last.text.color = TextCol;
+            last.text.text = "Hold out until the rescue arrives..."; last.text.color = TextCol;
             last.box.enabled = last.tick.enabled = false;
             return;
         }
 
         RadioQuest.Stage st = RadioQuest.Stages[stage];
-        stageLine.text = $"Stage {stage + 1}/{RadioQuest.Stages.Length}  –  {st.title}";
-        whereLine.text = "Go to: " + st.where;
+        RadioQuest.QuestRange(stage, out int first, out int count);
+        title.text = "QUEST  ·  " + st.quest;
+        stageLine.text = $"Stage {stage - first + 1}/{count}  –  {st.title}";
+        WalkieSignalPoint sp = WalkieSignalPoint.Active();
+        whereBase = "Go to: " + (sp != null && !string.IsNullOrEmpty(sp.placeName) ? sp.placeName : st.where);
+        whereLine.text = whereBase;
         for (int i = 0; i < rows.Count; i++) rows[i].row.SetActive(i < st.objectives.Length);
         for (int i = 0; i < st.objectives.Length; i++)
         {
@@ -426,7 +538,7 @@ public class RadioQuestTracker : MonoBehaviour
             r.row.SetActive(true);
             r.box.enabled = true;
             r.tick.enabled = ok;
-            r.text.text = st.objectives[i].text;
+            r.text.text = RadioQuest.ObjectiveText(st.objectives[i], counter);
             r.text.color = ok ? DoneCol : TextCol;
         }
     }

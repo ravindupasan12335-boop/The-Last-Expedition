@@ -77,6 +77,8 @@ public class Cube_Player_Movement : MonoBehaviour
 
     [Header("Throw Charge Settings")]
     public KeyCode chargeThrowKey = KeyCode.G;
+    [Tooltip("Stones / rocks: hold this to charge a throw, let go to throw (a quick click does nothing). G still drops them.")]
+    public KeyCode stoneThrowKey = KeyCode.Mouse1;
     public float secondsToMaxCharge = 5f;
     public float minThrowForce = 5f;
     public float maxThrowForce = 22f;
@@ -565,8 +567,26 @@ public class Cube_Player_Movement : MonoBehaviour
         }
     }
 
-    /// <summary>Throw key for what is in hand: the spear uses its own (right mouse), everything else Charge Throw Key.</summary>
-    KeyCode CurrentChargeKey => HeldSpear != null ? HeldSpear.throwChargeKey : chargeThrowKey;
+    /// <summary>Throw key for what is in hand: the spear uses its own (right mouse), stones Stone Throw Key, everything else Charge Throw Key.</summary>
+    KeyCode CurrentChargeKey => HeldSpear != null ? HeldSpear.throwChargeKey : HeldStone ? stoneThrowKey : chargeThrowKey;
+
+    LiftableObject cachedStoneOwner;
+    bool cachedIsStone;
+
+    /// <summary>A stone / rock is in hand (RockObject, or named Stone / Rock).</summary>
+    bool HeldStone
+    {
+        get
+        {
+            if (heldObject != cachedStoneOwner)
+            {
+                cachedStoneOwner = heldObject;
+                string n = heldObject != null ? heldObject.objectName.ToLowerInvariant() : "";
+                cachedIsStone = heldObject != null && (heldObject.GetComponent<RockObject>() != null || n.Contains("stone") || n.Contains("rock"));
+            }
+            return cachedIsStone;
+        }
+    }
 
     void HandleRightClickPushPullOrCancel()
     {
@@ -762,6 +782,14 @@ public class Cube_Player_Movement : MonoBehaviour
             if (spear != null && isChargingThrow && !throwCancelled && releasePower < spear.minForceToThrow)
             {
                 // Quick click (not charged enough to throw): keep the spear in hand.
+                isChargingThrow = false;
+                chargeNormalized = 0f;
+                heldObject.ThrowCharge = 0f;
+                HideThrowChargeUI();
+            }
+            else if (isChargingThrow && !throwCancelled && Time.time - throwChargeStartTime < tapMaxSeconds && chargeKey != chargeThrowKey)
+            {
+                // quick right click with a stone: keep it in hand (G drops it)
                 isChargingThrow = false;
                 chargeNormalized = 0f;
                 heldObject.ThrowCharge = 0f;
@@ -1056,6 +1084,9 @@ public class Cube_Player_Movement : MonoBehaviour
         // Rocks decide by size (small -> inventory, normal -> hand, big -> too big) before their Liftable Object.
         RockObject rock = c.GetComponentInParent<RockObject>();
         if (rock != null && rock.isActiveAndEnabled) return rock;
+        // A walkie-talkie still locked by the radio quest answers F itself (shows why it can't be taken yet).
+        WalkieTalkieItem walkie = c.GetComponentInParent<WalkieTalkieItem>();
+        if (walkie != null && walkie.Locked) return walkie;
         return c.GetComponentInParent<IInteractable>();
     }
 

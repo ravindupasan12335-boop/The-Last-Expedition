@@ -461,7 +461,8 @@ public static class RadioQuestSetup
         if (go == null) { log.AppendLine($"  (no object for '{key}' - part missing)"); return null; }
         var s = Undo.AddComponent<RadioRepairStep>(go);
         s.key = key; s.stage = stage; s.action = action; s.doneMessage = done;
-        s.tools = tools ?? new string[0]; s.consume = consume ?? new string[0];
+        s.tools = tools ?? new string[0];
+        s.consumeItems = System.Array.ConvertAll(consume ?? new string[0], c => new RadioRepairStep.ItemAmount { item = c, amount = 1 });
         s.requires = requires ?? new string[0]; s.requiresMessage = requiresMsg;
         s.hide = hide ?? new GameObject[0]; s.show = show ?? new GameObject[0];
         log.AppendLine($"  {go.name}: [F] {action}");

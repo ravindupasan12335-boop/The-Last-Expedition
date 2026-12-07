@@ -5,8 +5,8 @@ using UnityEngine;
 /// STORY ITEMS in the inventory (with a Story Item script) and the crafting menu
 /// (B, or the Crafting button in the Tab inventory) is unlocked for the rest of the game (saved with the game).
 ///
-/// Until the book is found, crafting is locked - but only in scenes that have a Crafting Book in them,
-/// so a scene without one keeps crafting open as before.
+/// Until the book is found, crafting is locked (B and the inventory's Crafting button only show the locked message).
+/// Place it with Tools > Game Items > Place Crafting Book (open scene).
 /// </summary>
 [RequireComponent(typeof(Rigidbody))]
 public class CraftingBookObject : WorldObject, IInteractable
@@ -24,8 +24,14 @@ public class CraftingBookObject : WorldObject, IInteractable
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics() => Unlocked = false;
 
-    /// <summary>True when crafting is not allowed yet: a book is in the scene and has not been picked up.</summary>
-    public static bool Locked => !Unlocked && FindAnyObjectByType<CraftingBookObject>(FindObjectsInactive.Include) != null;
+    /// <summary>
+    /// Off = crafting needs the book in every scene (the game rule). On = scenes without a Crafting Book in them keep
+    /// crafting open (handy for test scenes).
+    /// </summary>
+    public static bool OpenInScenesWithoutBook = false;
+
+    /// <summary>True when crafting is not allowed yet: the book (journal) has not been picked up.</summary>
+    public static bool Locked => !Unlocked && (!OpenInScenesWithoutBook || FindAnyObjectByType<CraftingBookObject>(FindObjectsInactive.Include) != null);
 
     /// <summary>Message for a locked crafting menu (from the book in the scene).</summary>
     public static string LockedMessage

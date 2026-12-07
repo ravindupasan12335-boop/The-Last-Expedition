@@ -1,0 +1,231 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &9106429147787152836
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 098606ab42f9548428b1d8a20be4cfa8, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 3.815
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 098606ab42f9548428b1d8a20be4cfa8, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.674
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 098606ab42f9548428b1d8a20be4cfa8, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.692
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 098606ab42f9548428b1d8a20be4cfa8, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.69930214
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 098606ab42f9548428b1d8a20be4cfa8, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.690529
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 098606ab42f9548428b1d8a20be4cfa8, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.161213
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 098606ab42f9548428b1d8a20be4cfa8, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.0903146
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 098606ab42f9548428b1d8a20be4cfa8, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: -84.209
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 098606ab42f9548428b1d8a20be4cfa8, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 266.796
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 098606ab42f9548428b1d8a20be4cfa8, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: -287.312
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 098606ab42f9548428b1d8a20be4cfa8, type: 3}
+      propertyPath: m_Name
+      value: SM_PowerCable (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 098606ab42f9548428b1d8a20be4cfa8, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 85
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 098606ab42f9548428b1d8a20be4cfa8, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4425169260912905421}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 098606ab42f9548428b1d8a20be4cfa8, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 821977871919130124}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 098606ab42f9548428b1d8a20be4cfa8, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 808867614358834689}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 098606ab42f9548428b1d8a20be4cfa8, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 110351250666099995}
+  m_SourcePrefab: {fileID: 100100000, guid: 098606ab42f9548428b1d8a20be4cfa8, type: 3}
+--- !u!1 &8260130436635750549 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 098606ab42f9548428b1d8a20be4cfa8, type: 3}
+  m_PrefabInstance: {fileID: 9106429147787152836}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &4425169260912905421
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8260130436635750549}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bda361ede77c8014bb37d0559a519b93, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LiftableObject
+  objectName: PowerCable
+  attackPower: 0
+  maxDurability: 0
+  durability: -1
+  weight: 2
+  maxRayLiftWeight: 12
+  baseFollowSpeed: 14
+  minWeightFactor: 0.25
+  pushPullSpeed: 4.5
+  pushTurnSpeed: 85
+  minHeavyMoveFactor: 0.35
+  orbitObstacleMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  holdInHand: 0
+  handPosition: {x: 0.22, y: -0.22, z: 0.5}
+  handPositionWithAxe: {x: -0.24, y: -0.22, z: 0.5}
+  handEuler: {x: 10, y: 20, z: 0}
+  maxSizeInHand: 0.3
+  handScale: 1
+  useOwnGrip: 0
+  gripPositionOffset: {x: 0.03, y: -0.07, z: -0.08}
+  gripRotationOffset: {x: 0, y: 0, z: 90}
+  useOwnArmPose: 0
+  ownElbowHint: {x: 0.45, y: -0.5, z: 0.05}
+  ownFingerCurl: {x: 35, y: 45, z: 30}
+  ownThumbCurl: {x: 10, y: 20, z: 20}
+  ownArmIKWeight: 1
+  chargePullBack: {x: 0.06, y: 0.08, z: -0.18}
+  chargePullBackEuler: {x: -25, y: 0, z: 0}
+  swayRotation: 0.03
+  swayPosition: 0.0002
+  swayRoll: 0.6
+  maxSwayAngle: 15
+  maxSwayDistance: 0.06
+  swaySpring: 120
+  swayDamping: 9
+  pickUpDuration: 0.25
+  drawOnViewModelLayer: 1
+  continuousCollisionTime: 3
+  releaseBlockMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  ignorePlayerAfterThrow: 0.4
+  rescueIfFallen: 1
+  fallRescueDistance: 15
+--- !u!65 &821977871919130124
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8260130436635750549}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 58.436554, y: 32.13663, z: 9.263531}
+  m_Center: {x: 0.5974541, y: -2.5177422, z: -4.1466017}
+--- !u!54 &808867614358834689
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8260130436635750549}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
+--- !u!114 &110351250666099995
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8260130436635750549}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc07be61dde49da459c299ad128ce5bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::InventoryItemObject
+  displayName: PowerCable
+  description: 
+  breakable: 0
+  hitsToBreak: 3
+  spawnOnBreak: []
+  spawnCount: {x: 2, y: 4}
+  spawnScatter: 0.3
+  spawnBurstSpeed: 2
+  hitEffect: {fileID: 0}
+  breakEffect: {fileID: 0}
+  effectLifetime: 3
+  hitSound: {fileID: 0}
+  breakSound: {fileID: 0}
+  soundVolume: 1
+  hitShakeAngle: 0
+  hitShakeDuration: 0.2
+  paintScaleRange: {x: 1, y: 1}
+  paintRandomYRotation: 1
+  paintRandomTilt: 30
+  paintAlignToSurface: 1
+  paintSinkDepth: 0
+  paintSpacing: 0.3
+  onHit:
+    m_PersistentCalls:
+      m_Calls: []
+  onBreak:
+    m_PersistentCalls:
+      m_Calls: []
+  itemName: 
+  amount: 1
+  pickupSound: {fileID: 0}
+  pickupEffect: {fileID: 0}
+  logPickup: 1
