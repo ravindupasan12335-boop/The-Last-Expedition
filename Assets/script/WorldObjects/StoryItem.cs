@@ -82,7 +82,13 @@ public class StoryItem : MonoBehaviour
     static List<StoryItem> Collect(bool journal)
     {
         var list = new List<StoryItem>();
-        foreach (StoryItem s in all) if (s != null && s.Collected && s.inJournal == journal) list.Add(s);
+        var titles = new HashSet<string>();
+        foreach (StoryItem s in all)
+        {
+            if (s == null || !s.Collected || s.inJournal != journal) continue;
+            if (!journal && !titles.Add(s.Title)) continue;   // two copies of the same item (e.g. two backpacks in the map): list it once
+            list.Add(s);
+        }
         list.Sort((a, b) => a.order != b.order ? a.order.CompareTo(b.order) : string.CompareOrdinal(a.Title, b.Title));
         return list;
     }

@@ -1,0 +1,83 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3a2b96edc0afb604e9e595ce698edb05, type: 3}
+  m_Name: Journal
+  m_EditorClassIdentifier: Assembly-CSharp::StoryMessageStyle
+  place: 5
+  offset: {x: -60, y: 0}
+  width: 520
+  stackGap: 12
+  backgroundColor: {r: 0.93, g: 0.87, b: 0.72, a: 0.96}
+  backgroundSprite: {fileID: 0}
+  borderColor: {r: 0.4, g: 0.28, b: 0.15, a: 0.8}
+  borderWidth: 2
+  accentWidth: 0
+  accentColor: {r: 0.95, g: 0.78, b: 0.3, a: 1}
+  padding: {x: 26, y: 26, z: 18, w: 20}
+  lineGap: 6
+  title:
+    font: {fileID: 11400000, guid: d00a7d2852020614fbfc313e59723d0f, type: 2}
+    size: 34
+    color: {r: 0.3, g: 0.18, b: 0.08, a: 1}
+    bold: 0
+    italic: 0
+    upperCase: 0
+    letterSpacing: 0
+    alignment: 514
+    outline: 0
+    outlineColor: {r: 0, g: 0, b: 0, a: 1}
+  body:
+    font: {fileID: 11400000, guid: 36c028c93b8732d48acb8941fdc1c676, type: 2}
+    size: 26
+    color: {r: 0.25, g: 0.17, b: 0.1, a: 1}
+    bold: 0
+    italic: 0
+    upperCase: 0
+    letterSpacing: 0
+    alignment: 514
+    outline: 0
+    outlineColor: {r: 0, g: 0, b: 0, a: 1}
+  showMotion: 5
+  hideMotion: 5
+  showSeconds: 0.45
+  hideSeconds: 0.35
+  slideDistance: 140
+  ease:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  typewriter: 0
+  lettersPerSecond: 45
+  pulse: 0
+  showSound: {fileID: 0}
+  soundVolume: 0.7
+  typeSound: {fileID: 0}

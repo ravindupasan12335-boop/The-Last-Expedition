@@ -316,6 +316,7 @@ public class SpearObject : WorldObject       // ": WorldObject" puts it in the d
 
             ItemDurability.BeginHit(gameObject);   // animals take this item's Attack Power
             WorldObject target = h.collider.GetComponentInParent<WorldObject>();
+            WorldObject.SetHitSource(HitSource.Stab);
             if (target != null && target != this && stabHits > 0) target.Hit(h.point, ray.direction, stabHits);
             ItemDurability.Wear(gameObject);
             if (h.rigidbody != null && !h.rigidbody.isKinematic && stabPush > 0f)
@@ -394,6 +395,7 @@ public class SpearObject : WorldObject       // ": WorldObject" puts it in the d
         if (speed >= minStickSpeed * 0.5f)
         {
             WorldObject target = collision.collider.GetComponentInParent<WorldObject>();
+            WorldObject.SetHitSource(HitSource.Thrown);
             if (target != null && target != this && impactHits > 0) target.Hit(contact.point, dir, impactHits);
             ItemDurability.Wear(gameObject);   // a thrown hit wears it too
             if (collision.rigidbody != null && !collision.rigidbody.isKinematic && impactPush > 0f)

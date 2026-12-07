@@ -282,6 +282,7 @@ public class FirstPersonViewModel : MonoBehaviour
                 h.rigidbody.AddForceAtPosition(from.forward * swingForce, h.point, ForceMode.Impulse);
             }
             ItemDurability.BeginChop();   // the stone axe can chop trees
+            WorldObject.SetHitSource(WorldObject.HitSource.Swing);
             HarvestablePalmTree tree = h.collider.GetComponentInParent<HarvestablePalmTree>();
             if (tree != null)
             {

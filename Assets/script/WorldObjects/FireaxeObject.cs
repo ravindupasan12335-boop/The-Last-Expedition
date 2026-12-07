@@ -289,6 +289,7 @@ public class FireaxeObject : WorldObject
 
             ItemDurability.BeginHit(gameObject);   // animals take this item's Attack Power
             WorldObject target = h.collider.GetComponentInParent<WorldObject>();
+            WorldObject.SetHitSource(WorldObject.HitSource.Swing);
             if (target != null) target.Hit(h.point, -h.normal, hitsPerSwing);
             else h.collider.SendMessageUpwards("OnAxeHit", h, SendMessageOptions.DontRequireReceiver); // anything else that reacts to the axe
             break;

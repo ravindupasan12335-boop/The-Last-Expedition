@@ -38,14 +38,14 @@ public class BackpackObject : WorldObject, IInteractable
     void Awake()
     {
         EnsureGrabbableColliders(gameObject);
-        if (Unlocked) { MarkStory(); gameObject.SetActive(false); }   // already found (e.g. scene reloaded)
+        if (Unlocked) { if (!AnyStoryMarked()) MarkStory(); gameObject.SetActive(false); }   // already found (e.g. scene reloaded)
     }
 
     public void Interact(Cube_Player_Movement player)
     {
         if (Unlocked && !gameObject.activeSelf) return;
         PlaySound(pickupSound, transform.position);
-        SetUnlocked(true);
+        SetUnlocked(true, this);
         BuildingPlacer.ShowMessage(foundMessage, 5f);
     }
 
@@ -66,16 +66,28 @@ public class BackpackObject : WorldObject, IInteractable
         return false;
     }
 
-    public static void SetUnlocked(bool unlocked)
+    public static void SetUnlocked(bool unlocked) => SetUnlocked(unlocked, null);
+
+    /// <summary>pickedUp: the backpack the player took (only that one goes into STORY ITEMS - the map may have more).</summary>
+    public static void SetUnlocked(bool unlocked, BackpackObject pickedUp)
     {
         Unlocked = unlocked;
-        foreach (var b in FindObjectsByType<BackpackObject>(FindObjectsInactive.Include))
+        var all = FindObjectsByType<BackpackObject>(FindObjectsInactive.Include);
+        if (unlocked)
         {
-            if (unlocked) b.MarkStory();
-            b.gameObject.SetActive(!unlocked);
+            if (pickedUp == null && all.Length > 0) pickedUp = all[0];   // loaded from a save: any one of them
+            if (pickedUp != null) pickedUp.MarkStory();
         }
+        foreach (var b in all) b.gameObject.SetActive(!unlocked);
         var inv = FindAnyObjectByType<PlayerInventory>();
         if (inv != null) inv.OnBackpackChanged();
+    }
+
+    static bool AnyStoryMarked()
+    {
+        foreach (StoryItem s in StoryItem.All)
+            if (s != null && s.Collected && s.GetComponent<BackpackObject>() != null) return true;
+        return false;
     }
 
     /// <summary>The backpack goes into STORY ITEMS in the inventory (if it has a Story Item script).</summary>

@@ -201,6 +201,7 @@ public class RockObject : WorldObject, IInteractable
         SpawnEffect(impactEffect, contact.point, dir);
 
         WorldObject target = collision.collider.GetComponentInParent<WorldObject>();
+        WorldObject.SetHitSource(HitSource.Thrown);
         if (target != null && target != this && impactHits > 0) target.Hit(contact.point, dir, impactHits);
 
         if (collision.rigidbody != null && !collision.rigidbody.isKinematic && impactPush > 0f)
