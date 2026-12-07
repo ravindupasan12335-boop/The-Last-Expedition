@@ -119,8 +119,8 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.9947709, z: -0, w: 0.102131866}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
+  m_LocalScale: {x: 2.41, y: 2.41, z: 2.41}
+  m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 5645867934518429983}
   m_Father: {fileID: 0}
@@ -141,6 +141,7 @@ MonoBehaviour:
   description: A apricot tree heavy with fruit. Chop it for wood; the fruit falls when it shakes.
   breakable: 1
   hitsToBreak: 6
+  damagedBy: 15
   spawnOnBreak:
   - {fileID: 1209023380794479880, guid: 09b3bfd96fd3c5446a660911d59be627, type: 3}
   - {fileID: 5460374858043851059, guid: f59dcd7c8cd55a840adb6d9c5e117292, type: 3}

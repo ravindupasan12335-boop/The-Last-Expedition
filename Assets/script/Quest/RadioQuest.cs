@@ -447,7 +447,8 @@ public class RadioQuestTracker : MonoBehaviour
         Vector3 p = player.transform.position;
         float range = near ? discoverDistance + hideMargin : discoverDistance;
         float range2 = range * range;
-        bool now = false;
+        bool now = RadioQuestArea.AnyContains(p, near ? hideMargin : 0f);   // the painted quest area box(es)
+        if (!now)
         foreach (RadioQuestPart part in questParts)
             if (part != null && (part.transform.position - p).sqrMagnitude <= range2) { now = true; break; }
         if (now && !near)
