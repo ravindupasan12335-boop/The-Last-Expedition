@@ -38,6 +38,7 @@ public static class ItemIconsSetup
         { "Power Cable", "Coiled_electrical_wire" }, { "Gasoline", "Metal_jerry_can_gasoline" }, { "Radio Battery", "Military_radio_battery" }, { "Fuse", "Glass_cartridge_fuse" },
         { "Walkie Talkie", "Military_walkie_talkie" },
         { "Lighter", "Gemini_Generated_Image_pw8b" }, { "Nut", "Metallic_silver_hex_nut" }, { "Memory Chip", "Memory_card_chip" },
+        { "Gold Coins", "Ancient_gold_temple_coin" },
     };
 
     [MenuItem("Tools/The Last Expedition/Import Item Icons + Sketches")]
@@ -127,7 +128,7 @@ public static class ItemIconsSetup
         return a;
     }
 
-    static Color[] CutOut(Color[] p)
+    internal static Color[] CutOut(Color[] p)
     {
         Color bg = Background(p); float[] a = Mask(p, bg);
         var o = new Color[p.Length];

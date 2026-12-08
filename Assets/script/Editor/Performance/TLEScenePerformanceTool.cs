@@ -79,6 +79,11 @@ public static class TLEScenePerformanceTool
                 case "occluders": ApplyOcclusionFlags(sb); break;
                 case "bake": StartBake(sb); break;
                 case "meshlod": ApplyMeshLods(sb, arg == "apply"); break;
+                case "menu":   // run an editor menu item, e.g. "menu Tools/The Last Expedition/Treasure/Set Up Treasure Assets"
+                    SessionState.SetBool("TLE.QuietDialogs", true);
+                    try { sb.AppendLine(EditorApplication.ExecuteMenuItem(arg) ? "Ran " + arg : "No such menu: " + arg); }
+                    finally { SessionState.SetBool("TLE.QuietDialogs", false); }
+                    break;
                 default: sb.AppendLine("Unknown command."); break;
             }
         }

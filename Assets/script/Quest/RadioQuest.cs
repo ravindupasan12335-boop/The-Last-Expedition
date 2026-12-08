@@ -431,7 +431,7 @@ public class RadioQuestTracker : MonoBehaviour
         float fade = finished ? Mathf.Clamp01(1f - (Time.unscaledTime - finishedAt - 6f) / 2f) : 1f;   // fades away 6 s after the end
         canvas.enabled = !MenuHud.Covering;
         bool away = !finished && RadioQuest.Stages[RadioQuest.CurrentStage].quest != RadioQuest.RadioQuestTitle;   // quest 2 is out in the world
-        bool showPanel = (near || away) && !hidden && fade > 0f;
+        bool showPanel = (near || away) && !hidden && fade > 0f && !TempleQuest.PanelVisible;   // the temple quest has the corner while it shows
         if (away && canvas.enabled && Time.unscaledTime >= nextSignal) { nextSignal = Time.unscaledTime + 0.25f; UpdateSignalLine(); }
         if (panel.gameObject.activeSelf != showPanel) panel.gameObject.SetActive(showPanel);
         group.alpha = fade;
