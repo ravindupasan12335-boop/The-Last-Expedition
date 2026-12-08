@@ -167,10 +167,13 @@ public class Fireflies : MonoBehaviour
         foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
         {
             if (r is ParticleSystemRenderer || !r.gameObject.activeInHierarchy) continue;
+            if (PlantSpots.Owns(r.transform)) continue;   // Ravindu's plants: added once each, below
             string n = r.name;
             if (PlantCutFX.KindOf(n) == null && (r.transform.parent == null || PlantCutFX.KindOf(r.transform.parent.name) == null)) continue;
             plantSpots.Add(r.bounds.center);
         }
+        // Ravindu's bushes, flowers, banana and bamboo (found by their scripts): all of them count as plants here
+        PlantSpots.Find(plantSpots, plantSpots, false);
     }
 
     void FindNear(Vector3 eye)

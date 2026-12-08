@@ -118,8 +118,59 @@ public static class PlantCutFX
         if (n.Contains("berry") || n.Contains("berries")) return Kind.Berry;
         if (n.Contains("vine") || n.Contains("liana") || n.Contains("ivy") || n.Contains("creeper")) return Kind.Vine;
         if (n.Contains("grass") || n.Contains("reed") || n.Contains("fiber") || n.Contains("fibre")) return Kind.Grass;
-        if (n.Contains("bush") || n.Contains("fern") || n.Contains("shrub") || n.Contains("plant") || n.Contains("foliage") || n.Contains("hedge")) return Kind.Leafy;
+        if (n.Contains("bamboo")) return Kind.Vine;   // woody stems: stringy bits more than leaves
+        if (n.Contains("bush") || n.Contains("fern") || n.Contains("shrub") || n.Contains("plant") || n.Contains("foliage") || n.Contains("hedge")
+            || n.Contains("banana") || n.Contains("rhapis") || n.Contains("strelitzia") || n.Contains("othonna") || n.Contains("rose")) return Kind.Leafy;
         return null;
+    }
+
+    static readonly Color BambooGreen = new Color(0.55f, 0.6f, 0.26f);
+    static readonly Color BananaGreen = new Color(0.36f, 0.56f, 0.16f);
+    static readonly Color HerbGreen = new Color(0.3f, 0.5f, 0.2f);
+
+    /// <summary>
+    /// Is this collider part of one of Ravindu's plants (BushObject, BushRustle, HarvestPlantObject)? Gives the kind of
+    /// cut and the plant's colour: bamboo stringy pale green, banana leafy bright green, dry branches dry twigs,
+    /// everything else leafy green.
+    /// </summary>
+    public static bool Classify(Collider col, out Kind kind, out Color color)
+    {
+        kind = Kind.Leafy;
+        color = LeafGreen;
+        if (col == null) return false;
+        Component plant = col.GetComponentInParent<HarvestPlantObject>();
+        if (plant == null) plant = col.GetComponentInParent<BushObject>();
+        if (plant == null) plant = col.GetComponentInParent<BushRustle>();
+        if (plant == null) return false;
+        Look(plant, out kind, out color);
+        return true;
+    }
+
+    static void Look(Component plant, out Kind kind, out Color color)
+    {
+        string n = plant.name.ToLowerInvariant();
+        if (plant is HarvestPlantObject hp && !string.IsNullOrEmpty(hp.harvestItem)) n += " " + hp.harvestItem.ToLowerInvariant();
+        if (PlantSpots.IsDry(plant)) { kind = Kind.Vine; color = Dry; return; }
+        if (n.Contains("bamboo")) { kind = Kind.Vine; color = BambooGreen; return; }
+        if (n.Contains("banana")) { kind = Kind.Leafy; color = BananaGreen; return; }
+        if (n.Contains("strelitzia") || n.Contains("herb")) { kind = Kind.Leafy; color = HerbGreen; return; }
+        kind = KindOf(n) ?? Kind.Leafy;
+        color = kind == Kind.Grass ? GrassGreen : LeafGreen;
+    }
+
+    /// <summary>
+    /// Picked by hand (F on a bush): a small puff of torn leaf bits and fibres from the top of the plant, no blade.
+    /// One line in BushObject.Gather. (Axe / machete hits get the full cut from HitFX instead.)
+    /// </summary>
+    public static void Pluck(Component plant)
+    {
+        if (plant == null || !Enabled) return;
+        if (!PlantSpots.BoundsOf(plant.transform, out Bounds b)) b = new Bounds(plant.transform.position + Vector3.up * 0.5f, Vector3.one);
+        Look(plant, out Kind kind, out Color color);
+        Vector2 r = Random.insideUnitCircle * 0.3f;
+        Vector3 point = new Vector3(b.center.x + r.x * b.extents.x, Mathf.Lerp(b.center.y, b.max.y, 0.6f), b.center.z + r.y * b.extents.z);
+        Vector2 side = Random.insideUnitCircle.normalized;
+        Cut(point, Vector3.up, new Vector3(side.x, 0.3f, side.y), kind, color, null, 0.45f);
     }
 
     // ------------------------------------------------------------------ Systems

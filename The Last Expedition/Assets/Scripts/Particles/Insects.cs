@@ -19,8 +19,8 @@ using UnityEngine.SceneManagement;
 ///   Stand still near one and it comes to buzz round your head for a while. They glint when the sun is behind them.
 ///   Not at night, not in rain or wind.
 ///
-/// No flowers are placed in the map yet, so for now there are only a few butterflies (around plants, ponds, grass);
-/// they gather by themselves once flowers are added. Nothing to set up.
+/// Flowers and plants are found by themselves (PlantSpots): Ravindu's rose bushes, strelitzia and othonna count as
+/// flowers; his Rhapis bushes, banana and bamboo as plants; plus anything named like a flower or plant. Nothing to set up.
 /// Preview: Tools > Particles > Toggle Insects Preview (anywhere, any weather; butterflies still need daylight).
 /// Status: Tools > Particles > Insects Status.
 /// </summary>
@@ -178,12 +178,15 @@ public class Insects : MonoBehaviour
         foreach (var rd in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
         {
             if (rd is ParticleSystemRenderer || !rd.gameObject.activeInHierarchy) continue;
+            if (PlantSpots.Owns(rd.transform)) continue;   // Ravindu's plants: added once each, below
             string n = rd.name, pn = rd.transform.parent != null ? rd.transform.parent.name : "";
             Bounds b = rd.bounds;
             Vector3 top = new Vector3(b.center.x, b.max.y, b.center.z);
             if (IsFlower(n) || IsFlower(pn)) flowerSpots.Add(top);
             else if (PlantCutFX.KindOf(n) != null || PlantCutFX.KindOf(pn) != null) plantSpots.Add(top);
         }
+        // Ravindu's bushes, rose bushes, strelitzia, othonna, banana and bamboo (found by their scripts)
+        PlantSpots.Find(flowerSpots, plantSpots, true);
         nextNear = 0f;
     }
 

@@ -128,6 +128,7 @@ public class BushObject : WorldObject, IInteractable
         }
 
         PlaySound(gatherSound, transform.position);
+        if (gatherer != null) PlantCutFX.Pluck(this);   // leaf bits when picked by hand (axe / machete hits get theirs from HitFX)
         GathersLeft--;
         Debug.Log($"[Inventory] Gathered {fiberItem} x{added} from {displayName} ({GathersLeft} gathers left)", this);
 

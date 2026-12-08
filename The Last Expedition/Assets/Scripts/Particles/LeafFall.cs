@@ -7,8 +7,10 @@ using UnityEngine.SceneManagement;
 /// with the breeze, then lies flat on the ground for a while (or floats on the water) before it's gone.
 ///   Palms          long green leaflets and dry brown pieces of frond (heavier: they drop faster)
 ///   Other trees    broad and small leaves, green to yellow and a few brown
-///   Petals         small pink / white / yellow / orange petals drifting down slowly from the canopy trees
-/// Which trees: the harvestable palms, TreeObject trees, and trees painted on the terrain, within 45 m of you.
+///   Petals         only from the flowering trees, in their own colours: jacaranda purple, cherry pink and white,
+///                  apricot white (and pink / white / yellow from anything named blossom / flower / plumeria)
+/// Which trees: the harvestable palms, TreeObject trees (fruit trees too), and trees painted on the terrain, within
+/// 45 m of you. Dead trunks and dry branches drop nothing.
 /// It follows the air: in a sand-wind gust many more come down and they fly sideways; in a thunderstorm the trees
 /// shed a lot; a little more in the rain.
 ///
@@ -38,6 +40,7 @@ public class LeafFall : MonoBehaviour
         public float radius;     // how wide
         public float depth;      // how tall the leafy part is
         public bool palm;
+        public Color[] petals;   // null = no petals (not a flowering tree)
     }
 
     struct TerrainTree
@@ -57,7 +60,8 @@ public class LeafFall : MonoBehaviour
     readonly Dictionary<Component, Renderer[]> renderers = new Dictionary<Component, Renderer[]>();
     TerrainTree[] terrainTrees;
     Bounds[] prototypeBounds;            // leaves part of each terrain tree prototype, at scale 1
-    bool[] prototypePalm;
+    bool[] prototypePalm, prototypeBare;
+    Color[][] prototypePetals;
     Terrain terrain;
     float nextScan, nextLight, light = 0.8f;
 
@@ -72,6 +76,24 @@ public class LeafFall : MonoBehaviour
                                            new Color(0.75f, 0.62f, 0.2f), new Color(0.6f, 0.4f, 0.2f) };
     static readonly Color[] PetalColors = { new Color(1f, 0.62f, 0.76f), new Color(1f, 0.97f, 0.93f), new Color(1f, 0.86f, 0.38f),
                                             new Color(1f, 0.52f, 0.34f), new Color(0.95f, 0.45f, 0.6f) };
+    static readonly Color[] JacarandaPetals = { new Color(0.6f, 0.45f, 0.85f), new Color(0.52f, 0.38f, 0.8f), new Color(0.7f, 0.56f, 0.9f) };
+    static readonly Color[] CherryPetals = { new Color(1f, 0.75f, 0.82f), new Color(1f, 0.88f, 0.92f), new Color(0.98f, 0.66f, 0.77f) };
+    static readonly Color[] ApricotPetals = { new Color(1f, 0.97f, 0.93f), new Color(1f, 0.9f, 0.9f), new Color(0.98f, 0.93f, 0.85f) };
+
+    // What kind of tree this is, from its name: bare (dead trunk, dry branches: no leaves at all), palm, and which
+    // petals it drops (null = none: only the flowering trees have petals)
+    static void Species(string name, out bool bare, out bool palm, out Color[] petals)
+    {
+        string n = (name ?? "").ToLowerInvariant();
+        bare = n.Contains("dead") || n.Contains("trunk") || n.Contains("stump") || n.Contains("dry") || n.Contains("branches") || n.Contains("log");
+        palm = n.Contains("palm");
+        petals = null;
+        if (bare || palm) return;
+        if (n.Contains("jacaranda")) petals = JacarandaPetals;
+        else if (n.Contains("cherry") || n.Contains("sakura")) petals = CherryPetals;
+        else if (n.Contains("apricot") || n.Contains("almond") || n.Contains("apple")) petals = ApricotPetals;
+        else if (n.Contains("blossom") || n.Contains("flower") || n.Contains("plumeria") || n.Contains("frangipani")) petals = PetalColors;
+    }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics() { instance = null; Preview = false; }
@@ -108,7 +130,7 @@ public class LeafFall : MonoBehaviour
         if (!found) c = new Crown { centre = position, radius = 1.5f, depth = 1f, palm = false };
         int n = Mathf.RoundToInt(Mathf.Lerp(4f, 14f, Mathf.Clamp01(amount)) * Mathf.Max(1f, amount));
         for (int i = 0; i < n; i++) instance.Drop(c, false);
-        if (!c.palm) for (int i = 0; i < n / 3; i++) instance.Drop(c, true);
+        if (!c.palm && c.petals != null) for (int i = 0; i < n / 3; i++) instance.Drop(c, true);
         return found;
     }
 
@@ -146,11 +168,13 @@ public class LeafFall : MonoBehaviour
 
         prototypeBounds = new Bounds[protos.Length];
         prototypePalm = new bool[protos.Length];
+        prototypeBare = new bool[protos.Length];
+        prototypePetals = new Color[protos.Length][];
         for (int i = 0; i < protos.Length; i++)
         {
             GameObject prefab = protos[i].prefab;
             prototypeBounds[i] = PrefabBounds(prefab);
-            prototypePalm[i] = prefab != null && prefab.name.ToLowerInvariant().Contains("palm");
+            Species(prefab != null ? prefab.name : "", out prototypeBare[i], out prototypePalm[i], out prototypePetals[i]);
         }
 
         TreeInstance[] all = data.treeInstances;   // a copy: read once
@@ -192,9 +216,12 @@ public class LeafFall : MonoBehaviour
     {
         near.Clear();
         float r2 = r * r;
-        foreach (var t in FindObjectsByType<HarvestablePalmTree>(FindObjectsSortMode.None)) AddObjectTree(t, eye, r2, true);
-        foreach (var t in FindObjectsByType<TreeObject>(FindObjectsSortMode.None))
-            AddObjectTree(t, eye, r2, t.name.ToLowerInvariant().Contains("palm"));
+        foreach (var t in FindObjectsByType<HarvestablePalmTree>(FindObjectsSortMode.None)) AddObjectTree(t, eye, r2, true, null);
+        foreach (var t in FindObjectsByType<TreeObject>(FindObjectsSortMode.None))   // FruitTreeObject trees too
+        {
+            Species(t.name, out bool bare, out bool palm, out Color[] treePetals);
+            if (!bare) AddObjectTree(t, eye, r2, palm, treePetals);
+        }
 
         if (terrainTrees != null)
             for (int i = 0; i < terrainTrees.Length; i++)
@@ -203,6 +230,7 @@ public class LeafFall : MonoBehaviour
                 float dx = p.x - eye.x, dz = p.z - eye.z;
                 if (dx * dx + dz * dz > r2) continue;
                 int k = Mathf.Clamp(terrainTrees[i].prototype, 0, prototypeBounds.Length - 1);
+                if (prototypeBare[k]) continue;
                 Bounds b = prototypeBounds[k];
                 float w = terrainTrees[i].width, h = terrainTrees[i].height;
                 Vector3 centre = p + new Vector3(b.center.x * w, b.max.y * h * 0.82f, b.center.z * w);
@@ -212,11 +240,12 @@ public class LeafFall : MonoBehaviour
                     radius = Mathf.Max(b.extents.x, b.extents.z) * w * 0.65f,
                     depth = b.size.y * h * 0.25f,
                     palm = prototypePalm[k],
+                    petals = prototypePetals[k],
                 });
             }
     }
 
-    void AddObjectTree(Component tree, Vector3 eye, float r2, bool palm)
+    void AddObjectTree(Component tree, Vector3 eye, float r2, bool palm, Color[] treePetals)
     {
         if (tree == null || !tree.gameObject.activeInHierarchy) return;
         Vector3 p = tree.transform.position;
@@ -238,6 +267,7 @@ public class LeafFall : MonoBehaviour
             radius = Mathf.Max(b.extents.x, b.extents.z) * 0.65f,
             depth = b.size.y * 0.18f,
             palm = palm,
+            petals = treePetals,
         });
     }
 
@@ -283,7 +313,7 @@ public class LeafFall : MonoBehaviour
         {
             float rate = c.palm ? palmRate : treeRate;
             if (Random.value < rate * mult * dt) Drop(c, false);
-            if (!c.palm && Random.value < petalRate * mult * dt) Drop(c, true);
+            if (!c.palm && c.petals != null && Random.value < petalRate * mult * dt) Drop(c, true);
         }
     }
 
@@ -329,7 +359,8 @@ public class LeafFall : MonoBehaviour
         {
             float s = Random.Range(0.035f, 0.065f);
             ep.startSize3D = new Vector3(s, s * 1.15f, s);
-            ep.startColor = ParticleFX.Lit(Vary(PetalColors[Random.Range(0, PetalColors.Length)], 0.08f), light);
+            Color[] palette = c.petals ?? PetalColors;
+            ep.startColor = ParticleFX.Lit(Vary(palette[Random.Range(0, palette.Length)], 0.08f), light);
             petals.Emit(ep, 1);
         }
         else if (c.palm)

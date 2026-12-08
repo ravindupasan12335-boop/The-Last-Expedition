@@ -102,6 +102,14 @@ public static class HitFX
             || col.GetComponentInParent<CreatureRagdoll>() != null || col.GetComponentInParent<SnakeRagdoll>() != null)
             return Kind.Creature;
 
+        // Ravindu's plants (bushes, rose bush, banana, bamboo): known by their scripts, with their own colour
+        if (PlantCutFX.Classify(col, out PlantCutFX.Kind ravPlant, out Color ravColor))
+        {
+            plantKind = ravPlant;
+            color = ravColor;
+            return Kind.Plant;
+        }
+
         // Plants: anything called bush / fern / plant / vine / berry... (on it, its parents or its material)
         PlantCutFX.Kind? plant = null;
         int depth = 0;
