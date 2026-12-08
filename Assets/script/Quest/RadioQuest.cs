@@ -37,6 +37,7 @@ public static class RadioQuest
     public const string WalkieTaken = "has_walkie";
     public const string SignalOne = "walkie_signal_1";
     public const string SignalTwo = "walkie_signal_2";
+    public const string EndingReached = "ending_reached";   // GameEnding: the player reached the pick-up point (THE END)
     public const string RadioQuestTitle = "RESTORE THE RADIO", CallQuestTitle = "ANSWER THE CALL";
 
     static readonly HashSet<string> done = new HashSet<string>();
@@ -110,6 +111,8 @@ public static class RadioQuest
             Do("Answer the call (walkie-talkie in hand)", SignalOne) } },
         new Stage { quest = CallQuestTitle, title = "Find the second signal", where = "Follow the static on the walkie-talkie", objectives = new[] {
             Do("Answer the call (walkie-talkie in hand)", SignalTwo) } },
+        new Stage { quest = CallQuestTitle, title = "Reach the pick-up point", where = "the pick-up point Base Camp gave you", objectives = new[] {
+            Do("Get to the pick-up point", EndingReached) } },
     };
 
     /// <summary>First stage index of the quest that stage s belongs to, and how many stages that quest has.</summary>
@@ -486,7 +489,15 @@ public class RadioQuestTracker : MonoBehaviour
     void UpdateSignalLine()
     {
         WalkieSignalPoint point = WalkieSignalPoint.Active();
-        if (point == null) { whereLine.text = whereBase; return; }
+        if (point == null)
+        {
+            // last stage: how far to the pick-up point (GameEnding)
+            GameEnding end = RadioQuest.CurrentStage == RadioQuest.StageOf(RadioQuest.EndingReached) ? FindAnyObjectByType<GameEnding>() : null;
+            whereLine.text = end != null && player != null
+                ? whereBase + "\nDistance  " + Mathf.RoundToInt(Vector3.Distance(player.transform.position, end.transform.position)) + " m"
+                : whereBase;
+            return;
+        }
         if (WalkieTalkieItem.InHand() == null) { whereLine.text = whereBase + "\nTake the walkie-talkie in hand to pick up the signal"; return; }
         int bars = point.Bars(player != null ? player.transform.position : point.transform.position);
         whereLine.text = whereBase + "\nSignal  " + new string('■', bars) + new string('□', 5 - bars) + (bars >= 5 ? "  - right here" : "");

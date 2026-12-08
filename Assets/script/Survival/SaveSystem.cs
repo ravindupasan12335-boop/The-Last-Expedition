@@ -18,7 +18,7 @@ public static class SaveSystem
 {
     [Serializable] class Stack { public string item; public int amount; }
     [Serializable] class Shelter { public string id; public Vector3 position; public Quaternion rotation; public float durability; }
-    [Serializable] class Video { public string id, title, file, note; }
+    [Serializable] class Video { public string id, title, file, note; public bool heard; }
     [Serializable] class Tool { public string name; public bool axe, inBag; public int maxDurability, durability = -1; public float charge = -1f; }
     [Serializable] class Data
     {
@@ -77,7 +77,7 @@ public static class SaveSystem
             if (sh != null && !string.IsNullOrEmpty(sh.saveId))
                 d.shelters.Add(new Shelter { id = sh.saveId, position = sh.transform.position, rotation = sh.transform.rotation, durability = sh.durability });
         foreach (MemoryChipObject c in MemoryChipObject.Carried) if (c != null) d.chipsCarried.Add(c.Id);
-        foreach (VideoCameraObject.Recording r in VideoCameraObject.Library) d.videos.Add(new Video { id = r.id, title = r.title, file = r.file, note = r.note });
+        foreach (VideoCameraObject.Recording r in VideoCameraObject.Library) d.videos.Add(new Video { id = r.id, title = r.title, file = r.file, note = r.note, heard = r.afterPlayed });
         var cam = UnityEngine.Object.FindAnyObjectByType<VideoCameraObject>(FindObjectsInactive.Include);
         if (cam != null) d.cameraCharge = cam.Charge;
         d.craftingUnlocked = CraftingBookObject.Unlocked;
@@ -177,6 +177,8 @@ public static class SaveSystem
                 VideoCameraObject.AddToLibrary(c, false);
             }
             else VideoCameraObject.Library.Add(new VideoCameraObject.Recording { id = v.id, title = v.title, file = v.file, note = v.note, isNew = false });
+            var rec = VideoCameraObject.Library.Find(x => x.id == v.id);
+            if (rec != null) rec.afterPlayed = v.heard;   // the after-watching sound doesn't play twice
         }
         foreach (string id in d.chipsCarried) { MemoryChipObject c = MemoryChipObject.Find(id); if (c != null) c.Collect(false); }
         var cam = UnityEngine.Object.FindAnyObjectByType<VideoCameraObject>(FindObjectsInactive.Include);

@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 7288251127175254330}
   - component: {fileID: 309146007860933805}
   m_Layer: 0
-  m_Name: Memory Chip 3
+  m_Name: Memory Chip 5
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -102,6 +102,7 @@ MonoBehaviour:
   description: A camera memory chip. Upload it with the video camera to watch it.
   breakable: 0
   hitsToBreak: 3
+  damagedBy: 15
   spawnOnBreak: []
   spawnCount: {x: 2, y: 4}
   spawnScatter: 0.3
@@ -128,7 +129,7 @@ MonoBehaviour:
       m_Calls: []
   chipId: memory_chip_3
   videoTitle: Memory 3
-  video: {fileID: 32900000, guid: 4e94e40b700073c44a9cd61e6c94268c, type: 3}
+  video: {fileID: 32900000, guid: 73422233818cc1f44a18f776450a0931, type: 3}
   videoFile: 
   note: 
   itemName: Memory Chip

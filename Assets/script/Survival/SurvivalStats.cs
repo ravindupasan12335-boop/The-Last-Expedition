@@ -212,7 +212,6 @@ public class SurvivalStats : MonoBehaviour
         {
             IsDead = true;
             Debug.Log("[Survival] The player died.", this);
-            BuildingPlacer.ShowMessage("You died", 5f);
             onDied.Invoke();
         }
     }

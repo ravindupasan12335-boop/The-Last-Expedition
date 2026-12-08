@@ -58,7 +58,24 @@ public class VideoCameraObject : WorldObject
     public AudioClip switchOnSound, switchOffSound, uploadSound;
 
     /// <summary>A video uploaded from a memory chip. Shared by every camera, so dropping the camera keeps them.</summary>
-    public class Recording { public string id, title, file, note; public VideoClip clip; public bool isNew = true; }
+    public class Recording
+    {
+        public string id, title, file, note; public VideoClip clip; public bool isNew = true;
+        // from the memory chip: playback length, old-footage filter, sound after watching
+        public float startAt, duration;
+        public bool flicker; public float flickerStrength, flickerSpeed = 12f, dropouts; public Color tint = Color.white;
+        public AudioClip afterAudio; public float afterVolume = 1f, afterDelay;
+        public bool afterPlayed;   // the after-watching sound has played (saved with the game)
+        /// <summary>Copies the chip's playback / filter / after-watching settings.</summary>
+        public void From(MemoryChipObject c)
+        {
+            if (c == null) return;
+            startAt = c.startAt; duration = c.duration;
+            flicker = c.flicker; flickerStrength = c.flickerStrength; flickerSpeed = c.flickerSpeed; dropouts = c.dropoutsPerSecond; tint = c.tint;
+            afterAudio = c.afterWatchAudio; afterVolume = c.afterWatchVolume; afterDelay = c.afterWatchDelay;
+        }
+        public float EndTime(double length) => duration > 0f ? startAt + duration : (float)length;
+    }
     public static readonly List<Recording> Library = new List<Recording>();
 
     // Fresh at every Play (the editor can keep static lists between Play sessions).
@@ -69,7 +86,9 @@ public class VideoCameraObject : WorldObject
     public static void AddToLibrary(MemoryChipObject c, bool isNew)
     {
         if (c == null || Library.Exists(r => r.id == c.Id)) return;
-        Library.Add(new Recording { id = c.Id, title = c.videoTitle, clip = c.video, file = c.videoFile, note = c.note, isNew = isNew });
+        var r = new Recording { id = c.Id, title = c.videoTitle, clip = c.video, file = c.videoFile, note = c.note, isNew = isNew };
+        r.From(c);
+        Library.Add(r);
     }
 
     public float Charge { get; set; }
@@ -88,6 +107,8 @@ public class VideoCameraObject : WorldObject
     bool menuLocked;
     float raise;   // 0 = in hand, 1 = at the eyes
     bool wantPlay = true;
+    bool finishedThis;          // the current video reached its end (or its Duration)
+    float flickerValue = 1f, nextFlicker, dropoutUntil = -1f;
     TextMeshPro tState, tBattery, tTime, tTitle, tCenter;
     GUIStyle hintStyle;
 
@@ -143,7 +164,15 @@ public class VideoCameraObject : WorldObject
         if (GameInput.GetKeyDown(watchKey) || GameInput.GetKeyDown(KeyCode.Escape)) { TurnOff(true); return; }
         if (GameInput.GetKeyDown(nextKey) || GameInput.GetKeyDown(KeyCode.RightArrow)) Play(Index + 1);
         if (GameInput.GetKeyDown(previousKey) || GameInput.GetKeyDown(KeyCode.LeftArrow)) Play(Index - 1);
-        if (GameInput.GetKeyDown(pauseKey) && player != null) { wantPlay = !wantPlay; if (wantPlay) player.Play(); else player.Pause(); }
+        if (GameInput.GetKeyDown(pauseKey) && player != null)
+        {
+            wantPlay = !wantPlay;
+            if (wantPlay && finishedThis && Library.Count > 0) Play(Index);   // at the end: P plays it again
+            else if (wantPlay) player.Play(); else player.Pause();
+        }
+        // Duration: stop the video when its time is up
+        if (!finishedThis && player != null && Library.Count > 0 && Library[Index].duration > 0f && player.isPlaying &&
+            player.time >= Library[Index].EndTime(player.length)) Finished();
 
         Charge -= Time.deltaTime;
         if (Charge <= 0f)
@@ -265,9 +294,13 @@ public class VideoCameraObject : WorldObject
             player.renderMode = VideoRenderMode.RenderTexture;
             player.targetTexture = rt;
             player.audioOutputMode = VideoAudioOutputMode.Direct;
-            player.loopPointReached += _ => { if (ScreenOn && Index < Library.Count - 1) Play(Index + 1); };
+            player.loopPointReached += _ => Finished();
             player.errorReceived += (_, msg) => Debug.LogWarning("Video Camera: " + msg, this);
-            player.prepareCompleted += p => { if (ScreenOn && wantPlay && !p.isPlaying) p.Play(); };
+            player.prepareCompleted += p =>
+            {
+                if (Library.Count > 0 && Library[Index].startAt > 0f) p.time = Library[Index].startAt;   // Start At
+                if (ScreenOn && wantPlay && !p.isPlaying) p.Play();
+            };
         }
         if (noise == null) noise = new Texture2D(96, 54, TextureFormat.RGB24, false) { filterMode = FilterMode.Point };
         if (dark == null) { dark = new Texture2D(1, 1); dark.SetPixel(0, 0, new Color(0.03f, 0.05f, 0.09f)); dark.Apply(); }
@@ -285,14 +318,36 @@ public class VideoCameraObject : WorldObject
         Recording r = Library[Index];
         r.isNew = false;
         wantPlay = true;
+        finishedThis = false;
         player.SetDirectAudioVolume(0, volume);
         bool same = (r.clip != null && player.source == VideoSource.VideoClip && player.clip == r.clip)
                  || (r.clip == null && !string.IsNullOrWhiteSpace(r.file) && player.source == VideoSource.Url && player.url == ResolveFile(r.file));
-        if (same && player.isPrepared) { player.time = 0; player.Play(); return; }   // same video: rewind (Stop + Play of the same file can hang)
+        if (same && player.isPrepared) { player.time = r.startAt; player.Play(); return; }   // same video: rewind (Stop + Play of the same file can hang)
         player.Stop();
         if (r.clip != null) { player.source = VideoSource.VideoClip; player.clip = r.clip; player.Play(); }
         else if (!string.IsNullOrWhiteSpace(r.file)) { player.source = VideoSource.Url; player.url = ResolveFile(r.file); player.Play(); }
         else { player.clip = null; player.url = ""; }
+    }
+
+    /// <summary>The current video ended (or its Duration is up): sound after watching, then the next new video.</summary>
+    void Finished()
+    {
+        if (finishedThis || !ScreenOn || Library.Count == 0) return;
+        finishedThis = true;
+        Recording r = Library[Index];
+        if (!r.afterPlayed && r.afterAudio != null)
+        {
+            r.afterPlayed = true;
+            var go = new GameObject("Memory Chip - After Watching");
+            var a = go.AddComponent<AudioSource>();
+            a.playOnAwake = false; a.spatialBlend = 0f;
+            a.clip = r.afterAudio; a.volume = r.afterVolume;
+            a.PlayDelayed(r.afterDelay);
+            Destroy(go, r.afterDelay + r.afterAudio.length + 0.5f);
+        }
+        else r.afterPlayed = true;
+        if (Index < Library.Count - 1) Play(Index + 1);
+        else { player.Pause(); wantPlay = false; }   // last video: stays on its last picture (P = watch again)
     }
 
     static string ResolveFile(string f)
@@ -328,19 +383,46 @@ public class VideoCameraObject : WorldObject
             int n = Mathf.Min(uploading.Count, Mathf.FloorToInt(p * uploading.Count) + 1), bars = Mathf.RoundToInt(p * 12f);
             Set(tCenter, $"UPLOADING CHIP {n}/{uploading.Count}\n<mspace=0.6em>{new string('|', bars)}{new string('.', 12 - bars)}</mspace>  {Mathf.RoundToInt(p * 100f)}%");
             Set(tState, blink ? "USB" : ""); Set(tTime, ""); Set(tTitle, "");
+            ApplyFilter(null, false);
         }
         else
         {
             if (HasPicture) tex = rt;
             else { tex = noise; AnimateNoise(); }
+            if (HasPicture && r != null && r.dropouts > 0f && wantPlay && Random.value < r.dropouts * Time.deltaTime) dropoutUntil = Time.unscaledTime + Random.Range(0.05f, 0.18f);
+            if (HasPicture && Time.unscaledTime < dropoutUntil) { tex = noise; AnimateNoise(); }   // signal drop-out
+            ApplyFilter(r, HasPicture && tex == rt);
             Set(tState, !HasSource ? (blink ? "NO SIGNAL" : "") : wantPlay ? (blink ? "PLAY" : "") : "PAUSE");
-            Set(tTime, HasPicture ? $"{Clock(player.time)} / {Clock(player.length)}" : "--:--");
+            Set(tTime, HasPicture && r != null ? $"{Clock(player.time - r.startAt)} / {Clock(r.EndTime(player.length) - r.startAt)}" : "--:--");
             Set(tTitle, r != null ? $"{Index + 1}/{Library.Count}  {r.title}" : "");
             Set(tCenter, r != null && !HasPicture ? (string.IsNullOrWhiteSpace(r.note) ? "(no video on this chip)" : r.note) : "");
         }
         Set(tBattery, "BATT " + BatteryText());
         screenMat.mainTexture = tex;
         if (screenMat.HasProperty("_BaseMap")) screenMat.SetTexture("_BaseMap", tex);
+    }
+
+    /// <summary>Old-footage look: tint plus a random brightness flicker (screen colour).</summary>
+    void ApplyFilter(Recording r, bool picture)
+    {
+        Color c = Color.white;
+        if (picture && r != null)
+        {
+            c = r.tint;
+            if (r.flicker && r.flickerStrength > 0f)
+            {
+                if (Time.unscaledTime >= nextFlicker)
+                {
+                    nextFlicker = Time.unscaledTime + Random.Range(0.5f, 1.5f) / Mathf.Max(1f, r.flickerSpeed);
+                    float k = Random.value;
+                    flickerValue = 1f - r.flickerStrength * (k * k);   // mostly small dips, now and then a big one
+                }
+                c *= flickerValue;
+            }
+            c.a = 1f;
+        }
+        screenMat.color = c;
+        if (screenMat.HasProperty("_BaseColor")) screenMat.SetColor("_BaseColor", c);
     }
 
     void AnimateNoise()
@@ -404,6 +486,7 @@ public class VideoCameraObject : WorldObject
         if (!Held || !Watching) return;
         float k = Screen.height / 1080f;
         if (hintStyle == null) hintStyle = new GUIStyle(GUI.skin.label) { wordWrap = false };
+        hintStyle.normal.textColor = Color.white;
         hintStyle.fontSize = Mathf.RoundToInt(19 * k);
         string hint = $"{previousKey} / {nextKey}  other video      {pauseKey}  pause      {watchKey}  lower the camera";
         Rect r = new Rect(24 * k, Screen.height - 250 * k, 1400 * k, 32 * k);

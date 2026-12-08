@@ -107,7 +107,7 @@ public class PauseMenu : MonoBehaviour
         if (MenuHud.AnyOpen && !(IsPaused && setOtherMenu)) return true;
         if (StoryItemInspector.IsOpen) return true;
         if (PlayerDeathScreen.Showing) return true;
-        if (GameLoader.Busy || CutscenePlayer.IsPlaying) return true;
+        if (GameLoader.Busy || CutscenePlayer.IsPlaying || GameEnding.Playing) return true;
         if (BuildingPlacer.Instance != null && BuildingPlacer.Instance.IsPlacing) return true;
         return false;
     }
