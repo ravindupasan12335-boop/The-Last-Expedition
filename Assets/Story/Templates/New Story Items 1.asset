@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 186e82d55814e7a4d8ab50a750cb211a, type: 3}
+  m_Name: New Story Items 1
+  m_EditorClassIdentifier: Assembly-CSharp::StoryItemTemplate
+  notes: 
+  nearbyStyle: {fileID: 11400000, guid: 39ec75e07e20fe545b1aba38bb8a6057, type: 2}
+  collectedStyle: {fileID: 11400000, guid: 39ec75e07e20fe545b1aba38bb8a6057, type: 2}
+  entries:
+  - name: Story Item 1
+    prefab: {fileID: 0}
+    sceneObjectName: 
+    settings:
+      shape: 0
+      radius: 10
+      boxSize: {x: 14, y: 8, z: 14}
+      areaOffset: {x: 0, y: 0, z: 0}
+      showNearby: 1
+      nearbyTitle: Something is nearby
+      nearbyText: You have a feeling something important is around here...
+      nearbyStyle: {fileID: 0}
+      nearbyCloseSeconds: 7
+      nearbyDelay: 0.3
+      nearbyEveryTime: 1
+      showCollected: 1
+      collectedTitle: '{name} found'
+      collectedText: 
+      collectedStyle: {fileID: 0}
+      collectedCloseSeconds: 6
+      isStoryItem: 1
+      canBeDropped: 0
+      storyName: 
+      description: 
+      order: 10
+      pickup: 0
+      collectRadius: 1.5
+      inventoryItem: 
+      inventoryAmount: 1
+      questKey: 
+      pickupSound: {fileID: 0}

@@ -164,7 +164,7 @@ public class SoundPainterWindow : EditorWindow
         if (EditorGUI.EndChangeCheck()) { Undo.RecordObject(area.gameObject, "Rename"); area.gameObject.name = nm; }
 
         Head("SOUND");
-        P("clips", "Audio Clips (random pick)");
+        P("clips", area.kind == SoundArea.Kind.Voice && area.playInOrder ? "Audio Clips (in order)" : "Audio Clips (random pick)");
         DrawPreview();
         P("volume"); P("fadeSeconds", "Fade In/Out (s)"); P("startDelay", "Start Delay (s)");
 
@@ -200,6 +200,13 @@ public class SoundPainterWindow : EditorWindow
                 Head("VOICE");
                 P("trigger", "Plays When"); if (area.trigger == SoundArea.Trigger.PickUpItem) P("itemName", "Item Name");
                 P("playOnce");
+                P("playInOrder", "Play All In Order");
+                if (area.playInOrder)
+                {
+                    P("gapBetweenClips", "Gap Between (min-max s)");
+                    P("clipDelays", "Own Delay Before Each Clip (s)");
+                    EditorGUILayout.LabelField("Clips play Element 0, 1, 2... Own Delay (if set) wins over the gap. Subtitle times count from the first clip.", EditorStyles.wordWrappedMiniLabel);
+                }
                 Head("SUBTITLES");
                 P("showSubtitles", "Show Subtitles");
                 using (new EditorGUI.DisabledScope(!area.showSubtitles))

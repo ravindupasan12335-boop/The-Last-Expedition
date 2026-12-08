@@ -12,6 +12,7 @@ using UnityEngine.SceneManagement;
 /// Also: the tools in the 4 hand slots and in the bag (axe, spear, torch...) with their durability.
 /// Not saved (yet): items lying in the world, unfinished blueprints.
 /// File: Application.persistentDataPath/save_[scene].json
+/// Auto-save: every AutoSaveMinutes of play (set on the MainMenu component; 0 = off). Not while dead, paused or in the New Game intro.
 /// </summary>
 public static class SaveSystem
 {
@@ -42,7 +43,12 @@ public static class SaveSystem
     public static bool HasSave() => File.Exists(PathFor(SceneManager.GetActiveScene().name));
     public static bool HasSave(string scene) => File.Exists(PathFor(scene));
 
-    public static bool Save()
+    /// <summary>Minutes of play between auto-saves (0 = off). Set from MainMenu's "Auto Save Minutes".</summary>
+    public static float AutoSaveMinutes = 5f;
+
+    public static bool Save() => Save("Game saved");
+
+    static bool Save(string message)
     {
         var player = UnityEngine.Object.FindAnyObjectByType<Cube_Player_Movement>();
         if (player == null) { BuildingPlacer.ShowMessage("Can't save: no player"); return false; }
@@ -80,7 +86,8 @@ public static class SaveSystem
         try
         {
             File.WriteAllText(PathFor(d.scene), JsonUtility.ToJson(d, true));
-            BuildingPlacer.ShowMessage("Game saved");
+            BuildingPlacer.ShowMessage(message);
+            AutoSaver.ResetTimer();
             return true;
         }
         catch (Exception e)
@@ -278,6 +285,36 @@ public static class SaveSystem
             yield return null;
             job?.Invoke();
             Destroy(gameObject);
+        }
+    }
+
+    /// <summary>Saves every AutoSaveMinutes of real play time (not while paused, dead or in the New Game intro).</summary>
+    class AutoSaver : MonoBehaviour
+    {
+        static float timer;
+        public static void ResetTimer() => timer = 0f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => timer = 0f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Create()
+        {
+            if (UnityEngine.Object.FindAnyObjectByType<AutoSaver>() != null) return;
+            var go = new GameObject("Auto Saver");
+            UnityEngine.Object.DontDestroyOnLoad(go);
+            go.AddComponent<AutoSaver>();
+        }
+
+        void Update()
+        {
+            if (AutoSaveMinutes <= 0f || Time.timeScale <= 0f) return;            // off, or paused
+            if (GameLoader.Busy || CutscenePlayer.IsPlaying) return;               // New Game intro
+            if (UnityEngine.Object.FindAnyObjectByType<Cube_Player_Movement>() == null) { timer = 0f; return; }   // main menu
+            var s = SurvivalStats.Instance;
+            if (s != null && s.IsDead) return;
+            timer += Time.unscaledDeltaTime;
+            if (timer >= AutoSaveMinutes * 60f) Save("Game auto-saved");
         }
     }
 

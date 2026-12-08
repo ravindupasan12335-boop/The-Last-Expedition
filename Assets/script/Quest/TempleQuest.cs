@@ -22,6 +22,8 @@ public class TempleQuest : MonoBehaviour
     public KeyCode toggleKey = KeyCode.J;
 
     [Header("Explore pop-up (on first reaching the temple)")]
+    [Tooltip("Show the 'The Lost Temple' pop-up when the player first reaches the temple. Off = only the quest panel.")]
+    public bool showExplorePopup = false;
     public string exploreTitle = "The Lost Temple";
     [TextArea(2, 5)]
     public string exploreText = "Ancient ruins rise out of the jungle ahead. Whatever they guarded is still inside.\n<b>Explore the temple.</b>  (J hides the quest)";
@@ -130,7 +132,7 @@ public class TempleQuest : MonoBehaviour
                 if (now && !near)
                 {
                     shownState = "";
-                    if (!discovered && Stage == 0) StoryMessageUI.Show(exploreTitle, exploreText, exploreStyle, exploreSeconds);
+                    if (showExplorePopup && !discovered && Stage == 0) StoryMessageUI.Show(exploreTitle, exploreText, exploreStyle, exploreSeconds);
                     discovered = true;
                 }
                 near = now;

@@ -44,7 +44,7 @@ public class SoundArea : MonoBehaviour
     public bool wholeMap;
 
     [Header("Sound")]
-    [Tooltip("One is picked at random each time.")]
+    [Tooltip("One is picked at random each time (Voice with Play In Order: all of them, Element 0 first).")]
     public AudioClip[] clips = new AudioClip[0];
     [Range(0f, 1f)] public float volume = 0.8f;
     [Tooltip("Fade in / out time (seconds).")]
@@ -78,6 +78,12 @@ public class SoundArea : MonoBehaviour
     public int priority;
     [Tooltip("Voice: only ever plays once.")]
     public bool playOnce = true;
+    [Tooltip("Voice: plays ALL the clips one after another (Element 0, 1, 2...) instead of one random clip.")]
+    public bool playInOrder;
+    [Tooltip("Voice, In Order: pause between two clips (seconds). X = shortest, Y = longest; a random time in between each gap. Same numbers = always that long.")]
+    public Vector2 gapBetweenClips = new Vector2(0.5f, 0.5f);
+    [Tooltip("Voice, In Order: own pause BEFORE each clip (seconds), matched by element number. Leave empty to use Gap Between Clips. Element 0 = before the first clip (after Start Delay).")]
+    public float[] clipDelays = new float[0];
 
     [Header("Subtitles (voice)")]
     public bool showSubtitles = true;
@@ -264,6 +270,7 @@ public class SoundArea : MonoBehaviour
 
     public void PlayVoice()
     {
+        if (playInOrder) { StopAllCoroutines(); StartCoroutine(PlayVoiceInOrder()); return; }
         AudioClip c = PickClip();
         float length = c != null ? c.length : 0f;
         if (c != null)
@@ -279,6 +286,45 @@ public class SoundArea : MonoBehaviour
             voice.Play();
         }
         if (showSubtitles && SoundSettings.SubtitlesOn) Subtitles.Play(subtitles, length, subtitleStyle);
+    }
+
+    /// <summary>Pause before clip i (in order mode): its own Clip Delay if set, else Gap Between Clips (none before the first).</summary>
+    float DelayBefore(int i)
+    {
+        if (clipDelays != null && i < clipDelays.Length) return Mathf.Max(0f, clipDelays[i]);
+        if (i == 0) return 0f;
+        return Random.Range(Mathf.Min(gapBetweenClips.x, gapBetweenClips.y), Mathf.Max(gapBetweenClips.x, gapBetweenClips.y));
+    }
+
+    System.Collections.IEnumerator PlayVoiceInOrder()
+    {
+        var list = new List<AudioClip>();
+        if (clips != null) foreach (var c in clips) list.Add(c);
+        // Work the whole timeline out first, so subtitles (At Seconds = from the first clip's start) know the total length.
+        var delays = new float[list.Count];
+        float total = 0f;
+        for (int i = 0; i < list.Count; i++)
+        {
+            delays[i] = DelayBefore(i);
+            if (list[i] != null) total += delays[i] + list[i].length;
+        }
+        if (showSubtitles && SoundSettings.SubtitlesOn) Subtitles.Play(subtitles, total, subtitleStyle);
+
+        if (voice == null)
+        {
+            voice = gameObject.AddComponent<AudioSource>();
+            voice.playOnAwake = false;
+            voice.spatialBlend = 0f;
+        }
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (list[i] == null) continue;   // empty element: skipped
+            if (delays[i] > 0f) yield return new WaitForSeconds(delays[i]);
+            voice.clip = list[i];
+            voice.volume = volume;
+            voice.Play();
+            while (voice != null && voice.isPlaying) yield return null;   // next one after this one ends
+        }
     }
 
     bool ItemPicked()
