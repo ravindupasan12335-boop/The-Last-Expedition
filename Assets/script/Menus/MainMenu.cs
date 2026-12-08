@@ -24,6 +24,7 @@ public class MainMenu : MonoBehaviour
     AudioSource music;
     float t, intro;
     bool loading;
+    GameObject designedMenu;   // Resources/UI/MainMenuCanvas (Nandun's menu); null = the built-in one
 
     MenuTheme Th => theme != null ? theme : MenuTheme.Current;
 
@@ -36,8 +37,8 @@ public class MainMenu : MonoBehaviour
         Cursor.visible = true;
         GameSettings.Apply();
 
-        canvas = MenuUI.Canvas("Main Menu Canvas", 100, transform);
-        Build();
+        canvas = MenuUI.Canvas("Main Menu Canvas", 100, transform);   // settings + loading cover go here
+        if (!UseDesignedMenu()) Build();
 
         if (Th.menuMusic != null)
         {
@@ -117,6 +118,37 @@ public class MainMenu : MonoBehaviour
         ver.rectTransform.anchoredPosition = new Vector2(-30, 24); ver.rectTransform.sizeDelta = new Vector2(400, 30);
     }
 
+    /// <summary>Uses the designed menu (Resources/UI/MainMenuCanvas) if it is there; wires its buttons.</summary>
+    bool UseDesignedMenu()
+    {
+        var prefab = Resources.Load<GameObject>("UI/MainMenuCanvas");
+        if (prefab == null) return false;
+        designedMenu = Instantiate(prefab, transform);
+        designedMenu.name = "MainMenuCanvas";
+        bool hasSave = SaveSystem.HasSave(gameScene);
+        Wire("Resume", () => Play(true), hasSave);    // = Continue (last save)
+        Wire("NewGame", () => Play(false), true);
+        Wire("Settings", OpenSettings, true);
+        Wire("Quit", Quit, true);
+        return true;
+    }
+
+    void Wire(string name, UnityEngine.Events.UnityAction action, bool enabled)
+    {
+        foreach (var b in designedMenu.GetComponentsInChildren<Button>(true))
+        {
+            if (b.name != name) continue;
+            b.onClick.RemoveAllListeners();
+            b.onClick.AddListener(action);
+            b.interactable = enabled;
+            if (!enabled)
+                foreach (var g in b.GetComponentsInChildren<Graphic>(true))
+                    g.color = new Color(g.color.r, g.color.g, g.color.b, g.color.a * 0.35f);
+            return;
+        }
+        Debug.LogWarning("Main Menu: no '" + name + "' button in Resources/UI/MainMenuCanvas.");
+    }
+
     static Texture2D Gradient()
     {
         var tex = new Texture2D(64, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
@@ -153,8 +185,8 @@ public class MainMenu : MonoBehaviour
 
     void OpenSettings()
     {
-        menuPanel.gameObject.SetActive(false);
-        titleBlock.gameObject.SetActive(false);
+        if (settings != null) return;
+        ShowMenu(false);
         settings = SettingsPanel.Create(canvas.transform, CloseSettings);
     }
 
@@ -164,8 +196,16 @@ public class MainMenu : MonoBehaviour
         Destroy(settings.gameObject);
         settings = null;
         PlayerPrefs.Save();
-        menuPanel.gameObject.SetActive(true);
-        titleBlock.gameObject.SetActive(true);
+        ShowMenu(true);
+    }
+
+    void ShowMenu(bool on)
+    {
+        if (menuPanel != null) menuPanel.gameObject.SetActive(on);
+        if (titleBlock != null) titleBlock.gameObject.SetActive(on);
+        if (designedMenu != null)
+            foreach (Transform c in designedMenu.transform)
+                if (c.name == "MenuContainer" || c.name == "Logo" || c.name == "Glow") c.gameObject.SetActive(on);
     }
 
     void Play(bool continueSave)
