@@ -115,6 +115,14 @@ public class LeafFall : MonoBehaviour
     /// <summary>How many trees are dropping leaves near you (for the test menu).</summary>
     public static int TreesNearby => instance != null ? instance.near.Count : 0;
     public static int PalmsNearby { get { int n = 0; if (instance != null) foreach (var c in instance.near) if (c.palm) n++; return n; } }
+    /// <summary>The tree crowns near the camera (x, z = middle of the leaves, y = underside of the leaves, w = radius), refreshed every 3 s. Returns how many.</summary>
+    public static int GetCrowns(List<Vector4> into)
+    {
+        into.Clear();
+        if (instance == null) return 0;
+        foreach (var c in instance.near) into.Add(new Vector4(c.centre.x, c.centre.y - c.depth, c.centre.z, c.radius));
+        return into.Count;
+    }
     public static int TerrainTreeCount => instance != null && instance.terrainTrees != null ? instance.terrainTrees.Length : 0;
 
     void FindScene()

@@ -240,6 +240,7 @@ public class CeilingDrips : MonoBehaviour
 
     void Land(Vector3 at, bool water, float light)
     {
+        WaterAudio.Drip(at, water, 0.7f);
         if (water)
         {
             ParticleFX.Ripple(at, 0.15f);

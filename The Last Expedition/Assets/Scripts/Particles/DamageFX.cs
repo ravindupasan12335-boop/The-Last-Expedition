@@ -32,6 +32,8 @@ public class DamageFX : MonoBehaviour
     static Texture2D dropAtlas, borderTexture;
     /// <summary>For testing: show the border as if health were this low (-1 = use the real health).</summary>
     public static float TestHealth = -1f;
+    /// <summary>Each beat of the low-health border (the moment of the "lub"). PlayerAudio plays the heartbeat on it.</summary>
+    public static event System.Action Beat;
 
     struct Drop { public RawImage img; public float born, life, slide, size; public Vector2 pos; }
     readonly Drop[] drops = new Drop[MaxDrops];
@@ -153,9 +155,12 @@ public class DamageFX : MonoBehaviour
         // Slow and heavy, a bit faster as it gets worse: about 46 beats a minute at 20%, 72 near death
         float danger = critical ? 1f - Mathf.Clamp01(share / Mathf.Max(0.01f, criticalBelow)) : 0f;
         float bpm = Mathf.Lerp(46f, 72f, danger);
-        beatPhase = Mathf.Repeat(beatPhase + Time.unscaledDeltaTime * bpm / 60f, 1f);
+        float phase = beatPhase + Time.unscaledDeltaTime * bpm / 60f;
+        beatPhase = Mathf.Repeat(phase, 1f);
+        if (phase >= 1f && critical) Beat?.Invoke();                              // a new beat starts: the heartbeat sound
         float lub = Mathf.Exp(-Mathf.Pow((beatPhase - 0.04f) / 0.05f, 2f));
-        float dub = 0.65f * Mathf.Exp(-Mathf.Pow((beatPhase - 0.26f) / 0.06f, 2f));
+        float dubAt = 0.04f + 0.34f * bpm / 60f;                                  // the "dub" 0.34 s after the "lub", like the sound
+        float dub = 0.65f * Mathf.Exp(-Mathf.Pow((beatPhase - dubAt) / 0.06f, 2f));
         float beat = Mathf.Clamp01(lub + dub);
         border.color = new Color(1f, 1f, 1f, borderAlpha * (0.4f + 0.6f * beat));
         float z = 0.035f * beat;                                                  // the strokes push in on each beat

@@ -28,6 +28,7 @@ public static class ConsumeFX
     {
         if (!Enabled || !Ready()) return;
         runner.Play(false, crumbColor, 3, 0.32f);
+        PlayerAudio.Eat();
     }
 
     /// <summary>Drink something: gulps and spilled drops. The name picks the colour ("Coconut", "Milk", "Canteen"...).</summary>
@@ -37,6 +38,7 @@ public static class ConsumeFX
     {
         if (!Enabled || !Ready()) return;
         runner.Play(true, liquidColor, 4, 0.28f);
+        PlayerAudio.Drink();
     }
 
     /// <summary>

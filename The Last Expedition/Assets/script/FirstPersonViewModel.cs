@@ -186,6 +186,7 @@ public class FirstPersonViewModel : MonoBehaviour
             swingT = 0f;
             hitDone = false;
             SwingCount++;
+            PlayerAudio.Effort();
         }
 
         // Sway: the item lags behind the mouse a little.

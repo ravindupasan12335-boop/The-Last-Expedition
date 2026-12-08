@@ -445,6 +445,7 @@ public class Cube_Player_Movement : MonoBehaviour
             && SurvivalStats.SpendJump())
         {
             jumpQueued = true;
+            PlayerAudio.Jump();
         }
 
         if (GameInput.GetKeyDown(interactKey))

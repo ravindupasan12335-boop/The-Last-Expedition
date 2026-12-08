@@ -185,6 +185,7 @@ public class FireaxeObject : WorldObject
             hitDone = false;
             SwingCount++;
             PlaySound(swingSound, transform.position);
+            if (!(this is ToolObject)) PlayerAudio.Effort(); // axes and machetes grunt, hand tools don't
         }
 
         // Bob while moving on the ground (same as the main axe).

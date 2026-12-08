@@ -374,7 +374,7 @@ public class SnakeAI : MonoBehaviour
         SurvivalStats stats = SurvivalStats.Instance != null ? SurvivalStats.Instance
                               : player != null ? player.GetComponentInParent<SurvivalStats>() : null;
         if (stats == null || stats.IsDead) return;
-        stats.Damage(attackDamage);
+        stats.Damage(attackDamage, DamageKind.Poison);
         PoisonFX.Poison(8f); // venom haze (only the look: no poison damage yet)
 
         if (knockback > 0f && player != null)

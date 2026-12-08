@@ -22,6 +22,10 @@ using UnityEngine.SceneManagement;
 public class BubbleFX : MonoBehaviour
 {
     public static bool Enabled = true;
+    /// <summary>Something with a Rigidbody just fell into the water: (centre, size in metres, speed m/s). For sounds.</summary>
+    public static event System.Action<Vector3, float, float> ItemEnteredWater;
+    /// <summary>The player breathed out under water (mouth position). For sounds.</summary>
+    public static event System.Action<Vector3> Breathed;
 
     static BubbleFX instance;
     static bool hooked;
@@ -67,6 +71,7 @@ public class BubbleFX : MonoBehaviour
         if (!Ready()) return;
         instance.breathUntil = Time.time + Random.Range(0.35f, 0.6f) * Mathf.Clamp(strength, 0.3f, 2f);
         instance.nextBreath = Time.time + Random.Range(2.8f, 4.5f);
+        Breathed?.Invoke(mouth);
     }
 
     /// <summary>Watch this body from now on (something just spawned or thrown that might hit the water within half a second).</summary>
@@ -234,6 +239,7 @@ public class BubbleFX : MonoBehaviour
                     t.enterTime = now;
                     float hit = Mathf.Clamp01(t.rb.linearVelocity.magnitude / 8f);
                     Burst(c, Mathf.Clamp(t.size * 2.5f, 0.15f, 1.2f) * (0.5f + 0.7f * hit), t.size);
+                    ItemEnteredWater?.Invoke(c, t.size, t.rb.linearVelocity.magnitude);
                 }
                 if (!w && t.inWater) t.leftTime = now;
                 t.inWater = w;

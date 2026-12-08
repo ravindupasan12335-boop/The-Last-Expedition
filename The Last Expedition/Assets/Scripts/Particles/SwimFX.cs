@@ -30,6 +30,13 @@ public class SwimFX : MonoBehaviour
     public static Bounds BodyBounds { get; private set; }
     public static float WaterLevel { get; private set; } = float.NegativeInfinity;
 
+    /// <summary>The player's feet went into the water at this point: (point on the surface, falling speed m/s, sideways speed m/s). For sounds.</summary>
+    public static event System.Action<Vector3, float, float> Entered;
+    /// <summary>The player came out of the water here: (point, the deepest the water got while in, metres).</summary>
+    public static event System.Action<Vector3, float> Left;
+    /// <summary>Splash() was called (a dive from swim code): (point, strength).</summary>
+    public static event System.Action<Vector3, float> Splashed;
+
     static SwimFX instance;
     static bool hooked, loggedOnce;
     static Mesh quad;
@@ -43,6 +50,7 @@ public class SwimFX : MonoBehaviour
     float nextFind;
 
     bool inWater, hasLast;
+    float deepest;                  // deepest the water got since going in (for the walking-out sound)
     float outTime = 10f;            // seconds since the feet were last in the water
     Vector3 lastPos, velocity;
     float recentDown;               // fastest downward speed just now (holds a moment, for the splash)
@@ -59,6 +67,7 @@ public class SwimFX : MonoBehaviour
         if (Surface(at, out float y)) at.y = y;
         instance.light = Mathf.Max(ParticleFX.SceneBrightness(), 0.3f);
         instance.DoSplash(at, Mathf.Clamp(strength, 0.1f, 2f), bodyRadius);
+        Splashed?.Invoke(at, strength);
     }
 
     /// <summary>One swimming arm stroke breaking the surface at <paramref name="hand"/>, pulling towards <paramref name="forward"/>.</summary>
@@ -163,8 +172,11 @@ public class SwimFX : MonoBehaviour
         {
             inWater = false;
             outTime = 0f;
+            Left?.Invoke(pos, deepest);
+            deepest = 0f;
         }
         if (!inWater) return;
+        deepest = Mathf.Max(deepest, depth);
 
         light = Mathf.Max(ParticleFX.SceneBrightness(), 0.3f);
         Wade(new Vector3(pos.x, surface, pos.z), depth, radius, dt);
@@ -175,6 +187,7 @@ public class SwimFX : MonoBehaviour
         float down = recentDown;
         float side = new Vector2(velocity.x, velocity.z).magnitude;
         recentDown = 0f;
+        Entered?.Invoke(at, down, side);
         if (down > 2.2f)
         {
             float k = Mathf.InverseLerp(2.2f, 11f, down);                  // a hop .. a fall off a cliff

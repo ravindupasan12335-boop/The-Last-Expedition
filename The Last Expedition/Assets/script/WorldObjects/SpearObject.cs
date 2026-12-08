@@ -236,6 +236,7 @@ public class SpearObject : WorldObject       // ": WorldObject" puts it in the d
         transform.rotation = r;
         if (throwSpeedMultiplier != 1f) rb.AddForce(dir * force * (throwSpeedMultiplier - 1f), ForceMode.Impulse);
         PlaySound(throwSound, transform.position);
+        PlayerAudio.Effort();
     }
 
     // ---------------------------------------------------------------- stab attack
@@ -249,6 +250,7 @@ public class SpearObject : WorldObject       // ": WorldObject" puts it in the d
         stabT = 0f;
         stabHitDone = false;
         PlaySound(stabSound, transform.position);
+        PlayerAudio.Effort();
         return true;
     }
 

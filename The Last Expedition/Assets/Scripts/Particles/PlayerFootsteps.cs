@@ -69,6 +69,12 @@ public class PlayerFootsteps : MonoBehaviour
     /// <summary>The main kind of ground under the player right now.</summary>
     public SurfaceType CurrentSurface { get; private set; } = SurfaceType.Unknown;
 
+    /// <summary>
+    /// A foot was set down (or the player landed) on dry ground: (point, ground collider, ground kind, speed,
+    /// landing?, fall height). Used for the footstep sounds (PlayerAudio).
+    /// </summary>
+    public static event System.Action<Vector3, Collider, SurfaceType, float, bool, float> Stepped;
+
     enum Kind { Step, Kick, Land }
 
     class Foot
@@ -193,7 +199,12 @@ public class PlayerFootsteps : MonoBehaviour
         else if (!f.planted && h < f.floor + PlantAbove) f.planted = true;
         if (was == f.planted) return;
 
-        if (!grounded || speed < 0.4f || Time.time - f.lastEvent < MinGapBetweenEvents) return;
+        if (!grounded || speed < 0.4f) return;
+        if (Time.time - f.lastEvent < MinGapBetweenEvents)
+        {
+            if (f.planted) StepSound(hit);   // too soon for more particles, but the foot still lands: the sound plays
+            return;
+        }
         f.lastEvent = Time.time;
 
         if (!f.planted) Burst(hit, hit.point + back * 0.06f, Kind.Kick); // heel lifts: kick backwards
@@ -222,6 +233,7 @@ public class PlayerFootsteps : MonoBehaviour
         float k = Mathf.Clamp01((fallHeight - minFallHeight) / Mathf.Max(0.1f, biggestRingFallHeight - minFallHeight));
         ReadGround(hit);
         CurrentSurface = sample.Main;
+        Stepped?.Invoke(hit.point, hit.collider, SoundSurface(hit.point), speed, true, fallHeight);
         Ring(hit, k, 1f);
 
         float saved = scale;
@@ -355,6 +367,25 @@ public class PlayerFootsteps : MonoBehaviour
 
     void ReadGround(RaycastHit hit) => GroundSurface.Read(hit, keywordRules, layerOverrides, sample);
 
+    // The one kind of ground a step sounds like: the biggest layer (dirt by the water or when soaked = mud),
+    // or grass where the terrain grass is thick.
+    SurfaceType SoundSurface(float aboveSea, bool soaked)
+    {
+        if (sample.grass > 0.45f) return SurfaceType.Grass;
+        SurfaceType t = sample.Main;
+        if (t == SurfaceType.Dirt && (aboveSea < mudHeight || soaked)) t = SurfaceType.Mud;
+        return t;
+    }
+
+    void StepSound(RaycastHit hit)
+    {
+        if (Stepped == null || UnderWater(hit.point)) return;
+        ReadGround(hit);
+        Stepped(hit.point, hit.collider, SoundSurface(hit.point), speed, false, 0f);
+    }
+
+    SurfaceType SoundSurface(Vector3 point) => SoundSurface(HeightAboveWater(point), wetness != null && wetness.Wetness > 0.6f);
+
     // ------------------------------------------------------------------ What comes off the ground
 
     void Burst(RaycastHit hit, Vector3 point, Kind kind)
@@ -366,6 +397,7 @@ public class PlayerFootsteps : MonoBehaviour
         if (UnderWater(point)) return;
         float aboveSea = HeightAboveWater(point);
         bool soaked = wetness != null && wetness.Wetness > 0.6f;
+        if (kind == Kind.Step) Stepped?.Invoke(point, hit.collider, SoundSurface(aboveSea, soaked), speed, false, 0f);
 
         Vector3 at = point + Vector3.up * 0.03f;
         for (int i = 0; i < sample.count; i++)
