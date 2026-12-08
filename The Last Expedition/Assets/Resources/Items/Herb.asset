@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17551794d2239dc49848d6e3222cecb5, type: 3}
+  m_Name: Herb
+  m_EditorClassIdentifier: Assembly-CSharp::InventoryItemData
+  itemName: Herb
+  icon: {fileID: 21300000, guid: 4b7e2e00a2b17644bb9a35a56145e5e4, type: 3}
+  sketch: {fileID: 21300000, guid: 5a10f3649d33775449a571066021cd8c, type: 3}
+  description: Leaves and flowers of the bird-of-paradise plant. Chew them to heal a little.
+  consumable: 1
+  useVerb: Chew
+  hungerRestore: 1
+  waterRestore: 0
+  healthRestore: 8
+  staminaRestore: 0
+  sicknessChance: 0
+  sicknessSeconds: 90
+  curesSickness: 1
+  useSound: {fileID: 0}
+  worldPrefab: {fileID: 0}

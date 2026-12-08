@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: Torch
   m_EditorClassIdentifier: Assembly-CSharp::InventoryItemData
   itemName: Torch
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: c1a933c3d0d930a409b10e7ee30d054d, type: 3}
+  sketch: {fileID: 21300000, guid: 6f47b5ccaf6d29e4ab24edbfb8050317, type: 3}
   description: Gives light. R lights it or puts it out.
   consumable: 0
   useVerb: Use
@@ -21,4 +22,8 @@ MonoBehaviour:
   waterRestore: 0
   healthRestore: 0
   staminaRestore: 0
+  sicknessChance: 0
+  sicknessSeconds: 90
+  curesSickness: 0
   useSound: {fileID: 0}
+  worldPrefab: {fileID: 0}

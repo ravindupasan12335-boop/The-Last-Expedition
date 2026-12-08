@@ -1,0 +1,328 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 186e82d55814e7a4d8ab50a750cb211a, type: 3}
+  m_Name: Radio Questline
+  m_EditorClassIdentifier: Assembly-CSharp::StoryItemTemplate
+  notes: Radio repair (7 stages) + Answer the call. Items the player must find, in quest order. Attach To Scene Objects puts zones on the loot already in the map; tools stay normal inventory items.
+  nearbyStyle: {fileID: 11400000, guid: 012b10e4de639e2448021ffe0cc18130, type: 2}
+  collectedStyle: {fileID: 11400000, guid: 012b10e4de639e2448021ffe0cc18130, type: 2}
+  entries:
+  - name: Screwdriver
+    prefab: {fileID: 3687863207366124941, guid: ec160dc422a595440b01eeb68c5f0838, type: 3}
+    sceneObjectName: Screwdriver_Tool
+    settings:
+      shape: 0
+      radius: 9
+      boxSize: {x: 14, y: 8, z: 14}
+      areaOffset: {x: 0, y: 0, z: 0}
+      showNearby: 1
+      nearbyTitle: Something is nearby
+      nearbyText: A tool glints somewhere close. Something to open the radio's maintenance panel?
+      nearbyStyle: {fileID: 0}
+      nearbyCloseSeconds: 8
+      nearbyDelay: 0.3
+      nearbyEveryTime: 0
+      showCollected: 1
+      collectedTitle: '{name} found'
+      collectedText: Hold it and left click the radio's panel screws to open it.
+      collectedStyle: {fileID: 0}
+      collectedCloseSeconds: 6
+      isStoryItem: 0
+      canBeDropped: 1
+      storyName: 
+      description: 
+      order: 20
+      pickup: 0
+      collectRadius: 1.5
+      inventoryItem: 
+      inventoryAmount: 1
+      questKey: 
+      pickupSound: {fileID: 0}
+  - name: Power Cable
+    prefab: {fileID: 2774044190905522914, guid: 74250b5f2355bb2478754326bf5297fc, type: 3}
+    sceneObjectName: Cable
+    settings:
+      shape: 0
+      radius: 9
+      boxSize: {x: 14, y: 8, z: 14}
+      areaOffset: {x: 0, y: 0, z: 0}
+      showNearby: 1
+      nearbyTitle: Something is nearby
+      nearbyText: Loose cable lying around here - the radio's wiring is torn.
+      nearbyStyle: {fileID: 0}
+      nearbyCloseSeconds: 8
+      nearbyDelay: 0.3
+      nearbyEveryTime: 0
+      showCollected: 1
+      collectedTitle: '{name} found'
+      collectedText: Now find duct tape to fix the wiring.
+      collectedStyle: {fileID: 0}
+      collectedCloseSeconds: 6
+      isStoryItem: 0
+      canBeDropped: 1
+      storyName: 
+      description: 
+      order: 21
+      pickup: 0
+      collectRadius: 1.5
+      inventoryItem: 
+      inventoryAmount: 1
+      questKey: 
+      pickupSound: {fileID: 0}
+  - name: Duct Tape
+    prefab: {fileID: 3489656864558712926, guid: 7a4ed0da38c564348af69f33ca46e74c, type: 3}
+    sceneObjectName: DuctTape_Item
+    settings:
+      shape: 0
+      radius: 9
+      boxSize: {x: 14, y: 8, z: 14}
+      areaOffset: {x: 0, y: 0, z: 0}
+      showNearby: 1
+      nearbyTitle: Something is nearby
+      nearbyText: A roll of something sticky is nearby.
+      nearbyStyle: {fileID: 0}
+      nearbyCloseSeconds: 8
+      nearbyDelay: 0.3
+      nearbyEveryTime: 0
+      showCollected: 1
+      collectedTitle: '{name} found'
+      collectedText: Reconnect the radio's wires and tape them.
+      collectedStyle: {fileID: 0}
+      collectedCloseSeconds: 6
+      isStoryItem: 0
+      canBeDropped: 1
+      storyName: 
+      description: 
+      order: 22
+      pickup: 0
+      collectRadius: 1.5
+      inventoryItem: 
+      inventoryAmount: 1
+      questKey: 
+      pickupSound: {fileID: 0}
+  - name: Spare Fuse
+    prefab: {fileID: 2098428303567151816, guid: 6d27e7cbf7ccf254b84c360e8415fec1, type: 3}
+    sceneObjectName: SM_RQ_Fuse
+    settings:
+      shape: 0
+      radius: 5
+      boxSize: {x: 14, y: 8, z: 14}
+      areaOffset: {x: 0, y: 0, z: 0}
+      showNearby: 1
+      nearbyTitle: Something is nearby
+      nearbyText: A spare part is lying on the desk somewhere.
+      nearbyStyle: {fileID: 0}
+      nearbyCloseSeconds: 8
+      nearbyDelay: 0.3
+      nearbyEveryTime: 0
+      showCollected: 1
+      collectedTitle: '{name} found'
+      collectedText: Swap out the burnt fuse inside the radio (screwdriver).
+      collectedStyle: {fileID: 0}
+      collectedCloseSeconds: 6
+      isStoryItem: 0
+      canBeDropped: 1
+      storyName: 
+      description: 
+      order: 23
+      pickup: 0
+      collectRadius: 1.5
+      inventoryItem: 
+      inventoryAmount: 1
+      questKey: 
+      pickupSound: {fileID: 0}
+  - name: Gasoline
+    prefab: {fileID: 8230420736401391647, guid: 8562dbcb701aac34a84ef7006fe35a8f, type: 3}
+    sceneObjectName: SM_Canister
+    settings:
+      shape: 0
+      radius: 9
+      boxSize: {x: 14, y: 8, z: 14}
+      areaOffset: {x: 0, y: 0, z: 0}
+      showNearby: 1
+      nearbyTitle: Something is nearby
+      nearbyText: You smell fuel. A canister must be close.
+      nearbyStyle: {fileID: 0}
+      nearbyCloseSeconds: 8
+      nearbyDelay: 0.3
+      nearbyEveryTime: 0
+      showCollected: 1
+      collectedTitle: '{name} found'
+      collectedText: Pour it into the generator outside.
+      collectedStyle: {fileID: 0}
+      collectedCloseSeconds: 6
+      isStoryItem: 0
+      canBeDropped: 1
+      storyName: 
+      description: 
+      order: 24
+      pickup: 0
+      collectRadius: 1.5
+      inventoryItem: 
+      inventoryAmount: 1
+      questKey: 
+      pickupSound: {fileID: 0}
+  - name: Spanner
+    prefab: {fileID: 7304168922708671406, guid: afa95f113c659134da4851df397450e3, type: 3}
+    sceneObjectName: Spanner_Tool
+    settings:
+      shape: 0
+      radius: 9
+      boxSize: {x: 14, y: 8, z: 14}
+      areaOffset: {x: 0, y: 0, z: 0}
+      showNearby: 1
+      nearbyTitle: Something is nearby
+      nearbyText: Heavy tools are stored around here.
+      nearbyStyle: {fileID: 0}
+      nearbyCloseSeconds: 8
+      nearbyDelay: 0.3
+      nearbyEveryTime: 0
+      showCollected: 1
+      collectedTitle: '{name} found'
+      collectedText: Tighten the generator's loose connections with it.
+      collectedStyle: {fileID: 0}
+      collectedCloseSeconds: 6
+      isStoryItem: 0
+      canBeDropped: 1
+      storyName: 
+      description: 
+      order: 25
+      pickup: 0
+      collectRadius: 1.5
+      inventoryItem: 
+      inventoryAmount: 1
+      questKey: 
+      pickupSound: {fileID: 0}
+  - name: Radio Battery
+    prefab: {fileID: 0}
+    sceneObjectName: SM_RadioBattery
+    settings:
+      shape: 0
+      radius: 6
+      boxSize: {x: 14, y: 8, z: 14}
+      areaOffset: {x: 0, y: 0, z: 0}
+      showNearby: 1
+      nearbyTitle: Something is nearby
+      nearbyText: The radio needs its own power. A battery should be near the desk.
+      nearbyStyle: {fileID: 0}
+      nearbyCloseSeconds: 8
+      nearbyDelay: 0.3
+      nearbyEveryTime: 0
+      showCollected: 1
+      collectedTitle: '{name} found'
+      collectedText: Fit it in the battery bay beside the radio.
+      collectedStyle: {fileID: 0}
+      collectedCloseSeconds: 6
+      isStoryItem: 0
+      canBeDropped: 1
+      storyName: 
+      description: 
+      order: 26
+      pickup: 0
+      collectRadius: 1.5
+      inventoryItem: 
+      inventoryAmount: 1
+      questKey: 
+      pickupSound: {fileID: 0}
+  - name: Hammer
+    prefab: {fileID: 285478032545009992, guid: 7443165ccddbcd14a8eda82d255aabf7, type: 3}
+    sceneObjectName: Hammer_Tool
+    settings:
+      shape: 0
+      radius: 9
+      boxSize: {x: 14, y: 8, z: 14}
+      areaOffset: {x: 0, y: 0, z: 0}
+      showNearby: 1
+      nearbyTitle: Something is nearby
+      nearbyText: Something heavy to straighten metal is nearby.
+      nearbyStyle: {fileID: 0}
+      nearbyCloseSeconds: 8
+      nearbyDelay: 0.3
+      nearbyEveryTime: 0
+      showCollected: 1
+      collectedTitle: '{name} found'
+      collectedText: Straighten the antenna's bent support with it.
+      collectedStyle: {fileID: 0}
+      collectedCloseSeconds: 6
+      isStoryItem: 0
+      canBeDropped: 1
+      storyName: 
+      description: 
+      order: 27
+      pickup: 0
+      collectRadius: 1.5
+      inventoryItem: 
+      inventoryAmount: 1
+      questKey: 
+      pickupSound: {fileID: 0}
+  - name: Radio Script
+    prefab: {fileID: 0}
+    sceneObjectName: Radio Script
+    settings:
+      shape: 0
+      radius: 5
+      boxSize: {x: 14, y: 8, z: 14}
+      areaOffset: {x: 0, y: 0, z: 0}
+      showNearby: 1
+      nearbyTitle: Something is nearby
+      nearbyText: Papers are pinned near the radio. Someone left instructions.
+      nearbyStyle: {fileID: 0}
+      nearbyCloseSeconds: 8
+      nearbyDelay: 0.3
+      nearbyEveryTime: 0
+      showCollected: 1
+      collectedTitle: Radio script read
+      collectedText: Read it, then turn the dial to the right frequency.
+      collectedStyle: {fileID: 0}
+      collectedCloseSeconds: 6
+      isStoryItem: 1
+      canBeDropped: 0
+      storyName: Radio Script
+      description: A sheet with the call procedure and the Base Camp frequency.
+      order: 28
+      pickup: 3
+      collectRadius: 1.5
+      inventoryItem: 
+      inventoryAmount: 1
+      questKey: radio_script_read
+      pickupSound: {fileID: 0}
+  - name: Walkie-Talkie
+    prefab: {fileID: 2236893650521560539, guid: 49682aee9f8fb034594408178f676e7e, type: 3}
+    sceneObjectName: Walkie Talkie
+    settings:
+      shape: 0
+      radius: 6
+      boxSize: {x: 14, y: 8, z: 14}
+      areaOffset: {x: 0, y: 0, z: 0}
+      showNearby: 1
+      nearbyTitle: Something is nearby
+      nearbyText: A field radio crackles somewhere close.
+      nearbyStyle: {fileID: 0}
+      nearbyCloseSeconds: 8
+      nearbyDelay: 0.3
+      nearbyEveryTime: 0
+      showCollected: 1
+      collectedTitle: '{name} found'
+      collectedText: Follow the static and answer the call with it in hand.
+      collectedStyle: {fileID: 0}
+      collectedCloseSeconds: 6
+      isStoryItem: 0
+      canBeDropped: 1
+      storyName: 
+      description: 
+      order: 29
+      pickup: 0
+      collectRadius: 1.5
+      inventoryItem: 
+      inventoryAmount: 1
+      questKey: 
+      pickupSound: {fileID: 0}

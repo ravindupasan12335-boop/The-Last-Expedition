@@ -14,6 +14,11 @@ public class InventoryItemData : ScriptableObject
 {
     public string itemName = "The Item";
     public Sprite icon;
+    [Tooltip("Pencil drawing of the item shown in the crafting book (empty = the normal icon).")]
+    public Sprite sketch;
+
+    /// <summary>The crafting-book picture: the sketch if there is one, else the icon.</summary>
+    public Sprite BookIcon => sketch != null ? sketch : icon;
 
     [TextArea(3, 6)]
     public string description = "This item can do this or that";
@@ -31,6 +36,12 @@ public class InventoryItemData : ScriptableObject
     public float healthRestore;
     [Tooltip("How much stamina one gives back.")]
     public float staminaRestore;
+    [Tooltip("Chance (0-1) that eating one makes you sick (raw meat, raw fish...).")]
+    [Range(0f, 1f)] public float sicknessChance;
+    [Tooltip("How long that sickness lasts (seconds).")]
+    [Min(0f)] public float sicknessSeconds = 90f;
+    [Tooltip("Using one ends food sickness (herbs, medicine).")]
+    public bool curesSickness;
     public AudioClip useSound;
 
     [Header("Dropping")]
@@ -49,6 +60,8 @@ public class InventoryItemData : ScriptableObject
             Add("Water", waterRestore);
             Add("Health", healthRestore);
             Add("Stamina", staminaRestore);
+            if (sicknessChance > 0.001f) parts.Add($"Sickness {sicknessChance * 100f:0}%");
+            if (curesSickness) parts.Add("Cures sickness");
             return string.Join("   ", parts);
         }
     }
@@ -67,16 +80,19 @@ public class InventoryItemData : ScriptableObject
     /// <summary>The item data for this counted name (from Resources/Items), or null.</summary>
     public static InventoryItemData Find(string itemName)
     {
-        if (byName == null)
+        var map = byName;
+        if (map == null)
         {
-            byName = new Dictionary<string, InventoryItemData>();
+            // Built in a local first: loading the assets can run OnValidate, which clears byName half-way.
+            map = new Dictionary<string, InventoryItemData>();
             foreach (InventoryItemData d in Resources.LoadAll<InventoryItemData>("Items"))
-                if (d != null && !string.IsNullOrEmpty(d.itemName)) byName[Key(d.itemName)] = d;
+                if (d != null && !string.IsNullOrEmpty(d.itemName)) map[Key(d.itemName)] = d;
+            byName = map;
         }
-        if (byName.TryGetValue(Key(itemName), out InventoryItemData found)) return found;
+        if (map.TryGetValue(Key(itemName), out InventoryItemData found)) return found;
         // "Stone_10" -> try without trailing numbers too.
         string k = Key(itemName).TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
-        return byName.TryGetValue(k, out found) ? found : null;
+        return map.TryGetValue(k, out found) ? found : null;
     }
 
     /// <summary>The item data, or a plain one made on the fly (name only) so every item can be shown.</summary>
@@ -88,9 +104,14 @@ public class InventoryItemData : ScriptableObject
         d.name = itemName;
         d.itemName = itemName;
         d.description = "";
-        byName[Key(itemName)] = d;
+        if (byName == null) Find(itemName);
+        if (byName != null) byName[Key(itemName)] = d;
         return d;
     }
 
     void OnValidate() => byName = null; // edits / new assets are picked up
+
+    /// <summary>Forget the name lookup (items were renamed / added). Also done at every Play.</summary>
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    public static void ClearLookup() => byName = null;
 }

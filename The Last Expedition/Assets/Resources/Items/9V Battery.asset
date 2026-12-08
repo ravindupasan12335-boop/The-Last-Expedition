@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17551794d2239dc49848d6e3222cecb5, type: 3}
+  m_Name: 9V Battery
+  m_EditorClassIdentifier: Assembly-CSharp::InventoryItemData
+  itemName: 9V Battery
+  icon: {fileID: 21300000, guid: c9596e6ad402d7d4fadaf2fa1a3f3416, type: 3}
+  sketch: {fileID: 21300000, guid: b72ebad4e5f4c47459b598a02d0f6b6a, type: 3}
+  description: A 9 volt battery. Powers the video camera (put in by itself when the camera has no charge).
+  consumable: 0
+  useVerb: Use
+  hungerRestore: 0
+  waterRestore: 0
+  healthRestore: 0
+  staminaRestore: 0
+  sicknessChance: 0
+  sicknessSeconds: 90
+  curesSickness: 0
+  useSound: {fileID: 0}
+  worldPrefab: {fileID: 5279064227630436374, guid: 99099c4ecc7b3874692d457bd5f33e38, type: 3}

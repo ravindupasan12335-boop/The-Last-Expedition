@@ -1,0 +1,34 @@
+{
+ "name": "quiver_tree_02",
+ "kind": "tree",
+ "parts": [
+  {
+   "name": "quiver_tree_02",
+   "fbx": "quiver_tree_02.fbx",
+   "lods": [
+    7000,
+    2500,
+    800
+   ],
+   "trunk": {
+    "radius": 0.3696412645280361,
+    "bottom": -0.049302227795124054,
+    "top": 1.4192184209823608,
+    "size": [
+     0.8666749596595764,
+     1.468520648777485,
+     0.874459981918335
+    ]
+   }
+  }
+ ],
+ "materials": [
+  {
+   "name": "quiver_tree_02",
+   "alpha": false,
+   "base": "Textures/quiver_tree_02_albedo.png",
+   "normal": "Textures/quiver_tree_02_normal.png",
+   "mask": "Textures/quiver_tree_02_mask.png"
+  }
+ ]
+}

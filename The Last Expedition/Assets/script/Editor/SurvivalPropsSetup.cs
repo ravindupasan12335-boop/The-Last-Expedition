@@ -48,7 +48,7 @@ public static class SurvivalPropsSetup
     static readonly Dictionary<string, string> Names = new Dictionary<string, string>
     {
         { "fresh fish", "Fresh Fish" }, { "fried_fish", "Fried Fish" }, { "fried_ham", "Fried Ham" },
-        { "fried_meat", "Fried Meat" }, { "ham", "Ham" }, { "meat", "Meat" },
+        { "fried_meat", "Cooked Meat" }, { "ham", "Ham" }, { "meat", "Raw Meat" },
         { "can", "Canned Food" }, { "canteen", "Canteen" }, { "milk", "Milk" },
         { "splint", "Splint" }, { "binoculars", "Binoculars" }, { "flashlight", "Flashlight" },
         { "pickaxe", "Pickaxe" }, { "pipe wrench", "Pipe Wrench" }, { "screwdriver", "Screwdriver" },

@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: Pipe Wrench
   m_EditorClassIdentifier: Assembly-CSharp::InventoryItemData
   itemName: Pipe Wrench
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 25c7dec47e97b1a4881deca6bd461e22, type: 3}
+  sketch: {fileID: 21300000, guid: e9131494d354f5b478f8caaa56eb7622, type: 3}
   description: A heavy wrench for pipes and bolts.
   consumable: 0
   useVerb: Use
@@ -21,4 +22,8 @@ MonoBehaviour:
   waterRestore: 0
   healthRestore: 0
   staminaRestore: 0
+  sicknessChance: 0
+  sicknessSeconds: 90
+  curesSickness: 0
   useSound: {fileID: 0}
+  worldPrefab: {fileID: 0}

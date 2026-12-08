@@ -83,8 +83,8 @@ public static class SurvivalUISetup
         // Food:                         hunger water health stamina
         made += Food("Fresh Fish",  "A raw fish. Better cooked - eating it raw can make you sick.", 15, 3, -5, 0);
         made += Food("Fried Fish",  "Fish cooked over a fire. Filling and safe.", 35, 0, 3, 5);
-        made += Food("Meat",        "Raw meat. Cook it first - raw meat hurts.", 15, 0, -8, 0);
-        made += Food("Fried Meat",  "Meat roasted over a fire. Very filling.", 45, 0, 5, 10);
+        made += Food("Raw Meat",    "Raw meat from an animal. Cook it on a lit campfire first - eaten raw it will probably make you sick.", 10, 0, 0, 0);
+        made += Food("Cooked Meat", "Meat cooked over a campfire. Filling and safe.", 45, 0, 5, 10);
         made += Food("Ham",         "A piece of ham. Salty: it makes you thirsty.", 25, -5, 0, 0);
         made += Food("Fried Ham",   "Ham fried over a fire.", 40, -5, 3, 5);
         made += Food("Canned Food", "A tin of preserved food. Keeps forever.", 30, 5, 0, 0);

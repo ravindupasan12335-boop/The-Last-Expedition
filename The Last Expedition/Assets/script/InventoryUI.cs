@@ -115,6 +115,7 @@ public class InventoryUI : MonoBehaviour
     public void OpenCrafting()
     {
         Close();
+        BackpackInventoryBridge.CloseIfOpen();
         CraftingMenu menu = FindAnyObjectByType<CraftingMenu>();
         if (menu != null) menu.Open();
     }
@@ -123,6 +124,7 @@ public class InventoryUI : MonoBehaviour
     {
         if (IsOpen) return;
         if (Replaced) return; // the new inventory window handles Tab
+        if (!BackpackObject.InventoryAllowed()) return;   // no backpack yet
         IsOpen = true;
         AnyOpen = true;
         if (panel != null) panel.SetActive(true);
@@ -200,7 +202,8 @@ public class InventoryUI : MonoBehaviour
     // ---------------------------------------------------------------- built-in panel (no setup needed)
 
     /// <summary>The new inventory window (InventoryUIController) is in the scene: this old one stays out of the way.</summary>
-    static bool Replaced => FindAnyObjectByType<InventoryUIController>(FindObjectsInactive.Include) != null;
+    static bool Replaced => BackpackInventoryBridge.Active
+                            || FindAnyObjectByType<InventoryUIController>(FindObjectsInactive.Include) != null;
 
     void OnGUI()
     {

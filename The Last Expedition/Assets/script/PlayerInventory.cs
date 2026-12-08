@@ -10,6 +10,9 @@ using UnityEngine;
 /// - Hand items can only be held from one of these slots.
 /// - F on a hand item: it goes into a free slot and into your hand. Already have one in a slot, or all 4 slots full:
 ///   it goes into the bag (the inventory grid) instead.
+/// - NO BACKPACK (BackpackObject not found yet): there is no bag. Everything has to fit in the 4 slots: small items
+///   (sticks, nuts, batteries...) stack in a slot ("Stick x5"), and when all 4 slots are full nothing more can be
+///   picked up. Finding the backpack unlocks the bag (the inventory grid).
 /// - 1 / 2 / 3 / 4: take out the item in that slot (the current one is put away).
 /// - G drop / throw: the item leaves its slot (the next one of the same kind comes out of the bag).
 /// - F while holding a coconut: it is put in the bag.
@@ -61,6 +64,55 @@ public class PlayerInventory : MonoBehaviour
 
     public int ActiveSlot => activeSlot;
 
+    /// <summary>Has the player found the backpack? Without it there is no bag, only the 4 slots.</summary>
+    public bool HasBackpack => BackpackObject.Unlocked;
+
+    /// <summary>Called by BackpackObject when the backpack is picked up (or a save game changes it).</summary>
+    public void OnBackpackChanged()
+    {
+        Log(HasBackpack ? "Backpack found: the bag (inventory grid) is unlocked" : "No backpack: only the 4 hand slots");
+        NotifyChanged();
+    }
+
+    static void ShowSlotsFull() => BuildingPlacer.ShowMessage("Hand slots full - find a backpack to carry more", 2f);
+
+    /// <summary>
+    /// No backpack: a stackable item (stick, nut...) goes into a hand slot instead of the bag. Joins a slot that
+    /// already has that item, otherwise takes an empty slot (not the one in hand if another is free).
+    /// Returns how many were added (0 = all slots full).
+    /// </summary>
+    public int AddStackToSlots(string itemName, int amount)
+    {
+        if (string.IsNullOrWhiteSpace(itemName) || amount <= 0) return 0;
+        int target = -1;
+        for (int i = 0; i < SlotCount && target < 0; i++)
+            if (slots[i].IsResource && SameName(slots[i].resName, itemName)) target = i;
+        for (int i = 0; i < SlotCount && target < 0; i++)
+            if (i != activeSlot && slots[i].IsEmpty) target = i;
+        if (target < 0 && slots[activeSlot].IsEmpty) target = activeSlot;
+        if (target < 0) { ShowSlotsFull(); Log($"Hand slots full - can't pick up {itemName}"); return 0; }
+
+        Slot s = slots[target];
+        if (!s.IsResource) { s.resName = itemName.Trim(); s.resCount = 0; s.resObjects = new List<GameObject>(); }
+        s.resCount += amount;
+        Log($"{itemName} x{amount} -> slot {target + 1} (now {s.resCount})");
+        NotifyChanged();
+        return amount;
+    }
+
+    /// <summary>No backpack: remembers the hidden world object of a stack in a slot (so it can be dropped again).</summary>
+    public bool AttachToStack(string itemName, GameObject obj)
+    {
+        if (obj == null) return false;
+        foreach (Slot s in slots)
+        {
+            if (!s.IsResource || !SameName(s.resName, itemName)) continue;
+            s.resObjects.Add(obj);
+            return true;
+        }
+        return false;
+    }
+
     // Old "spare copies" list. New spares go into the bag (InventoryItemCounter) instead; kept for compatibility.
     readonly List<LiftableObject> stored = new List<LiftableObject>();
     /// <summary>Extra copies carried outside the slots (old system, normally empty).</summary>
@@ -88,11 +140,29 @@ public class PlayerInventory : MonoBehaviour
 
     static bool Valid(int index) => index >= 0 && index < SlotCount;
 
+    /// <summary>
+    /// The inventory counter belongs on the player. A copy sitting on some other object in the scene (e.g. one
+    /// added to a prop by mistake) splits the inventory in two: pickups go to the player's counter while the HUD
+    /// "+1 item" pop-up, the bag window, crafting etc. may read the other one and never see them. Remove those.
+    /// Done immediately (not Destroy) so nothing finds the stray one in its Start this frame.
+    /// </summary>
+    void RemoveStrayCounters()
+    {
+        foreach (InventoryItemCounter c in FindObjectsByType<InventoryItemCounter>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (c == null || c.gameObject == gameObject) continue;
+            if (c.GetComponent<PlayerInventory>() != null) continue;
+            Debug.LogWarning($"PlayerInventory: removed a stray InventoryItemCounter on '{c.gameObject.name}' - the player's counter is the only inventory. Remove it from that object in the scene.", c.gameObject);
+            DestroyImmediate(c);
+        }
+    }
+
     void Awake()
     {
         for (int i = 0; i < SlotCount; i++) slots[i] = new Slot();
         player = GetComponent<Cube_Player_Movement>();
 
+        RemoveStrayCounters();
         if (addInventoryWindow)
         {
             if (GetComponent<InventoryItemCounter>() == null) gameObject.AddComponent<InventoryItemCounter>();
@@ -151,9 +221,11 @@ public class PlayerInventory : MonoBehaviour
         if (obj == null || !obj.CanBeLiftedByRay()) return false;
         if (IndexOf(obj) >= 0 || stored.Contains(obj)) return false;
 
-        // Already have one of these in a slot, or no free slot: it goes into the bag.
         int target = FindSlotForNewItem();
-        if (IndexOfName(obj.objectName) >= 0 || target < 0)
+        if (!HasBackpack && target < 0) { ShowSlotsFull(); Log($"Hand slots full - can't pick up {obj.objectName}"); return false; }
+
+        // Already have one of these in a slot, or no free slot: it goes into the bag (only with the backpack).
+        if (HasBackpack && (IndexOfName(obj.objectName) >= 0 || target < 0))
         {
             if (!PutInBag(obj)) { Log($"Can't pick up {obj.objectName}"); return false; }
             Log($"Picked up {obj.objectName} -> bag (you have {CountByName(obj.objectName)})");
@@ -287,7 +359,7 @@ public class PlayerInventory : MonoBehaviour
     bool PutInBag(LiftableObject obj)
     {
         InventoryItemCounter bag = Bag;
-        if (bag == null || obj == null) return false;
+        if (bag == null || obj == null || !HasBackpack) return false;
         obj.gameObject.SetActive(false);
         bag.AddItem(obj.objectName, 1);
         bag.RegisterCarriedObject(obj.objectName, obj.gameObject);
@@ -409,6 +481,7 @@ public class PlayerInventory : MonoBehaviour
         if (!Valid(index)) return false;
         Slot s = slots[index];
         if (s.IsEmpty) return true;
+        if (!HasBackpack) { BuildingPlacer.ShowMessage("No bag yet - find a backpack", 1.5f); return false; }
         if (s.isAxe)
         {
             BuildingPlacer.ShowMessage("The axe stays in a hand slot", 1.5f);
@@ -433,6 +506,7 @@ public class PlayerInventory : MonoBehaviour
     public bool MoveToBag(LiftableObject obj, InventoryItemCounter bag)
     {
         if (obj == null || bag == null) return false;
+        if (!HasBackpack) { BuildingPlacer.ShowMessage("No bag yet - find a backpack", 1.5f); return false; }
         int idx = IndexOf(obj);
         if (idx >= 0)
         {
@@ -575,7 +649,7 @@ public class PlayerInventory : MonoBehaviour
                 if (o == null) continue;
                 InventoryItemObject pickup = o.GetComponent<InventoryItemObject>();
                 int amount = pickup != null ? Mathf.Max(1, pickup.amount) : 1;
-                if (pickup != null) pickup.ReturnToWorld(positionFor(n), Quaternion.identity, velocity);
+                if (pickup != null) pickup.ReturnToWorld(positionFor(n), Quaternion.identity, velocity, player != null ? player.transform : transform);
                 else PlaceInWorld(o, positionFor(n), velocity);
                 dropped += amount;
                 n++;
@@ -598,7 +672,7 @@ public class PlayerInventory : MonoBehaviour
         for (int i = 0; i < stored.Count; i++)
         {
             LiftableObject o = stored[i];
-            if (o == null || !SameName(o.objectName, itemName)) continue;
+            if (o == null || !SameName(o.objectName, itemName) || StoryItem.BlocksDrop(o, false)) continue;
             stored.RemoveAt(i);
             PlaceInWorld(o.gameObject, position, velocity);
             NotifyChanged();
@@ -607,7 +681,7 @@ public class PlayerInventory : MonoBehaviour
         int pick = -1;
         for (int i = 0; i < SlotCount; i++)
         {
-            if (!slots[i].IsHoldable || !SameName(slots[i].Name, itemName)) continue;
+            if (!slots[i].IsHoldable || !SameName(slots[i].Name, itemName) || StoryItem.BlocksDrop(slots[i].item, false)) continue;
             if (pick < 0 || (IsSlotInHand(pick) && !IsSlotInHand(i))) pick = i;
         }
         return pick >= 0 && DropFromSlot(pick, position, velocity);
@@ -616,6 +690,7 @@ public class PlayerInventory : MonoBehaviour
     bool DropFromSlot(int index, Vector3 position, Vector3 velocity)
     {
         Slot s = slots[index];
+        if (s.item != null && StoryItem.BlocksDrop(s.item)) return false;   // story items stay with the player
         bool inHand = IsSlotInHand(index);
         string itemName = s.Name;
         if (s.isAxe)
@@ -643,15 +718,13 @@ public class PlayerInventory : MonoBehaviour
         return true;
     }
 
-    static void PlaceInWorld(GameObject obj, Vector3 position, Vector3 velocity)
+    /// <summary>Puts a dropped object in the world near this spot, on top of the ground (never inside a slope / rock / wall).</summary>
+    void PlaceInWorld(GameObject obj, Vector3 position, Vector3 velocity)
     {
-        obj.transform.position = position;
-        obj.SetActive(true);
-        if (obj.TryGetComponent(out Rigidbody body) && !body.isKinematic)
-        {
-            body.linearVelocity = velocity;
-            body.angularVelocity = Vector3.zero;
-        }
+        Camera c = Camera.main;
+        Transform playerRoot = player != null ? player.transform : transform;
+        DropPlacement.Place(obj, position, obj.transform.rotation, velocity,
+                            c != null ? c.transform.position : (Vector3?)null, playerRoot);
     }
 
     // ---------------------------------------------------------------- helpers
@@ -708,7 +781,7 @@ public class PlayerInventory : MonoBehaviour
 
     void OnGUI()
     {
-        if (!showHud) return;
+        if (!showHud || MenuHud.Covering) return;   // the menu's blurred background shows it instead
         const float w = 110f, h = 34f, gap = 6f;
         float total = SlotCount * w + (SlotCount - 1) * gap;
         float x = (Screen.width - total) * 0.5f;
@@ -719,6 +792,17 @@ public class PlayerInventory : MonoBehaviour
             bool sel = i == activeSlot;
             GUI.color = sel ? (activeOut ? new Color(1f, 0.85f, 0.3f) : new Color(0.8f, 0.8f, 0.8f)) : new Color(1f, 1f, 1f, 0.6f);
             GUI.Box(r, $"{i + 1}  {SlotLabel(i)}");
+            LiftableObject it = slots[i].item;
+            if (it != null && it.HasDurability)
+            {
+                // durability bar along the bottom of the slot (green -> red)
+                float f = it.DurabilityFraction;
+                Rect bar = new Rect(r.x + 6f, r.yMax - 7f, r.width - 12f, 3f);
+                GUI.color = new Color(0f, 0f, 0f, 0.6f);
+                GUI.DrawTexture(bar, Texture2D.whiteTexture);
+                GUI.color = Color.Lerp(new Color(0.9f, 0.25f, 0.15f), new Color(0.35f, 0.85f, 0.3f), f);
+                GUI.DrawTexture(new Rect(bar.x, bar.y, bar.width * f, bar.height), Texture2D.whiteTexture);
+            }
         }
         GUI.color = Color.white;
     }

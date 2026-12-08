@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: Machete
   m_EditorClassIdentifier: Assembly-CSharp::InventoryItemData
   itemName: Machete
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 297f7004788a89d48999f5b21860d2e3, type: 3}
+  sketch: {fileID: 21300000, guid: 3b2c54bd6d3f4a54ba958b8187dda6c4, type: 3}
   description: Clears plants and fights.
   consumable: 0
   useVerb: Use
@@ -21,4 +22,8 @@ MonoBehaviour:
   waterRestore: 0
   healthRestore: 0
   staminaRestore: 0
+  sicknessChance: 0
+  sicknessSeconds: 90
+  curesSickness: 0
   useSound: {fileID: 0}
+  worldPrefab: {fileID: 0}

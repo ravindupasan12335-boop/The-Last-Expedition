@@ -15,6 +15,19 @@ using UnityEngine.Events;
 /// </summary>
 public abstract class WorldObject : MonoBehaviour
 {
+    /// <summary>What a hit came from (for Damaged By). Callers set it right before calling Hit.</summary>
+    [System.Flags]
+    public enum HitSource { None = 0, Swing = 1, Stab = 2, Thrown = 4, Other = 8 }
+
+    static HitSource nextSource = HitSource.Other;
+    static int nextSourceFrame = -1;
+
+    /// <summary>Call right before Hit(): what is hitting (an axe swing, a spear stab, a thrown stone...).</summary>
+    public static void SetHitSource(HitSource source) { nextSource = source; nextSourceFrame = Time.frameCount; }
+
+    /// <summary>The source of the hit happening now (Other when nobody said).</summary>
+    public static HitSource CurrentHitSource => nextSourceFrame == Time.frameCount ? nextSource : HitSource.Other;
+
     [Header("Info")]
     public string displayName = "Object";
     [TextArea(2, 4)] public string description;
@@ -24,6 +37,8 @@ public abstract class WorldObject : MonoBehaviour
     public bool breakable = false;
     [Tooltip("How many hits it takes to break.")]
     [Min(1)] public int hitsToBreak = 3;
+    [Tooltip("What can damage it: Swing = axes / machete, Stab = spear, Thrown = thrown stones / spears, Other = anything else.")]
+    public HitSource damagedBy = HitSource.Swing | HitSource.Stab | HitSource.Thrown | HitSource.Other;
     [Tooltip("Prefabs spawned when it breaks (e.g. small stones, logs). One is picked at random for each piece.")]
     public GameObject[] spawnOnBreak;
     [Tooltip("How many pieces are spawned (random between X and Y).")]
@@ -77,6 +92,7 @@ public abstract class WorldObject : MonoBehaviour
     public virtual void Hit(Vector3 point, Vector3 direction, int amount = 1)
     {
         if (IsBroken) return;
+        if ((damagedBy & CurrentHitSource) == 0) return;   // this weapon / thing can't hurt it (Damaged By)
         HitsTaken += amount;
 
         SpawnEffect(hitEffect, point, direction);
@@ -158,13 +174,16 @@ public abstract class WorldObject : MonoBehaviour
     /// convex Mesh Collider, existing Mesh Colliders are made convex (a non-convex one on a moving Rigidbody is
     /// ignored by physics, so the object falls through the ground). Nothing at all = a Box Collider on the root.
     /// Thin objects get continuous collision so they don't fall through thin ground.
+    /// A Box / Sphere / Capsule Collider on the root itself is kept as the only one.
     /// </summary>
     public static void EnsureGrabbableColliders(GameObject root)
     {
         bool any = false;
+        // A collider on the root itself (e.g. one box fitted around food) already covers the model: no extra mesh colliders.
+        bool rootCovers = root.TryGetComponent(out Collider rootCol) && !(rootCol is MeshCollider);
         foreach (MeshFilter mf in root.GetComponentsInChildren<MeshFilter>(true))
         {
-            if (mf.sharedMesh == null) continue;
+            if (mf.sharedMesh == null || rootCovers) continue;
             if (mf.TryGetComponent(out Collider existing)) { any = true; continue; }
             var mc = mf.gameObject.AddComponent<MeshCollider>();
             mc.sharedMesh = mf.sharedMesh;

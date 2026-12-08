@@ -11,6 +11,7 @@ using UnityEngine.InputSystem;
 /// <summary>
 /// The inventory window (Tab).
 ///   Left: the BAG grid (everything you carry that isn't in a hand slot), one slot per item with its count.
+///         Only once the BACKPACK is found: before that the grid is hidden and everything goes in the hand slots.
 ///   Right: the 4 HAND SLOTS (the same 4 slots shown at the bottom of the screen while playing), above the item
 ///          picture / details. Only hand items (rock, coconut, axe...) in these slots can be held (keys 1-4).
 /// Click a slot to see its name, picture and description (from its InventoryItemData in Resources/Items).
@@ -22,6 +23,8 @@ using UnityEngine.InputSystem;
 /// Food / drink / medicine in the bag: double click (or right click) the slot, or press the Use Key.
 /// Coconuts are drunk / eaten only from the hand (right click while holding one).
 /// The Crafting button (or B) opens the crafting menu.
+/// STORY ITEMS (under the item picture): the crafting book, the video camera... (objects with a Story Item script)
+/// once found. Click one to read about it, double click (or Inspect) to look at it in 3D. They can't be dropped.
 /// </summary>
 public class InventoryUIController : MonoBehaviour
 {
@@ -66,6 +69,13 @@ public class InventoryUIController : MonoBehaviour
     [Tooltip("Button that opens the crafting menu. Empty = one is made in the top-right of the panel.")]
     [SerializeField] private Button craftingButton;
 
+    [Header("Story items (below the item picture)")]
+    [SerializeField] private int storySlotCount = 4;
+    [SerializeField] private float storySlotSize = 100f;
+    [SerializeField] private float storySlotGap = 12f;
+    [Tooltip("Space between the details panel and the story item row below it.")]
+    [SerializeField] private float storyRowBelowDetails = 48f;
+
     // Bag slots are indices 0 .. totalSlots-1, the 4 hand slots come after them.
     private readonly List<InventorySlotUI> spawnedSlots = new List<InventorySlotUI>(); // bag
     private readonly List<InventorySlotUI> handSlots = new List<InventorySlotUI>();
@@ -73,8 +83,16 @@ public class InventoryUIController : MonoBehaviour
     // Which item name sits in which bag slot (null = empty). Kept between refreshes so items stay where you put them.
     private string[] slotAssignment;
     private int selectedSlotIndex = 0;
+    // Story items: their slots are numbered StoryBase + i (they don't take part in drag & drop).
+    const int StoryBase = 1000;
+    private readonly List<InventorySlotUI> storySlots = new List<InventorySlotUI>();
+    private List<StoryItem> storyOwned = new List<StoryItem>();
+    private readonly Dictionary<StoryItem, InventoryItemData> storyData = new Dictionary<StoryItem, InventoryItemData>();
+    private int selectedStory = -1;
+    private Button inspectButton;
     private int hoveredSlotIndex = -1;
     private bool isOpen;
+    private GameObject bagLockedLabel;
     private InventoryItemCounter counter;
     private PlayerInventory hotbar;
 
@@ -84,6 +102,8 @@ public class InventoryUIController : MonoBehaviour
     private Canvas rootCanvas;
 
     public bool IsOpen => isOpen;
+    /// <summary>The playing HUD (hotbar...) that is hidden while an inventory window is open.</summary>
+    public GameObject MainHud => mainHudContainer;
 
     bool IsHand(int index) => index >= totalSlots && index < totalSlots + PlayerInventory.SlotCount;
     int HandIndex(int index) => index - totalSlots;
@@ -96,6 +116,8 @@ public class InventoryUIController : MonoBehaviour
     private void Start()
     {
         BuildHandSlots();
+        BuildStoryRow();
+        StoryItem.Changed += RefreshInventoryUI;
         HookCounter();
         MakeCraftingButton();
         RefreshInventoryUI();
@@ -107,6 +129,8 @@ public class InventoryUIController : MonoBehaviour
     {
         if (counter != null) counter.InventoryChanged -= RefreshInventoryUI;
         if (hotbar != null) hotbar.Changed -= RefreshInventoryUI;
+        StoryItem.Changed -= RefreshInventoryUI;
+        StoryItemInspector.Close();
         if (isOpen) InventoryUI.OtherMenuOpen = false;
     }
 
@@ -126,6 +150,12 @@ public class InventoryUIController : MonoBehaviour
 
     private void Update()
     {
+        // The backpack window (BackpackInventoryBridge) is the inventory now: this one stays closed.
+        if (BackpackInventoryBridge.Active)
+        {
+            if (isOpen) SetInventoryOpen(false);
+            return;
+        }
         if (WasTabPressedThisFrame())
         {
             SetInventoryOpen(!isOpen);
@@ -139,7 +169,7 @@ public class InventoryUIController : MonoBehaviour
             Cursor.visible = true;
         }
 
-        if (useKey != KeyCode.None && GameInput.GetKeyDown(useKey)) UseSlot(selectedSlotIndex);
+        if (useKey != KeyCode.None && GameInput.GetKeyDown(useKey) && !StoryItemInspector.IsOpen) UseSlot(selectedSlotIndex);
     }
 
     private bool WasTabPressedThisFrame()
@@ -161,6 +191,7 @@ public class InventoryUIController : MonoBehaviour
 
     public void SetInventoryOpen(bool open)
     {
+        if (open && !isOpen && !BackpackObject.InventoryAllowed()) return;   // no backpack yet
         if (open)
         {
             CraftingMenu menu = FindAnyObjectByType<CraftingMenu>();
@@ -169,6 +200,7 @@ public class InventoryUIController : MonoBehaviour
         else
         {
             CancelDrag();
+            StoryItemInspector.Close();
         }
         isOpen = open;
         InventoryUI.OtherMenuOpen = isOpen; // the player and camera ignore the mouse / keys while this is open
@@ -314,8 +346,38 @@ public class InventoryUIController : MonoBehaviour
         }
     }
 
+    /// <summary>No backpack: the bag grid is hidden and a note says to find one.</summary>
+    void UpdateBagLock()
+    {
+        if (gridContainer == null) return;
+        bool hasBag = hotbar == null || hotbar.HasBackpack;   // no player (UI test scene): show the bag
+        if (gridContainer.gameObject.activeSelf != hasBag) gridContainer.gameObject.SetActive(hasBag);
+        if (!hasBag && bagLockedLabel == null) MakeBagLockedLabel();
+        if (bagLockedLabel != null && bagLockedLabel.activeSelf == hasBag) bagLockedLabel.SetActive(!hasBag);
+        if (!hasBag && !IsHand(selectedSlotIndex)) selectedSlotIndex = totalSlots;   // select hand slot 1 instead
+    }
+
+    void MakeBagLockedLabel()
+    {
+        var grid = (RectTransform)gridContainer;
+        var label = new GameObject("Bag_Locked", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
+        var rt = label.rectTransform;
+        rt.SetParent(grid.parent, false);
+        rt.anchorMin = grid.anchorMin; rt.anchorMax = grid.anchorMax; rt.pivot = grid.pivot;
+        rt.anchoredPosition = grid.anchoredPosition; rt.sizeDelta = grid.sizeDelta;
+        rt.SetSiblingIndex(grid.GetSiblingIndex() + 1);
+        label.text = "NO BAG\n\n<size=70%>Find a backpack to carry more.\nUntil then everything has to fit in your 4 hand slots.</size>";
+        label.fontSize = 34;
+        label.alignment = TextAlignmentOptions.Center;
+        label.textWrappingMode = TextWrappingModes.Normal;
+        label.color = new Color(1f, 1f, 1f, 0.75f);
+        label.raycastTarget = false;
+        bagLockedLabel = label.gameObject;
+    }
+
     public void RefreshInventoryUI()
     {
+        UpdateBagLock();
         var owned = new List<string>();
         if (counter != null) owned.AddRange(counter.BagItemNames);
         else foreach (InventoryItemData d in items) if (d != null) owned.Add(d.itemName);
@@ -351,6 +413,7 @@ public class InventoryUIController : MonoBehaviour
         }
         if (selectedSlotIndex >= 0 && selectedSlotIndex < allSlots.Count)
             UpdateDetailsPanel(allSlots[selectedSlotIndex].CurrentItem, allSlots[selectedSlotIndex].CurrentCount, IsHand(selectedSlotIndex));
+        RefreshStory();
     }
 
     public void SelectSlot(int index)
@@ -358,6 +421,8 @@ public class InventoryUIController : MonoBehaviour
         if (index < 0 || index >= allSlots.Count) return;
 
         selectedSlotIndex = index;
+        selectedStory = -1;
+        RefreshStory();
 
         for (int i = 0; i < allSlots.Count; i++)
         {
@@ -470,9 +535,10 @@ public class InventoryUIController : MonoBehaviour
         InventorySlotUI slot = hit != null ? hit.GetComponentInParent<InventorySlotUI>() : null;
         if (slot != null && allSlots.Contains(slot)) return slot;
 
-        // Fallback: test the slot rectangles directly.
+        // Fallback: test the slot rectangles directly (not the hidden bag grid).
         foreach (InventorySlotUI s in allSlots)
         {
+            if (!s.gameObject.activeInHierarchy) continue;
             if (RectTransformUtility.RectangleContainsScreenPoint((RectTransform)s.transform, e.position, e.pressEventCamera))
                 return s;
         }
@@ -495,6 +561,7 @@ public class InventoryUIController : MonoBehaviour
         var corners = new Vector3[4];
         foreach (InventorySlotUI s in slots)
         {
+            if (!s.gameObject.activeInHierarchy) continue;
             ((RectTransform)s.transform).GetWorldCorners(corners);
             Vector2 a = RectTransformUtility.WorldToScreenPoint(cam, corners[0]);
             Vector2 b = RectTransformUtility.WorldToScreenPoint(cam, corners[2]);
@@ -576,86 +643,11 @@ public class InventoryUIController : MonoBehaviour
     void DropSlotItem(int index)
     {
         if (index < 0 || index >= slotAssignment.Length || slotAssignment[index] == null || counter == null) return;
-        string itemName = slotAssignment[index];
-        int total = counter.GetResourceCount(itemName);
-        int dropped = 0;
-        for (int i = 0; i < total; i++)
-        {
-            if (!DropOne(itemName, dropped)) break;
-            dropped++;
-        }
-
-        if (dropped > 0) BuildingPlacer.ShowMessage(dropped > 1 ? $"Dropped {itemName} x{dropped}" : $"Dropped {itemName}", 1.5f);
-        else BuildingPlacer.ShowMessage($"{itemName} can't be dropped");
+        InventoryActions.DropBagItem(counter, slotAssignment[index], dropForwardDistance);
         RefreshInventoryUI();
     }
 
-    void DropHandSlot(int hand)
-    {
-        if (hotbar == null || hotbar.IsSlotEmpty(hand)) return;
-        string itemName = hotbar.GetSlotName(hand);
-        int dropped = hotbar.DropSlot(hand, n => { GetDropPoint(n, out Vector3 p, out _, out _); return p; }, DropVelocity());
-        if (dropped > 0) BuildingPlacer.ShowMessage(dropped > 1 ? $"Dropped {itemName} x{dropped}" : $"Dropped {itemName}", 1.5f);
-        else BuildingPlacer.ShowMessage($"{itemName} can't be dropped");
-    }
-
-    /// <summary>Drops one bag item (the same object that was picked up, or its World Prefab).</summary>
-    bool DropOne(string itemName, int n)
-    {
-        if (counter.GetResourceCount(itemName) <= 0) return false;
-        GetDropPoint(n, out Vector3 pos, out Quaternion rot, out Vector3 vel);
-
-        GameObject kept = counter.TakeCarriedObject(itemName);
-        if (kept != null)
-        {
-            int amount = 1;
-            InventoryItemObject pickup = kept.GetComponent<InventoryItemObject>();
-            if (pickup != null) amount = Mathf.Max(1, pickup.amount);
-            amount = Mathf.Min(amount, counter.GetResourceCount(itemName));
-            if (!counter.RemoveItem(itemName, amount)) { counter.RegisterCarriedObject(itemName, kept); return false; }
-            if (pickup != null) { pickup.amount = amount; pickup.ReturnToWorld(pos, rot, vel); }
-            else
-            {
-                kept.transform.SetPositionAndRotation(pos, rot);
-                kept.SetActive(true);
-                if (kept.TryGetComponent(out Rigidbody body) && !body.isKinematic) body.linearVelocity = vel;
-            }
-            return true;
-        }
-
-        // Nothing was kept (e.g. wood from a chopped tree): spawn the item's World Prefab if it has one.
-        InventoryItemData data = InventoryItemData.Find(itemName);
-        if (data != null && data.worldPrefab != null && counter.RemoveItem(itemName, 1))
-        {
-            GameObject spawned = Instantiate(data.worldPrefab, pos, rot);
-            if (spawned.TryGetComponent(out Rigidbody body) && !body.isKinematic) body.linearVelocity = vel;
-            return true;
-        }
-        return false;
-    }
-
-    Vector3 DropVelocity()
-    {
-        GetDropPoint(0, out _, out _, out Vector3 v);
-        return v;
-    }
-
-    void GetDropPoint(int n, out Vector3 pos, out Quaternion rot, out Vector3 vel)
-    {
-        Transform player = counter != null ? counter.transform : transform;
-        Transform view = Camera.main != null ? Camera.main.transform : player;
-        Vector3 fwd = Vector3.ProjectOnPlane(view.forward, Vector3.up);
-        if (fwd.sqrMagnitude < 0.0001f) fwd = player.forward;
-        fwd.Normalize();
-        Vector3 right = Vector3.Cross(Vector3.up, fwd);
-
-        // Spread several dropped items a little so they don't spawn inside each other.
-        float side = ((n % 5) - 2) * 0.25f;
-        float back = (n / 5) * 0.3f;
-        pos = player.position + Vector3.up * 1.0f + fwd * (dropForwardDistance + back) + right * side;
-        rot = Quaternion.LookRotation(fwd, Vector3.up);
-        vel = fwd * 1.5f;
-    }
+    void DropHandSlot(int hand) => InventoryActions.DropHandSlot(hotbar, counter, hand, dropForwardDistance);
 
     // ---------------------------------------------------------------- using
 
@@ -668,32 +660,7 @@ public class InventoryUIController : MonoBehaviour
             return;
         }
         if (index < 0 || index >= spawnedSlots.Count || slotAssignment[index] == null) return;
-        InventoryItemData data = spawnedSlots[index].CurrentItem;
-        if (data == null) return;
-        if (!data.consumable)
-        {
-            BuildingPlacer.ShowMessage($"{data.itemName} can't be used like that");
-            return;
-        }
-        string itemName = slotAssignment[index];
-        if (!RemoveOne(itemName)) return;
-
-        SurvivalStats stats = SurvivalStats.Instance;
-        if (stats != null) stats.Restore(data.hungerRestore, data.waterRestore, data.healthRestore, data.staminaRestore);
-        ConsumeFX.Consumed(data.itemName, data.useVerb, data.hungerRestore, data.waterRestore); // crumbs or drink drops
-        if (data.useSound != null && Camera.main != null) AudioSource.PlayClipAtPoint(data.useSound, Camera.main.transform.position);
-        BuildingPlacer.ShowMessage($"{data.useVerb} {data.itemName}   {data.EffectsText}", 2f);
-        RefreshInventoryUI();
-    }
-
-    /// <summary>Takes one of this item out of the bag (it is used up).</summary>
-    bool RemoveOne(string itemName)
-    {
-        if (counter == null || counter.GetResourceCount(itemName) <= 0) return false;
-        if (!counter.RemoveItem(itemName, 1)) return false;
-        GameObject kept = counter.TakeCarriedObject(itemName);
-        if (kept != null) Destroy(kept);
-        return true;
+        if (InventoryActions.UseBagItem(counter, slotAssignment[index])) RefreshInventoryUI();
     }
 
     private void UpdateDetailsPanel(InventoryItemData item, int count, bool inHandSlot)
@@ -727,6 +694,164 @@ public class InventoryUIController : MonoBehaviour
             itemPreviewIcon.sprite = null;
             itemPreviewIcon.enabled = false;
         }
+    }
+
+    // ---------------------------------------------------------------- story items
+
+    /// <summary>The STORY ITEMS row just below the details panel (item picture), with an Inspect button under it.</summary>
+    void BuildStoryRow()
+    {
+        if (storySlots.Count > 0 || storySlotCount <= 0) return;
+        RectTransform details = itemNameText != null ? itemNameText.transform.parent as RectTransform : null;
+        Transform parent = details != null && details.parent != null ? details.parent
+                         : panelContent != null ? panelContent.transform : gridContainer;
+
+        var row = (RectTransform)new GameObject("Story_Items", typeof(RectTransform)).transform;
+        row.SetParent(parent, false);
+        int n = storySlotCount;
+        row.sizeDelta = new Vector2(n * storySlotSize + (n - 1) * storySlotGap, storySlotSize);
+        row.pivot = new Vector2(0.5f, 1f);
+        if (details != null)
+        {
+            // centred under the details panel
+            row.anchorMin = row.anchorMax = details.anchorMin;
+            Vector2 size = details.rect.size, p = details.pivot;
+            row.anchoredPosition = details.anchoredPosition + new Vector2((0.5f - p.x) * size.x, -p.y * size.y - storyRowBelowDetails);
+        }
+        else
+        {
+            row.anchorMin = row.anchorMax = new Vector2(0.5f, 0f);
+            row.anchoredPosition = new Vector2(0f, 300f);
+        }
+
+        var title = new GameObject("Title", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
+        title.transform.SetParent(row, false);
+        title.text = "STORY ITEMS";
+        title.fontSize = 22;
+        title.alignment = TextAlignmentOptions.Bottom;
+        title.color = new Color(0.95f, 0.75f, 0.35f, 0.9f);
+        title.raycastTarget = false;
+        title.rectTransform.anchorMin = new Vector2(0f, 1f);
+        title.rectTransform.anchorMax = new Vector2(1f, 1f);
+        title.rectTransform.pivot = new Vector2(0.5f, 0f);
+        title.rectTransform.anchoredPosition = new Vector2(0f, 6f);
+        title.rectTransform.sizeDelta = new Vector2(0f, 30f);
+
+        storyRow = row;
+        for (int i = 0; i < n; i++) AddStorySlot();
+        LayoutStorySlots();
+
+        var go = new GameObject("Inspect_Button", typeof(RectTransform), typeof(Image), typeof(Button));
+        var brt = (RectTransform)go.transform;
+        brt.SetParent(row, false);
+        brt.anchorMin = brt.anchorMax = new Vector2(0.5f, 0f);
+        brt.pivot = new Vector2(0.5f, 1f);
+        brt.anchoredPosition = new Vector2(0f, -12f);
+        brt.sizeDelta = new Vector2(200f, 44f);
+        go.GetComponent<Image>().color = new Color32(80, 80, 80, 255);
+        var label = new GameObject("Text", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
+        label.transform.SetParent(brt, false);
+        label.text = "Inspect";
+        label.fontSize = 22;
+        label.alignment = TextAlignmentOptions.Center;
+        label.color = Color.white;
+        label.raycastTarget = false;
+        label.rectTransform.anchorMin = Vector2.zero;
+        label.rectTransform.anchorMax = Vector2.one;
+        label.rectTransform.offsetMin = label.rectTransform.offsetMax = Vector2.zero;
+        inspectButton = go.GetComponent<Button>();
+        inspectButton.onClick.AddListener(() => InspectStory(StoryBase + selectedStory));
+        go.SetActive(false);
+    }
+
+    RectTransform storyRow;
+
+    void AddStorySlot()
+    {
+        int i = storySlots.Count;
+        InventorySlotUI slot = Instantiate(slotPrefab, storyRow);
+        slot.name = $"Story_Slot_{i + 1}";
+        var rt = (RectTransform)slot.transform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0f, 0.5f);
+        rt.pivot = new Vector2(0f, 0.5f);
+        slot.Initialize(StoryBase + i, SelectStory, InspectStory);
+        storySlots.Add(slot);
+    }
+
+    /// <summary>More story items than slots (many notes): the slots get smaller so they all fit in the row.</summary>
+    void LayoutStorySlots()
+    {
+        int n = storySlots.Count;
+        if (n == 0 || storyRow == null) return;
+        float width = storyRow.sizeDelta.x;
+        float size = Mathf.Min(storySlotSize, (width - (n - 1) * storySlotGap) / n);
+        float used = n * size + (n - 1) * storySlotGap;
+        for (int i = 0; i < n; i++)
+        {
+            var rt = (RectTransform)storySlots[i].transform;
+            rt.sizeDelta = new Vector2(size, size);
+            rt.anchoredPosition = new Vector2((width - used) * 0.5f + i * (size + storySlotGap), 0f);
+        }
+    }
+
+    void RefreshStory()
+    {
+        if (storySlots.Count == 0) return;
+        storyOwned = StoryItem.Owned();
+        if (storyOwned.Count > storySlots.Count)
+        {
+            while (storySlots.Count < storyOwned.Count) AddStorySlot();
+            LayoutStorySlots();
+        }
+        if (selectedStory >= storyOwned.Count) selectedStory = -1;
+        for (int i = 0; i < storySlots.Count; i++)
+        {
+            storySlots[i].SetItem(i < storyOwned.Count ? StoryData(storyOwned[i]) : null, i < storyOwned.Count ? 1 : 0);
+            storySlots[i].SetSelected(i == selectedStory);
+        }
+        if (inspectButton != null) inspectButton.gameObject.SetActive(selectedStory >= 0);
+        if (selectedStory >= 0) UpdateDetailsPanel(StoryData(storyOwned[selectedStory]), 1, false);
+    }
+
+    /// <summary>The details-panel data of a story item (name, text, picture of its model).</summary>
+    InventoryItemData StoryData(StoryItem s)
+    {
+        if (!storyData.TryGetValue(s, out InventoryItemData d) || d == null)
+        {
+            d = ScriptableObject.CreateInstance<InventoryItemData>();
+            storyData[s] = d;
+        }
+        d.name = d.itemName = s.Title;
+        // The details panel is small: only the first sentence here (the full text is in the Inspect view).
+        string text = string.IsNullOrWhiteSpace(s.description) ? "" : s.description.Trim().Split('\n')[0];
+        int dot = text.IndexOf(". ");
+        if (dot > 0) text = text.Substring(0, dot + 1);
+        d.description = (text.Length > 0 ? text + "\n" : "") + "Double click or Inspect to look at it.";
+        d.consumable = false;
+        if (d.icon == null) d.icon = StoryItemInspector.GetIcon(s);
+        return d;
+    }
+
+    void SelectStory(int slotIndex)
+    {
+        int i = slotIndex - StoryBase;
+        if (i < 0 || i >= storyOwned.Count) return;
+        selectedStory = i;
+        selectedSlotIndex = -1;
+        for (int k = 0; k < allSlots.Count; k++)
+        {
+            allSlots[k].SetSelected(false);
+            allSlots[k].SetHovered(k == hoveredSlotIndex, false);
+        }
+        RefreshStory();
+    }
+
+    void InspectStory(int slotIndex)
+    {
+        SelectStory(slotIndex);
+        if (selectedStory < 0 || selectedStory >= storyOwned.Count) return;
+        Canvas c = gridContainer != null ? gridContainer.GetComponentInParent<Canvas>() : GetComponentInParent<Canvas>();
+        StoryItemInspector.Open(storyOwned[selectedStory], c);
     }
 
     /// <summary>A simple "Crafting (B)" button in the panel's top-right corner, if none is assigned.</summary>

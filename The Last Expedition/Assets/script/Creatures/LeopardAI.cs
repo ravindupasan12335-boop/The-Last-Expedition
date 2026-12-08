@@ -166,7 +166,7 @@ public class LeopardAI : MonoBehaviour
         stateTime += Time.deltaTime;
         if (state == State.Dead)
         {
-            if (removeAfter > 0f && stateTime > removeAfter) Destroy(gameObject);
+            if (removeAfter > 0f && stateTime > removeAfter && !AnimalCarcass.KeepsBody(gameObject)) Destroy(gameObject);
             return;
         }
         if (health <= 0f) { Die(Vector3.zero); return; }
@@ -491,6 +491,7 @@ public class LeopardAI : MonoBehaviour
     void Die(Vector3 push)
     {
         if (state == State.Dead) return;
+        AnimalCarcass.OnAnimalDied(gameObject);
         health = 0f;
         turnVelocity = 0f;
         SetState(State.Dead);
@@ -510,8 +511,8 @@ public class LeopardAI : MonoBehaviour
         onDeath?.Invoke();
     }
 
-    void OnAxeHit(RaycastHit hit) => TakeDamage(swingDamage, HitDir(hit));
-    void OnSpearHit(RaycastHit hit) => TakeDamage(stabDamage, HitDir(hit));
+    void OnAxeHit(RaycastHit hit) => TakeDamage(ItemDurability.Damage(swingDamage), HitDir(hit));
+    void OnSpearHit(RaycastHit hit) => TakeDamage(ItemDurability.Damage(stabDamage), HitDir(hit));
 
     Vector3 HitDir(RaycastHit hit)
     {
@@ -527,7 +528,7 @@ public class LeopardAI : MonoBehaviour
         if (collision.rigidbody == null || collision.rigidbody.isKinematic) return;
         if (collision.collider.GetComponentInParent<Cube_Player_Movement>() != null) return;
         if (collision.relativeVelocity.magnitude < minThrownSpeed) return;
-        TakeDamage(thrownDamage, -collision.relativeVelocity.normalized);
+        TakeDamage(ItemDurability.Thrown(collision, thrownDamage), -collision.relativeVelocity.normalized);
     }
 
     void OnDrawGizmosSelected()

@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// BRANCH: a rock. Look at it and press F to grab it, hold G to charge a throw, release G to throw.
+/// BRANCH: a rock. Look at it and press F to grab it, hold the RIGHT mouse button to charge a throw, let go to throw (Cube_Player_Movement > Stone Throw Key); G drops it.
 /// (The grab / hold / throw itself is the existing LiftableObject + Cube_Player_Movement system;
 /// this script feeds it the rock's settings and adds what happens when the rock hits something.)
 ///
@@ -201,6 +201,7 @@ public class RockObject : WorldObject, IInteractable
         SpawnEffect(impactEffect, contact.point, dir);
 
         WorldObject target = collision.collider.GetComponentInParent<WorldObject>();
+        WorldObject.SetHitSource(HitSource.Thrown);
         if (target != null && target != this && impactHits > 0) target.Hit(contact.point, dir, impactHits);
 
         if (collision.rigidbody != null && !collision.rigidbody.isKinematic && impactPush > 0f)

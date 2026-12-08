@@ -1,14 +1,18 @@
 using UnityEngine;
 
 /// <summary>
-/// A built campfire. Look at it and press F to light it / put it out.
+/// A built campfire. Look at a cold one and press F to light it - needs a Lighter or Matches (one match is used up).
+/// F doesn't put it out.
 /// While lit: the flame meshes (children named "fire_part...") and their animation show, the light flickers,
 /// and the wood uses the burning material. Out: flames hidden, light off, cold material.
+/// Holding a torch: F on a burning fire lights the torch, F on a cold fire with a burning torch lights the fire.
+/// Cooking: hold a cooking stick and the right mouse button near the burning fire (CookingSkewer).
 /// </summary>
 public class CampfireObject : MonoBehaviour, IInteractable
 {
     [Header("Fire")]
-    public bool litOnStart = true;
+    [Tooltip("Burning as soon as it is built / the scene starts. Off = the player lights it with matches or a lighter.")]
+    public bool litOnStart = false;
     [Tooltip("The fire's light. Empty = one is created above the fire.")]
     public Light fireLight;
     public Color lightColor = new Color(1f, 0.55f, 0.2f);
@@ -56,12 +60,40 @@ public class CampfireObject : MonoBehaviour, IInteractable
 
     public bool IsLit { get; private set; }
 
+    static readonly System.Collections.Generic.List<CampfireObject> all = new System.Collections.Generic.List<CampfireObject>();
+    void OnEnable() { if (!all.Contains(this)) all.Add(this); }
+    void OnDisable() => all.Remove(this);
+
+    /// <summary>World position of the middle of the flames.</summary>
+    public Vector3 FlamePosition => fireLight != null ? fireLight.transform.position : transform.position + Vector3.up * 0.3f;
+
+    /// <summary>A burning campfire whose flames are within this distance of the point (null = none).</summary>
+    public static CampfireObject LitFireNear(Vector3 point, float distance)
+    {
+        foreach (CampfireObject c in all)
+        {
+            if (c == null || !c.IsLit) continue;
+            Vector3 f = c.FlamePosition;
+            Vector3 bottom = c.transform.TransformPoint(c.flameAnchor);
+            // anywhere from the bottom of the fire up to the light counts as "in the flames"
+            Vector3 closest = bottom + Vector3.Project(point - bottom, f - bottom);
+            float t = Vector3.Dot(closest - bottom, f - bottom) / Mathf.Max(0.0001f, (f - bottom).sqrMagnitude);
+            if (t < 0f) closest = bottom; else if (t > 1f) closest = f;
+            if ((point - closest).sqrMagnitude <= distance * distance) return c;
+        }
+        return null;
+    }
+
     Animator animator;
     AudioSource loop;
     float seed;
 
+    CookingFire cooking;
+
     void Awake()
     {
+        cooking = GetComponent<CookingFire>();
+        if (cooking == null) cooking = gameObject.AddComponent<CookingFire>();
         animator = GetComponentInChildren<Animator>();
         ApplyFlames();
         seed = Random.value * 100f;
@@ -130,8 +162,34 @@ public class CampfireObject : MonoBehaviour, IInteractable
 
     public void Interact(Cube_Player_Movement player)
     {
-        SetLit(!IsLit, true);
-        BuildingPlacer.ShowMessage(IsLit ? "Fire lit" : "Fire put out", 1.5f);
+        // Holding a torch: light it here, or light the fire with it.
+        Transform held = player != null ? player.HeldObjectTransform : null;
+        TorchObject torch = held != null ? held.GetComponentInParent<TorchObject>() : null;
+        if (torch != null)
+        {
+            if (IsLit && !torch.IsLit)
+            {
+                if (torch.TryLight(true)) BuildingPlacer.ShowMessage("Torch lit", 1.5f);
+                return;
+            }
+            if (!IsLit && torch.IsLit)
+            {
+                SetLit(true, true);
+                BuildingPlacer.ShowMessage("You lit the fire with your torch", 1.5f);
+                return;
+            }
+        }
+        // F never puts the fire out and doesn't hang food on it (cook by holding a cooking stick + right mouse).
+        if (IsLit)
+        {
+            BuildingPlacer.ShowMessage("The fire is burning. Hold a cooking stick and the right mouse button to cook", 2.5f);
+            return;
+        }
+        // A cold fire: light it with matches or a lighter.
+        string how = FireStarter.TryUse("fire", true, player);
+        if (how == null) return;
+        SetLit(true, true);
+        BuildingPlacer.ShowMessage("Fire lit" + FireStarter.UsedText(how), 2f);
     }
 
     public void SetLit(bool on, bool sound)

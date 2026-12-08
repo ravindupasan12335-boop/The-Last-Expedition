@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3696ab751a87d4a47a623d9386851b17, type: 3}
+  m_Name: Shelter_BananaRoof
+  m_EditorClassIdentifier: Assembly-CSharp::BuildRecipe
+  kind: 0
+  recipeName: Banana Leaf Roof
+  description: 'Covers a finished shelter frame with banana leafs: aim at the frame, left click, then add the leaves (F). Keeps the rain off. Repaired with banana leafs. Leaves: Rain Shelter 4, Lean-to Shelter 6, A-Frame Shelter 12.'
+  category: Shelter
+  icon: {fileID: 2800000, guid: 84c84b55d1aee7342875fa460ed4ab98, type: 3}
+  resultPrefab: {fileID: 0}
+  resultAmount: 1
+  craftTime: 5
+  durability: 0
+  previewPrefab: {fileID: 7359075035242696079, guid: 8a3b17046a7bf8f4c90fbf98a1b25d87, type: 3}
+  ghostPrefab: {fileID: 3713933874902066263, guid: 28ec55bf7a668d44ab2c0ca5c48b07df, type: 3}
+  finalPrefab: {fileID: 6245484043657292814, guid: 04072619b80d4bb42bb4d3b3dd91b8ac, type: 3}
+  snapType: 2
+  clearanceHalfSize: {x: 0.6, y: 0.4, z: 0.6}
+  maxSlope: 90
+  maxPlaceDistance: 10
+  requirements:
+  - itemName: Banana Leaf
+    amount: 4

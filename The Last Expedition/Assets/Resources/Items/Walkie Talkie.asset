@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: Walkie Talkie
   m_EditorClassIdentifier: Assembly-CSharp::InventoryItemData
   itemName: Walkie Talkie
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: a0774e1b27a981842b21da3efdcb7ff5, type: 3}
+  sketch: {fileID: 21300000, guid: 0954027df2981064ea18eb6106250b2b, type: 3}
   description: A short range radio.
   consumable: 0
   useVerb: Use
@@ -21,4 +22,8 @@ MonoBehaviour:
   waterRestore: 0
   healthRestore: 0
   staminaRestore: 0
+  sicknessChance: 0
+  sicknessSeconds: 90
+  curesSickness: 0
   useSound: {fileID: 0}
+  worldPrefab: {fileID: 0}

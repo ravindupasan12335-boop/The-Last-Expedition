@@ -303,24 +303,30 @@ public class SpearObject : WorldObject       // ": WorldObject" puts it in the d
         return x * x * x * (x * (x * 6f - 15f) + 10f);
     }
 
+    Cube_Player_Movement aimPlayer;
+
     void DoStabHit()
     {
-        Transform from = transform.parent != null ? transform.parent : (Camera.main != null ? Camera.main.transform : null);
-        if (from == null) return;
-        RaycastHit[] hits = Physics.SphereCastAll(from.position, stabRadius, from.forward, stabRange, stabMask, QueryTriggerInteraction.Ignore);
-        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+        // Through the crosshair (not along the hand): exactly what it points at, else the closest thing near it.
+        if (aimPlayer == null) aimPlayer = FindFirstObjectByType<Cube_Player_Movement>();
+        Ray ray = WeaponAim.CrosshairRay(aimPlayer, transform.parent != null ? transform.parent : transform);
+        Transform owner = stabOwner != null ? stabOwner : (aimPlayer != null ? aimPlayer.transform : null);
+        RaycastHit[] hits = WeaponAim.Cast(ray, stabRadius, stabRange, stabMask, transform, owner);
         foreach (RaycastHit h in hits)
         {
             if (h.transform.IsChildOf(transform)) continue;
             if (stabOwner != null && h.transform.IsChildOf(stabOwner)) continue;
 
+            ItemDurability.BeginHit(gameObject);   // animals take this item's Attack Power
             WorldObject target = h.collider.GetComponentInParent<WorldObject>();
-            if (target != null && target != this && stabHits > 0) target.Hit(h.point, from.forward, stabHits);
+            WorldObject.SetHitSource(HitSource.Stab);
+            if (target != null && target != this && stabHits > 0) target.Hit(h.point, ray.direction, stabHits);
+            ItemDurability.Wear(gameObject);
             if (h.rigidbody != null && !h.rigidbody.isKinematic && stabPush > 0f)
-                h.rigidbody.AddForceAtPosition(from.forward * stabPush, h.point, ForceMode.Impulse);
+                h.rigidbody.AddForceAtPosition(ray.direction * stabPush, h.point, ForceMode.Impulse);
             h.collider.SendMessageUpwards("OnSpearHit", h, SendMessageOptions.DontRequireReceiver);
             PlaySound(stabHitSound, h.point);
-            HitFX.MeleeHit(h, from.position, from.forward, 1f, true); // blood, sparks, chips or dust
+            HitFX.MeleeHit(h, ray.origin, ray.direction, 1f, true); // blood, sparks, chips or dust
             break;
         }
     }
@@ -393,7 +399,9 @@ public class SpearObject : WorldObject       // ": WorldObject" puts it in the d
         if (speed >= minStickSpeed * 0.5f)
         {
             WorldObject target = collision.collider.GetComponentInParent<WorldObject>();
+            WorldObject.SetHitSource(HitSource.Thrown);
             if (target != null && target != this && impactHits > 0) target.Hit(contact.point, dir, impactHits);
+            ItemDurability.Wear(gameObject);   // a thrown hit wears it too
             if (collision.rigidbody != null && !collision.rigidbody.isKinematic && impactPush > 0f)
                 collision.rigidbody.AddForceAtPosition(dir * impactPush, contact.point, ForceMode.Impulse);
             HitFX.Hit(collision.collider, contact.point, contact.normal, dir, Mathf.Clamp(speed / Mathf.Max(1f, minStickSpeed * 1.5f), 0.4f, 1.3f)); // thrown impact

@@ -8,6 +8,10 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody))]
 public class TrapDamage : MonoBehaviour
 {
+    public enum Kind { Physical, Fire, Electric, Poison }
+    [Tooltip("Fire / Electric / Poison: the hit also leaves that effect for Effect Seconds (HUD icon, health keeps dropping).")]
+    public Kind kind = Kind.Physical;
+    [Min(0f)] public float effectSeconds = 3f;
     [Tooltip("Health taken per hit.")]
     [Min(0f)] public float damage = 20f;
     [Tooltip("Seconds before this trap can hurt the player again.")]
@@ -47,6 +51,9 @@ public class TrapDamage : MonoBehaviour
 
         nextHit = Time.time + hitCooldown;
         stats.Damage(damage);
+        if (kind == Kind.Fire) stats.Burn(effectSeconds);
+        else if (kind == Kind.Electric) stats.Shock(effectSeconds);
+        else if (kind == Kind.Poison) stats.Poison(effectSeconds);
 
         if (knockback > 0f)
         {

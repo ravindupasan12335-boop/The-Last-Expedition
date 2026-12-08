@@ -13,12 +13,17 @@ MonoBehaviour:
   m_Name: Fresh Fish
   m_EditorClassIdentifier: Assembly-CSharp::InventoryItemData
   itemName: Fresh Fish
-  icon: {fileID: 0}
-  description: A raw fish. Better cooked - eating it raw can make you sick.
+  icon: {fileID: 21300000, guid: 036b95153bf0d5248a33e7f7cc5f7488, type: 3}
+  sketch: {fileID: 21300000, guid: 845802c20e0f93b4eb62de57d567e462, type: 3}
+  description: A raw fish. Put it on a stick and cook it over a campfire - eaten raw it may make you sick.
   consumable: 1
   useVerb: Eat
-  hungerRestore: 15
-  waterRestore: 3
-  healthRestore: -5
+  hungerRestore: 12
+  waterRestore: 2
+  healthRestore: 0
   staminaRestore: 0
+  sicknessChance: 0.6
+  sicknessSeconds: 90
+  curesSickness: 0
   useSound: {fileID: 0}
+  worldPrefab: {fileID: 8541363873821710197, guid: 1bb3b29ad59a1f74a94a7ecc03b3ff55, type: 3}

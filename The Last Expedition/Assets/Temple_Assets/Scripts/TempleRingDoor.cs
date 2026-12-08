@@ -46,6 +46,15 @@ public class TempleRingDoor : MonoBehaviour, IStoneSource
     [Tooltip("Rune border on the top and bottom of the frame. Default: Ruins_CarvedWall_03.")]
     public Material runeMaterial;
 
+    [Header("Custom model (optional)")]
+    [Tooltip("Drag a model (FBX or prefab) here to use it as the door instead of the built stone door. " +
+             "It is stood upright in the opening, stretched to fit and bent along the wall. The collider stays the opening's shape.")]
+    public GameObject customModel;
+    [Tooltip("How much bigger than the opening the model is made (0.25 = 25%), so round edges tuck into the wall and floor and no corners show.")]
+    [Range(0f, 0.6f)] public float modelOverscan = 0.25f;
+    [Tooltip("Turn the model round, so its other face looks out of the ring.")]
+    public bool flipModel = false;
+
     [Header("Sound (optional)")]
     [Tooltip("Plays (looping) while the door moves.")]
     public AudioClip moveSound;
@@ -209,6 +218,12 @@ public class TempleRingDoor : MonoBehaviour, IStoneSource
         float fw = Mathf.Min(frameWidth, (zb - za) * 0.25f, H * 0.2f);
         float fx = 0.03f; // frame stands out from the panel
 
+        if (customModel != null && BuildCustom(mf, R, x0, x1, za, zb, y0, H, top, lintel))
+        {
+            BuildCollider(mc, R, x0 - fx, x1 + fx, y0, H, za, zb);
+            return;
+        }
+
         var mb = new MeshBuilder(3);
         Bend(mb, R);
 
@@ -244,12 +259,17 @@ public class TempleRingDoor : MonoBehaviour, IStoneSource
         mf.sharedMesh = visualMesh;
         GetComponent<MeshRenderer>().sharedMaterials = new[] { stoneMaterial, panelMaterial, runeMaterial };
 
-        // collider: the door's outline, bent
+        BuildCollider(mc, R, x0 - fx, x1 + fx, y0, H, za, zb);
+    }
+
+    // collider: the door's outline, bent
+    void BuildCollider(MeshCollider mc, float R, float x0, float x1, float y0, float H, float za, float zb)
+    {
         var cb = new MeshBuilder(1);
         Bend(cb, R);
         var all = new FacePatch[6];
         for (int i = 0; i < 6; i++) all[i] = Stone;
-        cb.BevelBox(new Vector3(x0 - fx, y0, za), new Vector3(x1 + fx, H, zb), 0f, all, this);
+        cb.BevelBox(new Vector3(x0, y0, za), new Vector3(x1, H, zb), 0f, all, this);
         cb.warp = null;
         if (collisionMesh == null) collisionMesh = NewMesh("Temple Ring Door Collider");
         cb.WriteTo(collisionMesh);
@@ -265,6 +285,102 @@ public class TempleRingDoor : MonoBehaviour, IStoneSource
         body.isKinematic = true;
         body.useGravity = false;
         body.interpolation = RigidbodyInterpolation.Interpolate;
+    }
+
+    /// <summary>
+    /// Bakes customModel's meshes into the door mesh: thinnest side of the model becomes the door's thickness,
+    /// the other two are stretched over the opening (plus modelOverscan), then bent along the ring.
+    /// </summary>
+    bool BuildCustom(MeshFilter mf, float R, float x0, float x1, float za, float zb, float y0, float H, float top, bool lintel)
+    {
+        var root = customModel.transform;
+        var verts = new System.Collections.Generic.List<Vector3>();
+        var norms = new System.Collections.Generic.List<Vector3>();
+        var uvs = new System.Collections.Generic.List<Vector2>();
+        var tris = new System.Collections.Generic.List<int[]>();
+        var mats = new System.Collections.Generic.List<Material>();
+        foreach (var f in customModel.GetComponentsInChildren<MeshFilter>(true))
+        {
+            var m = f.sharedMesh;
+            if (m == null) continue;
+            if (!m.isReadable && Application.isPlaying && !Application.isEditor)
+            {
+                Debug.LogWarning($"TempleRingDoor: turn on Read/Write in the import settings of '{m.name}'.", this);
+                continue;
+            }
+            var toRoot = root.worldToLocalMatrix * f.transform.localToWorldMatrix;
+            var normalToRoot = toRoot.inverse.transpose;
+            int start = verts.Count;
+            var v = m.vertices; var n = m.normals; var uv = m.uv;
+            for (int i = 0; i < v.Length; i++)
+            {
+                verts.Add(toRoot.MultiplyPoint3x4(v[i]));
+                norms.Add(n.Length == v.Length ? normalToRoot.MultiplyVector(n[i]) : Vector3.up);
+                uvs.Add(uv.Length == v.Length ? uv[i] : Vector2.zero);
+            }
+            var r = f.GetComponent<MeshRenderer>();
+            for (int s = 0; s < m.subMeshCount; s++)
+            {
+                var t = m.GetTriangles(s);
+                for (int i = 0; i < t.Length; i++) t[i] += start;
+                tris.Add(t);
+                mats.Add(r != null && s < r.sharedMaterials.Length ? r.sharedMaterials[s] : stoneMaterial);
+            }
+        }
+        if (verts.Count == 0) return false;
+
+        var b = new Bounds(verts[0], Vector3.zero);
+        foreach (var p in verts) b.Encapsulate(p);
+        Vector3 size = Vector3.Max(b.size, Vector3.one * 1e-4f);
+
+        // thinnest axis = depth; of the other two, the longer goes along the opening's longer side
+        int td = size.x <= size.y && size.x <= size.z ? 0 : size.y <= size.z ? 1 : 2;
+        int a1 = (td + 1) % 3, a2 = (td + 2) % 3;
+        float W = (zb - za) * (1f + modelOverscan);
+        float ex = (H - y0) * modelOverscan * 0.5f;            // extra height top and bottom
+        float yBot = y0 - ex, yTop = H + (lintel ? ex : 0f);  // only tuck into the top if there is stone above
+        float Ht = yTop - yBot;
+        bool longIsWide = size[a1] >= size[a2];
+        int th = (W >= Ht) == longIsWide ? a1 : a2;   // source axis that goes across the opening
+        int tv = th == a1 ? a2 : a1;                   // source axis that goes up
+        float sx = flipModel ? -1f : 1f, sy = 1f;
+        // keep the mapping a rotation (not a mirror) so faces don't turn inside out
+        int[] perm = { td, tv, th };
+        int inversions = (perm[0] > perm[1] ? 1 : 0) + (perm[0] > perm[2] ? 1 : 0) + (perm[1] > perm[2] ? 1 : 0);
+        float sz = (inversions % 2 == 0 ? 1f : -1f) * sx * sy;
+
+        Vector3 k = new Vector3((x1 - x0) / size[td], Ht / size[tv], W / size[th]);
+        float xc = (x0 + x1) * 0.5f, yc = (yBot + yTop) * 0.5f, zc = (za + zb) * 0.5f;
+        var outV = new Vector3[verts.Count];
+        var outN = new Vector3[verts.Count];
+        for (int i = 0; i < verts.Count; i++)
+        {
+            Vector3 p = verts[i] - b.center, n = norms[i];
+            var lp = new Vector3(xc + sx * p[td] * k.x, yc + sy * p[tv] * k.y, zc + sz * p[th] * k.z);
+            var ln = new Vector3(sx * n[td] / k.x, sy * n[tv] / k.y, sz * n[th] / k.z);
+            float a = lp.z / R;
+            var radial = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+            var around = new Vector3(-Mathf.Sin(a), 0f, Mathf.Cos(a));
+            outV[i] = new Vector3(lp.x * radial.x, lp.y, lp.x * radial.z);
+            outN[i] = (ln.x * radial + ln.y * Vector3.up + ln.z * (R / Mathf.Max(Mathf.Abs(lp.x), 0.01f)) * around).normalized;
+        }
+
+        rise = top - yBot; // the part tucked under the floor has to clear the doorway too
+
+        if (visualMesh == null) visualMesh = NewMesh("Temple Ring Door (custom)");
+        visualMesh.Clear();
+        visualMesh.name = "Temple Ring Door (" + customModel.name + ")";
+        visualMesh.indexFormat = verts.Count > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
+        visualMesh.vertices = outV;
+        visualMesh.normals = outN;
+        visualMesh.SetUVs(0, uvs);
+        visualMesh.subMeshCount = tris.Count;
+        for (int s = 0; s < tris.Count; s++) visualMesh.SetTriangles(tris[s], s);
+        visualMesh.RecalculateBounds();
+        visualMesh.RecalculateTangents();
+        mf.sharedMesh = visualMesh;
+        GetComponent<MeshRenderer>().sharedMaterials = mats.ToArray();
+        return true;
     }
 
     static void Bend(MeshBuilder mb, float refRadius)

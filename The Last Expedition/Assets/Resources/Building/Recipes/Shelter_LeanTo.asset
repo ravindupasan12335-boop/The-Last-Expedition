@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3696ab751a87d4a47a623d9386851b17, type: 3}
+  m_Name: Shelter_LeanTo
+  m_EditorClassIdentifier: Assembly-CSharp::BuildRecipe
+  kind: 0
+  recipeName: Lean-to Shelter Frame
+  description: 'A quick lean-to: keeps the rain off, sleep and save here, wears out fast. Step 1: build the frame from 10 wood or bamboo. Step 2: cover it with a Palm Leaf Roof or a Banana Leaf Roof (6 leaves).'
+  category: Shelter
+  icon: {fileID: 2800000, guid: 568ded75f4c56734d881a2446b99bd2e, type: 3}
+  resultPrefab: {fileID: 0}
+  resultAmount: 1
+  craftTime: 5
+  durability: 0
+  previewPrefab: {fileID: 2167960784901814435, guid: 48b431a826a84344b8b87ba8319714cd, type: 3}
+  ghostPrefab: {fileID: 5254998324756356934, guid: 1f0809c11acf7f745ab3b5d537f9f46b, type: 3}
+  finalPrefab: {fileID: 8096774642665679651, guid: 711112b610033404091a98865382cab8, type: 3}
+  snapType: 0
+  clearanceHalfSize: {x: 1.1737732, y: 0.4, z: 2.1430137}
+  maxSlope: 20
+  maxPlaceDistance: 10
+  requirements:
+  - itemName: Wood / Bamboo
+    amount: 10

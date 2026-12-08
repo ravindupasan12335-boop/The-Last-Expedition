@@ -8,6 +8,13 @@ using UnityEngine.Events;
 ///                    Eat / drink items (InventoryItemData: Hunger Restore / Water Restore) to fill them again.
 ///   Health           goes down while Hunger or Water is empty (per second values below), and slowly heals
 ///                    while both are well fed. Medicine items (Health Restore) heal it.
+///   Sick             (raw meat and other bad food) for a while: health slowly drops (never below Sick Min Health),
+///                    hunger / water drain faster, no health regen, slower stamina. Herbs / medicine cure it.
+///   Poisoned         snake bites / venom: health drops for a while (HUD poison icon, also shown while food-sick).
+///   Burning          standing in a lit campfire, fire traps: health drops for a few seconds (HUD fire icon).
+///   Electrocuted     electric traps: health drops for a few seconds (HUD electricity icon).
+///   Cold / Tired     soaked by the rain (RainExposure) or too long without sleep: NO health loss, stamina is
+///                    held lower (it drains down to a cap and can't refill past it). Sleep or dry off to fix it.
 ///   Stamina          used by sprinting, jumping, swinging / stabbing / throwing (fighting) and work
 ///                    (building, crafting); it refills after a short rest. Empty = you can't sprint or swing.
 ///
@@ -63,8 +70,62 @@ public class SurvivalStats : MonoBehaviour
     [Tooltip("After running out, stamina must refill to this much before you can sprint again.")]
     [Min(0f)] public float sprintAgainAt = 20f;
 
+    [Header("Food sickness (raw meat...)")]
+    [Tooltip("Seconds of sickness left (0 = well). Change live to test.")]
+    [Min(0f)] public float sickTimeLeft;
+    [Tooltip("Health lost per second while sick.")]
+    [Min(0f)] public float sickDamagePerSecond = 0.35f;
+    [Tooltip("Sickness alone never takes health below this (it makes you weak, it doesn't kill you).")]
+    [Min(0f)] public float sickMinHealth = 10f;
+    [Tooltip("Hunger and water drain this many times faster while sick.")]
+    [Min(1f)] public float sickDrainMultiplier = 2f;
+    [Tooltip("Stamina refills this much slower while sick (x this).")]
+    [Range(0f, 1f)] public float sickStaminaRegen = 0.5f;
+    [Tooltip("Sickness can't pile up past this many seconds.")]
+    [Min(1f)] public float maxSickSeconds = 240f;
+    [Tooltip("Reminder message every this many seconds while sick.")]
+    [Min(1f)] public float sickReminderEvery = 25f;
+
+    [Header("Poison (snake bites, venom)")]
+    [Min(0f)] public float poisonTimeLeft;
+    [Min(0f)] public float poisonDamagePerSecond = 1.2f;
+    [Min(1f)] public float maxPoisonSeconds = 30f;
+
+    [Header("Burning (fire)")]
+    [Min(0f)] public float burnTimeLeft;
+    [Min(0f)] public float burnDamagePerSecond = 5f;
+    [Min(1f)] public float maxBurnSeconds = 6f;
+    [Tooltip("Standing in a lit campfire's flames sets you burning for this long (kept topped up while you stay in).")]
+    [Min(0f)] public float campfireBurnSeconds = 2f;
+
+    [Header("Electrocuted")]
+    [Min(0f)] public float shockTimeLeft;
+    [Min(0f)] public float shockDamagePerSecond = 6f;
+    [Min(1f)] public float maxShockSeconds = 5f;
+
+    [Header("Cold & tiredness (stamina only, never health)")]
+    [Tooltip("While cold (soaked by the rain) stamina can't go above this part of its max; above it, it drains.")]
+    [Range(0.1f, 1f)] public float coldStaminaCap = 0.6f;
+    [Tooltip("Real minutes awake before you get tired (sleep in a shelter or bed resets it).")]
+    [Min(0.5f)] public float tiredAfterMinutes = 30f;
+    [Tooltip("Seconds awake so far. Change live to test.")]
+    [Min(0f)] public float awakeSeconds;
+    [Tooltip("While tired, stamina can't go above this part of its max.")]
+    [Range(0.1f, 1f)] public float tiredStaminaCap = 0.5f;
+    [Tooltip("Stamina lost per second while it is above the cold / tired cap.")]
+    [Min(0f)] public float capDrainPerSecond = 3f;
+
     [Header("Events")]
     public UnityEvent onDied;
+    public UnityEvent onGotSick;
+    public UnityEvent onRecovered;
+
+    public bool IsSick => sickTimeLeft > 0f;
+    public bool IsPoisoned => poisonTimeLeft > 0f;
+    public bool IsBurning => burnTimeLeft > 0f;
+    public bool IsShocked => shockTimeLeft > 0f;
+    public bool IsTired => awakeSeconds >= tiredAfterMinutes * 60f;
+    public bool IsCold => rain != null && rain.IsCold;
 
     public static SurvivalStats Instance { get; private set; }
     public bool IsDead { get; private set; }
@@ -74,6 +135,7 @@ public class SurvivalStats : MonoBehaviour
 
     Cube_Player_Movement player;
     PlayerStatusHUD hud;
+    RainExposure rain;
     float lastStaminaUse = -10f;
     bool exhausted;
 
@@ -104,24 +166,28 @@ public class SurvivalStats : MonoBehaviour
         if (player == null) player = FindAnyObjectByType<Cube_Player_Movement>();
 
         bool sprinting = player != null && player.IsSprinting && player.IsMovingInput && player.IsGrounded;
-        float drainK = sprinting ? sprintDrainMultiplier : 1f;
+        bool sick = IsSick;
+        float drainK = (sprinting ? sprintDrainMultiplier : 1f) * (sick ? sickDrainMultiplier : 1f);
         hunger = Mathf.Max(0f, hunger - maxHunger / (hungerDrainMinutes * 60f) * drainK * dt);
         water = Mathf.Max(0f, water - maxWater / (waterDrainMinutes * 60f) * drainK * dt);
 
-        // Health: hurt while starving / thirsty, heal slowly while well fed.
+        // Health: hurt while starving / thirsty, heal slowly while well fed (not while sick).
         float hurt = (hunger <= 0f ? starvingDamagePerSecond : 0f) + (water <= 0f ? thirstDamagePerSecond : 0f);
         if (hurt > 0f) Damage(hurt * dt);
-        else if (hunger >= maxHunger * regenAbove && water >= maxWater * regenAbove)
+        else if (!sick && hunger >= maxHunger * regenAbove && water >= maxWater * regenAbove)
             health = Mathf.Min(maxHealth, health + healthRegenPerSecond * dt);
+        if (sick) UpdateSickness(dt);
+        UpdateEffects(dt);
 
         // Stamina: sprinting uses it, resting refills it.
         if (sprinting) UseStamina(sprintCostPerSecond * dt);
         else if (Time.time - lastStaminaUse >= staminaRegenDelay)
         {
             float fed = Mathf.Min(hunger / maxHunger, water / maxWater);
-            float k = Mathf.Lerp(regenWhenStarving, 1f, Mathf.Clamp01(fed * 2f));
-            stamina = Mathf.Min(maxStamina, stamina + staminaRegenPerSecond * k * dt);
+            float k = Mathf.Lerp(regenWhenStarving, 1f, Mathf.Clamp01(fed * 2f)) * (sick ? sickStaminaRegen : 1f);
+            if (stamina < StaminaCap) stamina = Mathf.Min(StaminaCap, stamina + staminaRegenPerSecond * k * dt);
         }
+        if (stamina > StaminaCap) stamina = Mathf.Max(StaminaCap, stamina - capDrainPerSecond * dt);   // cold / tired: drains down to the cap
         if (exhausted && stamina >= sprintAgainAt) exhausted = false;
 
         PushToHud();
@@ -169,6 +235,104 @@ public class SurvivalStats : MonoBehaviour
         }
     }
 
+    // ---------------------------------------------------------------- poison, fire, electricity, cold, tiredness
+
+    /// <summary>Most stamina you can have now (lower while cold or tired).</summary>
+    public float StaminaCap => maxStamina * (IsCold ? coldStaminaCap : 1f) * (IsTired ? tiredStaminaCap : 1f);
+
+    /// <summary>Snake bite / venom: poisoned for this many more seconds (stack = add, else at least this long).</summary>
+    public void Poison(float seconds, bool stack = true)
+    {
+        if (IsDead || seconds <= 0f) return;
+        if (!IsPoisoned) BuildingPlacer.ShowMessage("You've been poisoned!", 2.5f);
+        poisonTimeLeft = Mathf.Min(maxPoisonSeconds, stack ? poisonTimeLeft + seconds : Mathf.Max(poisonTimeLeft, seconds));
+    }
+
+    /// <summary>Fire: burning for at least this many seconds.</summary>
+    public void Burn(float seconds)
+    {
+        if (IsDead || seconds <= 0f) return;
+        if (!IsBurning) BuildingPlacer.ShowMessage("You're burning!", 2f);
+        burnTimeLeft = Mathf.Min(maxBurnSeconds, Mathf.Max(burnTimeLeft, seconds));
+    }
+
+    /// <summary>Electricity: electrocuted for at least this many seconds.</summary>
+    public void Shock(float seconds)
+    {
+        if (IsDead || seconds <= 0f) return;
+        if (!IsShocked) BuildingPlacer.ShowMessage("You got electrocuted!", 2f);
+        shockTimeLeft = Mathf.Min(maxShockSeconds, Mathf.Max(shockTimeLeft, seconds));
+    }
+
+    /// <summary>Slept (shelter / bed): no longer tired.</summary>
+    public void Rested()
+    {
+        awakeSeconds = 0f;
+        tiredWarned = false;
+    }
+
+    bool tiredWarned, coldWarned;
+
+    void UpdateEffects(float dt)
+    {
+        if (rain == null) rain = GetComponent<RainExposure>();
+        if (rain == null) rain = FindAnyObjectByType<RainExposure>();
+        if (player != null && campfireBurnSeconds > 0f)
+        {
+            Vector3 p = player.transform.position;
+            if (CampfireObject.LitFireNear(p + Vector3.up * 0.2f, 0.45f) != null || CampfireObject.LitFireNear(p + Vector3.up * 0.8f, 0.45f) != null)
+                Burn(campfireBurnSeconds);
+        }
+        if (IsPoisoned) { Damage(poisonDamagePerSecond * dt); poisonTimeLeft = Mathf.Max(0f, poisonTimeLeft - dt); }
+        if (IsBurning) { Damage(burnDamagePerSecond * dt); burnTimeLeft = Mathf.Max(0f, burnTimeLeft - dt); }
+        if (IsShocked) { Damage(shockDamagePerSecond * dt); shockTimeLeft = Mathf.Max(0f, shockTimeLeft - dt); }
+
+        awakeSeconds += dt;
+        if (IsTired && !tiredWarned) { tiredWarned = true; BuildingPlacer.ShowMessage("You're tired. Sleep in a shelter or bed", 3f); }
+        bool cold = IsCold;
+        if (cold && !coldWarned) BuildingPlacer.ShowMessage("You're cold and soaked. Get under a roof", 3f);
+        coldWarned = cold;
+    }
+
+    // ---------------------------------------------------------------- food sickness
+
+    float nextSickReminder;
+
+    /// <summary>Makes the player sick (raw / bad food) for this many more seconds.</summary>
+    public void MakeSick(float seconds)
+    {
+        if (IsDead || seconds <= 0f) return;
+        bool was = IsSick;
+        sickTimeLeft = Mathf.Min(maxSickSeconds, sickTimeLeft + seconds);
+        nextSickReminder = Time.time + sickReminderEvery;
+        BuildingPlacer.ShowMessage(was ? "You feel even sicker..." : "You feel sick... that food was bad", 3f);
+        if (!was) onGotSick.Invoke();
+    }
+
+    /// <summary>Ends the sickness (medicine, herbs).</summary>
+    public void CureSickness()
+    {
+        if (!IsSick) return;
+        sickTimeLeft = 0f;
+        onRecovered.Invoke();
+    }
+
+    void UpdateSickness(float dt)
+    {
+        if (health > sickMinHealth) Damage(Mathf.Min(sickDamagePerSecond * dt, health - sickMinHealth));
+        sickTimeLeft = Mathf.Max(0f, sickTimeLeft - dt);
+        if (sickTimeLeft <= 0f)
+        {
+            BuildingPlacer.ShowMessage("You feel better", 2f);
+            onRecovered.Invoke();
+        }
+        else if (Time.time >= nextSickReminder)
+        {
+            nextSickReminder = Time.time + sickReminderEvery;
+            BuildingPlacer.ShowMessage("You feel sick", 2f);
+        }
+    }
+
     // Called by the game's actions. Each returns false (and shows "Too tired") when there isn't enough stamina.
     public static bool SpendJump() => Spend(s => s.jumpCost, true);
     public static bool SpendAttack() => Spend(s => s.attackCost, true);
@@ -210,5 +374,6 @@ public class SurvivalStats : MonoBehaviour
         hunger = Mathf.Clamp(hunger, 0f, maxHunger);
         water = Mathf.Clamp(water, 0f, maxWater);
         stamina = Mathf.Clamp(stamina, 0f, maxStamina);
+        sickTimeLeft = Mathf.Clamp(sickTimeLeft, 0f, maxSickSeconds);
     }
 }

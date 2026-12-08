@@ -1,0 +1,288 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+
+/// <summary>
+/// Player settings (graphics, display, audio, controls). Saved in PlayerPrefs, applied at start, on every
+/// scene load and live whenever a value changes in the Settings menu.
+/// In the Editor every project asset it touches (URP asset, SSAO, quality settings) is put back when Play stops.
+/// </summary>
+public static class GameSettings
+{
+    public static readonly string[] PresetNames = { "Low", "Medium", "High", "Ultra", "Custom" };
+    public static readonly string[] ShadowNames = { "Off", "Low", "Medium", "High" };
+    public static readonly string[] AANames = { "Off", "2x MSAA", "4x MSAA", "8x MSAA" };
+    public static readonly string[] TextureNames = { "Full", "Half", "Quarter" };
+    public static readonly string[] LevelNames = { "Low", "Medium", "High", "Ultra" };
+    public static readonly string[] GrassNames = { "Off", "Low", "Medium", "High" };
+    public static readonly string[] DisplayModeNames = { "Fullscreen", "Borderless", "Windowed" };
+    public static readonly int[] FpsLimits = { 0, 30, 60, 120, 144 };
+    public static readonly string[] FpsLimitNames = { "Unlimited", "30", "60", "120", "144" };
+
+    public const int Custom = 4;
+
+    // ------------------------------------------------------------------ values
+
+    public static int Preset { get => I("Preset", 2); set => S("Preset", value); }
+    public static float RenderScale { get => F("RenderScale", 1f); set => S("RenderScale", value); }
+    public static int Shadows { get => I("Shadows", 2); set => S("Shadows", value); }
+    public static int AntiAliasing { get => I("AA", 1); set => S("AA", value); }
+    public static bool PostProcessing { get => I("PostFx", 1) == 1; set => S("PostFx", value ? 1 : 0); }
+    public static bool AmbientOcclusion { get => I("SSAO", 1) == 1; set => S("SSAO", value ? 1 : 0); }
+    public static int Textures { get => I("Textures", 0); set => S("Textures", value); }
+    public static int ViewDistance { get => I("ViewDist", 1); set => S("ViewDist", value); }
+    public static int GrassAmount { get => I("Grass", 2); set => S("Grass", value); }
+    public static int GrassDistance { get => I("GrassDist", 1); set => S("GrassDist", value); }
+
+    public static int DisplayMode { get => I("DisplayMode", 1); set => S("DisplayMode", value); }
+    public static int ResolutionIndex { get => I("Resolution", -1); set => S("Resolution", value); }
+    public static bool VSync { get => I("VSync", 1) == 1; set => S("VSync", value ? 1 : 0); }
+    public static int FpsLimit { get => I("FpsLimit", 0); set => S("FpsLimit", value); }
+    public static bool ShowFps { get => I("ShowFps", 0) == 1; set => S("ShowFps", value ? 1 : 0); }
+    /// <summary>Camera field of view. 0 = the game's own default.</summary>
+    public static float FieldOfView { get => F("Fov", 0f); set => S("Fov", value); }
+
+    public static float MasterVolume { get => F("Master", 1f); set => S("Master", Mathf.Clamp01(value)); }
+    public static float MouseSensitivity { get => F("MouseSens", 1f); set => S("MouseSens", value); }
+
+    static int I(string k, int d) => PlayerPrefs.GetInt("TLE.Gfx." + k, d);
+    static float F(string k, float d) => PlayerPrefs.GetFloat("TLE.Gfx." + k, d);
+    static void S(string k, int v) => PlayerPrefs.SetInt("TLE.Gfx." + k, v);
+    static void S(string k, float v) => PlayerPrefs.SetFloat("TLE.Gfx." + k, v);
+
+    public static event Action Changed;
+
+    /// <summary>Sets every graphics value from a preset (0 Low .. 3 Ultra).</summary>
+    public static void ApplyPreset(int p)
+    {
+        p = Mathf.Clamp(p, 0, 3);
+        Preset = p;
+        RenderScale = new[] { 0.7f, 0.85f, 1f, 1f }[p];
+        Shadows = new[] { 1, 2, 2, 3 }[p];
+        AntiAliasing = new[] { 0, 0, 1, 2 }[p];
+        PostProcessing = p > 0;
+        AmbientOcclusion = p >= 2;
+        Textures = new[] { 1, 0, 0, 0 }[p];
+        ViewDistance = new[] { 0, 1, 2, 3 }[p];
+        GrassAmount = new[] { 1, 2, 3, 3 }[p];
+        GrassDistance = new[] { 0, 1, 2, 3 }[p];
+        Apply();
+    }
+
+    /// <summary>Call after changing a single graphics value: the preset becomes "Custom".</summary>
+    public static void MarkCustom() => Preset = Custom;
+
+    public static void ResetAll()
+    {
+        foreach (string k in new[] { "Preset", "RenderScale", "Shadows", "AA", "PostFx", "SSAO", "Textures", "ViewDist", "Grass",
+                                     "GrassDist", "DisplayMode", "Resolution", "VSync", "FpsLimit", "ShowFps", "Fov", "Master", "MouseSens" })
+            PlayerPrefs.DeleteKey("TLE.Gfx." + k);
+        SoundMusic.MusicVolume = 1f;
+        SoundSettings.SubtitlesOn = true;
+        ApplyPreset(2);
+    }
+
+    // ------------------------------------------------------------------ resolutions
+
+    public static List<Resolution> Resolutions()
+    {
+        var list = new List<Resolution>();
+        var seen = new HashSet<long>();
+        Resolution[] all = Screen.resolutions;
+        for (int i = all.Length - 1; i >= 0; i--)   // biggest first
+        {
+            long key = (long)all[i].width * 100000 + all[i].height;
+            if (all[i].width < 800 || !seen.Add(key)) continue;
+            list.Add(all[i]);
+        }
+        if (list.Count == 0) list.Add(Screen.currentResolution);
+        return list;
+    }
+
+    // ------------------------------------------------------------------ apply
+
+    static bool hooked;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    static void Init()
+    {
+        hooked = false;
+        snapshot = null;
+        Hook();
+        ApplyDisplay();
+        Apply();
+    }
+
+    static void Hook()
+    {
+        if (hooked) return;
+        hooked = true;
+        SceneManager.sceneLoaded += (s, m) => Apply();
+        Application.quitting += RestoreProjectAssets;
+    }
+
+    /// <summary>Applies every setting except screen resolution / mode (see ApplyDisplay).</summary>
+    public static void Apply()
+    {
+        Hook();
+        ApplyRenderPipeline();
+
+        // Only touch what really changes: re-setting texture quality reloads every texture (a long hitch).
+        int mip = Mathf.Clamp(Textures, 0, 2);
+        if (QualitySettings.globalTextureMipmapLimit != mip) QualitySettings.globalTextureMipmapLimit = mip;
+        float bias = new[] { 0.6f, 1f, 1.5f, 2.2f }[Mathf.Clamp(ViewDistance, 0, 3)];
+        if (!Mathf.Approximately(QualitySettings.lodBias, bias)) QualitySettings.lodBias = bias;
+        int vs = VSync ? 1 : 0;
+        if (QualitySettings.vSyncCount != vs) QualitySettings.vSyncCount = vs;
+        int limit = FpsLimits[Mathf.Clamp(FpsLimit, 0, FpsLimits.Length - 1)];
+        Application.targetFrameRate = VSync || limit <= 0 ? -1 : limit;
+
+        foreach (Terrain t in Terrain.activeTerrains) ApplyTerrain(t);   // (Terrain ignores unchanged values)
+        float grassDist = new[] { 20f, 30f, 45f, 60f }[Mathf.Clamp(GrassDistance, 0, 3)];
+        Shader.SetGlobalFloat("_TLE_GrassFadeEnd", grassDist);
+
+        foreach (Camera c in Camera.allCameras) ApplyCamera(c);
+        ApplyControls();
+
+        AudioListener.volume = MasterVolume;
+        PerformanceOverlay.SetVisible(ShowFps);
+        Changed?.Invoke();
+    }
+
+    public static void ApplyDisplay()
+    {
+        FullScreenMode mode = DisplayMode == 0 ? FullScreenMode.ExclusiveFullScreen
+                            : DisplayMode == 1 ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
+        var res = Resolutions();
+        int i = ResolutionIndex;
+        Resolution r = i >= 0 && i < res.Count ? res[i] : Screen.currentResolution;
+        if (Application.isEditor) return;   // the Game view decides its own size
+        Screen.SetResolution(r.width, r.height, mode, r.refreshRateRatio);
+    }
+
+    static void ApplyTerrain(Terrain t)
+    {
+        if (t == null) return;
+        t.treeDistance = new[] { 80f, 150f, 250f, 400f }[Mathf.Clamp(ViewDistance, 0, 3)];
+        t.detailObjectDensity = new[] { 0f, 0.35f, 0.65f, 1f }[Mathf.Clamp(GrassAmount, 0, 3)];
+        t.detailObjectDistance = new[] { 20f, 30f, 45f, 60f }[Mathf.Clamp(GrassDistance, 0, 3)];
+    }
+
+    static readonly Dictionary<Camera, float> baseFov = new Dictionary<Camera, float>();
+
+    public static void ApplyCamera(Camera c)
+    {
+        if (c == null) return;
+        var data = c.GetComponent<UniversalAdditionalCameraData>();
+        if (data != null && c.cameraType == CameraType.Game) data.renderPostProcessing = PostProcessing;
+        if (c != Camera.main) return;
+        if (!baseFov.ContainsKey(c)) baseFov[c] = c.fieldOfView;
+        c.fieldOfView = FieldOfView > 1f ? FieldOfView : baseFov[c];
+    }
+
+    /// <summary>The camera's own field of view (before the setting).</summary>
+    public static float DefaultFov()
+    {
+        Camera c = Camera.main;
+        if (c == null) return 60f;
+        return baseFov.TryGetValue(c, out float f) ? f : c.fieldOfView;
+    }
+
+    static readonly Dictionary<MonoBehaviour, float> baseSens = new Dictionary<MonoBehaviour, float>();
+
+    static void ApplyControls()
+    {
+        foreach (var p in UnityEngine.Object.FindObjectsByType<Cube_Player_Movement>())
+        {
+            if (!baseSens.ContainsKey(p)) baseSens[p] = p.mouseSensitivity;
+            p.mouseSensitivity = baseSens[p] * MouseSensitivity;
+        }
+        foreach (var c in UnityEngine.Object.FindObjectsByType<ThirdPerson_Camera>())
+        {
+            if (!baseSens.ContainsKey(c)) baseSens[c] = c.mouseSensitivity;
+            c.mouseSensitivity = baseSens[c] * MouseSensitivity;
+        }
+    }
+
+    // ------------------------------------------------------------------ URP asset (restored after Play in the Editor)
+
+    class Snapshot
+    {
+        public UniversalRenderPipelineAsset asset;
+        public float renderScale, shadowDistance, lodBias;
+        public int msaa, cascades, shadowRes, mipLimit, vSync;
+        public List<KeyValuePair<ScriptableRendererFeature, bool>> features = new List<KeyValuePair<ScriptableRendererFeature, bool>>();
+    }
+    static Snapshot snapshot;
+
+    static UniversalRenderPipelineAsset ActiveAsset =>
+        (QualitySettings.renderPipeline != null ? QualitySettings.renderPipeline : GraphicsSettings.defaultRenderPipeline) as UniversalRenderPipelineAsset;
+
+    static void ApplyRenderPipeline()
+    {
+        var a = ActiveAsset;
+        if (a == null) return;
+        if (snapshot == null || snapshot.asset != a)
+        {
+            if (snapshot != null) RestoreProjectAssets();
+            snapshot = new Snapshot
+            {
+                asset = a, renderScale = a.renderScale, shadowDistance = a.shadowDistance, msaa = a.msaaSampleCount,
+                cascades = a.shadowCascadeCount, shadowRes = a.mainLightShadowmapResolution,
+                lodBias = QualitySettings.lodBias, mipLimit = QualitySettings.globalTextureMipmapLimit, vSync = QualitySettings.vSyncCount,
+            };
+            foreach (var f in Features(a)) snapshot.features.Add(new KeyValuePair<ScriptableRendererFeature, bool>(f, f.isActive));
+        }
+
+        float scale = Mathf.Clamp(RenderScale, 0.5f, 1f);
+        if (!Mathf.Approximately(a.renderScale, scale)) a.renderScale = scale;
+        int msaa = new[] { 1, 2, 4, 8 }[Mathf.Clamp(AntiAliasing, 0, 3)];
+        if (a.msaaSampleCount != msaa) a.msaaSampleCount = msaa;
+        int sh = Mathf.Clamp(Shadows, 0, 3);
+        float dist = new[] { 0f, 35f, 70f, 120f }[sh];
+        if (!Mathf.Approximately(a.shadowDistance, dist)) a.shadowDistance = dist;
+        if (sh > 0)
+        {
+            int cascades = new[] { 2, 2, 2, 4 }[sh], res = new[] { 1024, 1024, 2048, 4096 }[sh];
+            if (a.shadowCascadeCount != cascades) a.shadowCascadeCount = cascades;
+            if (a.mainLightShadowmapResolution != res) a.mainLightShadowmapResolution = res;
+        }
+        foreach (var f in Features(a))
+            if (f.GetType().Name.Contains("AmbientOcclusion") && f.isActive != AmbientOcclusion) f.SetActive(AmbientOcclusion);
+    }
+
+    static IEnumerable<ScriptableRendererFeature> Features(UniversalRenderPipelineAsset a)
+    {
+        var field = typeof(UniversalRenderPipelineAsset).GetField("m_RendererDataList", BindingFlags.NonPublic | BindingFlags.Instance);
+        if (field?.GetValue(a) is ScriptableRendererData[] list)
+            foreach (var d in list)
+                if (d != null)
+                    foreach (var f in d.rendererFeatures)
+                        if (f != null) yield return f;
+    }
+
+    /// <summary>Puts the project's URP asset / quality values back (only matters in the Editor).</summary>
+    static void RestoreProjectAssets()
+    {
+        Shader.SetGlobalFloat("_TLE_GrassFadeEnd", 0f);
+        if (snapshot == null || !Application.isEditor) return;
+        var a = snapshot.asset;
+        if (a != null)
+        {
+            a.renderScale = snapshot.renderScale;
+            a.shadowDistance = snapshot.shadowDistance;
+            a.msaaSampleCount = snapshot.msaa;
+            a.shadowCascadeCount = snapshot.cascades;
+            a.mainLightShadowmapResolution = snapshot.shadowRes;
+        }
+        foreach (var kv in snapshot.features) if (kv.Key != null) kv.Key.SetActive(kv.Value);
+        QualitySettings.lodBias = snapshot.lodBias;
+        QualitySettings.globalTextureMipmapLimit = snapshot.mipLimit;
+        QualitySettings.vSyncCount = snapshot.vSync;
+        snapshot = null;
+    }
+}

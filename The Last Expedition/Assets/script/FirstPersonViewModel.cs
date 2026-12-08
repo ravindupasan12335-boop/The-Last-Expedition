@@ -168,10 +168,9 @@ public class FirstPersonViewModel : MonoBehaviour
         Vector3 pos = from.position + flatForward * dropForwardDistance - Vector3.up * dropDownDistance;
         Quaternion rot = Quaternion.LookRotation(flatForward, Vector3.up) * Quaternion.Euler(dropEuler);
         GameObject dropped = Instantiate(worldItemPrefab, pos, rot);
-        if (dropped.TryGetComponent(out Rigidbody rb))
-        {
-            rb.linearVelocity = inheritVelocity + flatForward * dropForwardSpeed;
-        }
+        // The fixed offset can be inside an uphill slope / rock / wall: place it safely on top of the ground instead.
+        DropPlacement.Place(dropped, pos, rot, inheritVelocity + flatForward * dropForwardSpeed,
+                            from.position, player != null ? player.transform : null);
     }
 
     void Update()
@@ -285,6 +284,8 @@ public class FirstPersonViewModel : MonoBehaviour
             }
             WoodChopFX.AxeHit(h, from.position, from.forward); // wood chips and sawdust when it's a tree
             HitFX.MeleeHit(h, from.position, from.forward); // blood, sparks or dust: what it hit
+            ItemDurability.BeginChop();   // the stone axe can chop trees
+            WorldObject.SetHitSource(WorldObject.HitSource.Swing);
             HarvestablePalmTree tree = h.collider.GetComponentInParent<HarvestablePalmTree>();
             if (tree != null)
             {

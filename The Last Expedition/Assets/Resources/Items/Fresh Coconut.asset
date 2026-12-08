@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: Fresh Coconut
   m_EditorClassIdentifier: Assembly-CSharp::InventoryItemData
   itemName: Fresh Coconut
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: f43fb4519b1e777448ba37015df1c5d9, type: 3}
+  sketch: {fileID: 21300000, guid: a166afd7aa0ea2d4a977f1389caaf0ba, type: 3}
   description: A coconut full of water. Put it in a hand slot, hold it (1-4) and right click to drink it.
   consumable: 0
   useVerb: Drink
@@ -21,4 +22,8 @@ MonoBehaviour:
   waterRestore: 25
   healthRestore: 0
   staminaRestore: 0
+  sicknessChance: 0
+  sicknessSeconds: 90
+  curesSickness: 0
   useSound: {fileID: 0}
+  worldPrefab: {fileID: 0}

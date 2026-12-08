@@ -13,7 +13,8 @@ MonoBehaviour:
   m_Name: Medical Supplies
   m_EditorClassIdentifier: Assembly-CSharp::InventoryItemData
   itemName: Medical Supplies
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 6c6f66a50f9d1334dae689bb4fd3e379, type: 3}
+  sketch: {fileID: 21300000, guid: 9f481641efa07bb479b2bbeb3cba02e8, type: 3}
   description: Bandages and disinfectant. Treats wounds.
   consumable: 1
   useVerb: Use
@@ -21,4 +22,8 @@ MonoBehaviour:
   waterRestore: 0
   healthRestore: 35
   staminaRestore: 0
+  sicknessChance: 0
+  sicknessSeconds: 90
+  curesSickness: 1
   useSound: {fileID: 0}
+  worldPrefab: {fileID: 0}

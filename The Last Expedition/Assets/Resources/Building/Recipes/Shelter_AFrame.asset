@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3696ab751a87d4a47a623d9386851b17, type: 3}
+  m_Name: Shelter_AFrame
+  m_EditorClassIdentifier: Assembly-CSharp::BuildRecipe
+  kind: 0
+  recipeName: A-Frame Shelter Frame
+  description: 'A strong A-frame hut: keeps the rain off, sleep and save here, lasts a long time. Step 1: build the frame from 16 wood or bamboo. Step 2: cover it with a Palm Leaf Roof or a Banana Leaf Roof (12 leaves).'
+  category: Shelter
+  icon: {fileID: 2800000, guid: da82cb4d7a9e3504390567b21aa98d30, type: 3}
+  resultPrefab: {fileID: 0}
+  resultAmount: 1
+  craftTime: 5
+  durability: 0
+  previewPrefab: {fileID: 4354718175028528096, guid: fa665965c2c33174c8017a264b0eec74, type: 3}
+  ghostPrefab: {fileID: 4115548163024501116, guid: 2e1895aa3032fd744bb9e85eef94b27f, type: 3}
+  finalPrefab: {fileID: 5922664846865116098, guid: 312e26135dbdae347b13fad5e30ef9ba, type: 3}
+  snapType: 0
+  clearanceHalfSize: {x: 1.7873474, y: 0.4, z: 1.6944588}
+  maxSlope: 20
+  maxPlaceDistance: 10
+  requirements:
+  - itemName: Wood / Bamboo
+    amount: 16
