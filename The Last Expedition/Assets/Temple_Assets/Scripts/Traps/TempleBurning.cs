@@ -64,7 +64,7 @@ public class TempleBurning : MonoBehaviour
         if (Time.time >= nextTick)
         {
             nextTick = Time.time + 1f / ticksPerSecond;
-            if (stats != null) stats.Damage(stats.maxHealth * percentPerSecond / 100f / ticksPerSecond);
+            if (stats != null) stats.Damage(stats.maxHealth * percentPerSecond / 100f / ticksPerSecond, DamageKind.Fire);
         }
     }
 

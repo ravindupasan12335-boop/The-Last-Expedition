@@ -274,6 +274,7 @@ public class PreyAI : MonoBehaviour
         if (state == State.Dead) return;
         if (state != State.Flee)
         {
+            AnimalVoice.Flee(this); // deer cries as it runs off
             fleeDir = FlatForward;
             // A crab goes off on whichever side faces away from the player.
             if (sideways && player != null && animator != null

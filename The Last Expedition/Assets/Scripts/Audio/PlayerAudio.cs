@@ -54,6 +54,14 @@ public class PlayerAudio : MonoBehaviour
 
     AudioSource breath;
     float breathVol;
+    float duck = 1f, duckUntil;
+
+    // One voice at a time: while a grunt or a cry plays, the panting drops away and comes back after it.
+    void DuckBreath(AudioSource voice)
+    {
+        if (voice != null && voice.clip != null) duckUntil = Mathf.Max(duckUntil, Time.time + voice.clip.length / Mathf.Max(0.5f, voice.pitch));
+    }
+
     bool drowning;
     AudioSource drownSrc;
     float nextShiver, nextFireCheck, lastHurt = -10f, lastEffort = -10f, lastJump = -10f, lastStep = -10f;
@@ -85,7 +93,7 @@ public class PlayerAudio : MonoBehaviour
             default: folder = healthShareLeft >= 0.5f ? "Hurt/Light" : "Hurt/Heavy"; break;
         }
         float big = Mathf.Clamp01(amount / 30f);
-        Sfx.Play2D(F + folder, Volume * VoiceVolume * Mathf.Lerp(0.8f, 1f, big), 1f, 0.05f);
+        instance.DuckBreath(Sfx.Play2D(F + folder, Volume * VoiceVolume * Mathf.Lerp(0.8f, 1f, big), 1f, 0.05f));
     }
 
     /// <summary>A grunt for swinging an axe / machete / spear, or throwing a weapon.</summary>
@@ -94,13 +102,14 @@ public class PlayerAudio : MonoBehaviour
         if (!Ok() || Time.time - instance.lastEffort < 0.45f) return;
         if (Random.value > 0.8f) return;                                   // now and then a swing without a grunt
         instance.lastEffort = Time.time;
-        Sfx.Play2D(F + "Effort", Volume * VoiceVolume * 0.75f, 1f, 0.05f);
+        instance.DuckBreath(Sfx.Play2D(F + "Effort", Volume * VoiceVolume * 0.75f, 1f, 0.05f));
     }
 
     public static void Jump()
     {
         if (!Ok() || Time.time - instance.lastJump < 0.3f) return;
         instance.lastJump = Time.time;
+        if (instance.breathVol > 0.1f) return;                             // out of breath: the panting is his voice, no grunt on top
         if (Random.value > 0.7f) return;                                   // not every single jump
         Sfx.Play2D(F + "Jump", Volume * VoiceVolume * 0.6f, 1f, 0.05f);
     }
@@ -223,7 +232,8 @@ public class PlayerAudio : MonoBehaviour
                     breath.Play();
                 }
             }
-            breath.volume = breathVol * Volume * BodyVolume * 0.7f * Sfx.MasterVolume;
+            duck = Mathf.MoveTowards(duck, Time.time < duckUntil ? 0.12f : 1f, dt * (Time.time < duckUntil ? 8f : 1.5f));
+            breath.volume = breathVol * duck * Volume * BodyVolume * 0.7f * Sfx.MasterVolume;
         }
         else if (breath.isPlaying) breath.Stop();
 

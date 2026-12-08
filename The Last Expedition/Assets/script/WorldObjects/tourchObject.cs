@@ -208,6 +208,7 @@ public class tourchObject : WorldObject
             if (Time.time >= nextFlickerAt && Time.time >= flickerEndsAt)
             {
                 flickerEndsAt = Time.time + RandomRange(flickerDuration);
+                ToolAudio.Flicker(this, flickerEndsAt - Time.time); // electric buzz while it flickers
                 ScheduleNextFlicker();
             }
             if (Time.time < flickerEndsAt)

@@ -88,6 +88,13 @@ public static class HitFX
 
     // ------------------------------------------------------------------ What was hit
 
+    /// <summary>What this is made of, for sounds: "Creature", "Bird", "Wood", "Stone", "Metal", "Ground", "Plant" or "Other".</summary>
+    public static string Surface(Collider col, Vector3 point)
+    {
+        if (col == null) return "Other";
+        return KindOf(col, point, null, out _).ToString();
+    }
+
     static Kind KindOf(Collider col, Vector3 point, RaycastHit? hit, out Color color)
     {
         color = Stone;

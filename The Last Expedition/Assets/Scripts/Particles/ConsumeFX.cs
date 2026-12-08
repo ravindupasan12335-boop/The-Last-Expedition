@@ -50,6 +50,7 @@ public static class ConsumeFX
         string verb = (useVerb ?? "").ToLowerInvariant();
         if (verb.Contains("drink") || (!verb.Contains("eat") && water > hunger && water > 0f)) Drink(itemName);
         else if (verb.Contains("eat") || hunger > 0f) Eat(itemName);
+        else ToolAudio.UsedItem(itemName); // bandage, splint, medicine
     }
 
     // ------------------------------------------------------------------ Colours

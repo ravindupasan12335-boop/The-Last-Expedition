@@ -273,6 +273,7 @@ public class LeopardAI : MonoBehaviour
     {
         state = s;
         stateTime = 0f;
+        AnimalVoice.Hunting(this, s == State.Chase || s == State.Ready || s == State.Attack); // hunting sound loop
         if (!HasAnimator) return;
         animator.SetBool(CombatHash, s == State.Chase || s == State.Ready || s == State.Attack);
         if (s != State.Attack) animator.ResetTrigger(AttackHash);
@@ -313,6 +314,7 @@ public class LeopardAI : MonoBehaviour
 
     void BeginAttack()
     {
+        AnimalVoice.Attack(this); // snarl on every strike
         hitDone = false;
         attackStarted = false;
         attackPhase = 0f;

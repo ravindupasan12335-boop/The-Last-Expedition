@@ -147,6 +147,8 @@ public class RadioRepairStep : MonoBehaviour, IInteractable
         pending = true;
         if (clickDelay > 0f) yield return new WaitForSeconds(clickDelay);
         pending = false;
+        string tool = HandTool() ?? "";
+        if (!Done && (tool.Contains("wrench") || tool.Contains("spanner"))) ToolAudio.Wrench(transform.position);
         if (!Done) Run();
     }
 

@@ -23,7 +23,12 @@ public static class SoundBank
     static readonly Dictionary<string, Deck> decks = new Dictionary<string, Deck>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() => decks.Clear();
+    static void ResetStatics() { decks.Clear(); folderOf.Clear(); }
+
+    static readonly Dictionary<AudioClip, string> folderOf = new Dictionary<AudioClip, string>();
+
+    /// <summary>The folder a clip was loaded from ("Animals/Leopard/Attack"), or null if it is not one of ours.</summary>
+    public static string FolderOf(AudioClip clip) => clip != null && folderOf.TryGetValue(clip, out string f) ? f : null;
 
     /// <summary>All clips in this folder (sorted by name). Empty array if the folder is missing or empty.</summary>
     public static AudioClip[] Clips(string folder) => Get(folder).clips;
@@ -65,6 +70,8 @@ public static class SoundBank
         System.Array.Sort(clips, (a, b) => string.CompareOrdinal(a.name, b.name));
         d = new Deck { clips = clips };
         decks[folder] = d;
+        foreach (AudioClip c in clips)   // the deepest folder wins (LoadAll also finds clips in sub-folders)
+            if (c != null && (!folderOf.TryGetValue(c, out string had) || had.Length < folder.Length)) folderOf[c] = folder;
         if (clips.Length == 0) Debug.LogWarning("SoundBank: no clips in Resources/" + Root + folder);
         return d;
     }

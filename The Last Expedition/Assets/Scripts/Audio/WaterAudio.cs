@@ -31,6 +31,8 @@ public class WaterAudio : MonoBehaviour
     public static float SplashVolume = 0.8f;
     public static float UnderwaterVolume = 0.7f;
     public static float DripVolume = 0.4f;
+    /// <summary>Set by AreaAudio: the ocean beds are turned down on the beach (its own ambience has the sea in it) and inside the temple.</summary>
+    public static float OceanDuck = 1f;
 
     // Read-only status (for the status print and other scripts)
     public static float ShoreCloseness { get; private set; }   // 0 = far from the sea, 1 = on the beach / in it
@@ -43,7 +45,7 @@ public class WaterAudio : MonoBehaviour
     static WaterAudio instance;
     static bool hooked;
 
-    Bed day, night, storm, under;
+    AmbienceBed day, night, storm, under;
 
     // Where the sea is
     Vector3 seaDir;                 // flat direction from the listener towards the sea
@@ -118,10 +120,10 @@ public class WaterAudio : MonoBehaviour
 
     void Awake()
     {
-        day = new Bed(transform, "Ocean Day", F + "Ambience/Both", F + "Ambience/Day");
-        night = new Bed(transform, "Ocean Night", F + "Ambience/Both", F + "Ambience/Night");
-        storm = new Bed(transform, "Ocean Storm", F + "Ambience/Storm", F + "Ambience/Night");
-        under = new Bed(transform, "Under Water", F + "Ambience/Underwater");
+        day = new AmbienceBed(transform, "Ocean Day", F + "Ambience/Both", F + "Ambience/Day");
+        night = new AmbienceBed(transform, "Ocean Night", F + "Ambience/Both", F + "Ambience/Night");
+        storm = new AmbienceBed(transform, "Ocean Storm", F + "Ambience/Storm", F + "Ambience/Night");
+        under = new AmbienceBed(transform, "Under Water", F + "Ambience/Underwater");
         nextWave = Time.time + Random.Range(3f, 7f);
     }
 
@@ -194,7 +196,7 @@ public class WaterAudio : MonoBehaviour
         night.target = shore * dark * (1f - rough * 0.6f) * muffled;
         storm.target = shore * rough * muffled;
         under.target = HeadUnder ? 1f : 0f;
-        day.volume = night.volume = storm.volume = Volume * AmbienceVolume;
+        day.volume = night.volume = storm.volume = Volume * AmbienceVolume * OceanDuck;
         under.volume = Volume * UnderwaterVolume * 0.8f;
         TickBeds(dt, ct.right);
 
@@ -358,95 +360,5 @@ public class WaterAudio : MonoBehaviour
     {
         if (!HeadUnder) return;
         Sfx.Play2D(F + "Bubbles/Short", Volume * UnderwaterVolume * 0.55f, Random.Range(0.95f, 1.15f), 0.04f);
-    }
-
-    // ------------------------------------------------------------------ A looping bed made of random recordings
-
-    /// <summary>
-    /// Plays random clips from its folders back to back, crossfading 4 s into the next one before each ends.
-    /// Fades in and out with <see cref="target"/>. Long recordings start at a random point.
-    /// </summary>
-    class Bed
-    {
-        const float Crossfade = 4f;
-        readonly string[] folders;
-        readonly AudioSource[] src = new AudioSource[2];
-        int active = -1;
-        float xfadeStart = -100f;
-        public float target, current, volume = 1f;
-
-        public Bed(Transform parent, string name, params string[] folders)
-        {
-            this.folders = folders;
-            for (int i = 0; i < 2; i++)
-            {
-                var go = new GameObject(name + " " + (i + 1));
-                go.transform.SetParent(parent, false);
-                var a = go.AddComponent<AudioSource>();
-                a.playOnAwake = false;
-                a.loop = false;
-                a.spatialBlend = 0f;
-                a.dopplerLevel = 0f;
-                a.priority = 40;
-                src[i] = a;
-            }
-        }
-
-        AudioClip Next()
-        {
-            int total = 0;
-            foreach (var f in folders) total += SoundBank.Count(f);
-            if (total == 0) return null;
-            int r = Random.Range(0, total);
-            foreach (var f in folders)
-            {
-                int c = SoundBank.Count(f);
-                if (r < c) return SoundBank.Pick(f);
-                r -= c;
-            }
-            return null;
-        }
-
-        public void Tick(float dt, float pan)
-        {
-            current = Mathf.MoveTowards(current, Mathf.Clamp01(target), dt / 3f);   // 3 s fades
-            if (current <= 0.001f)
-            {
-                if (active >= 0) { src[0].Stop(); src[1].Stop(); active = -1; }
-                return;
-            }
-
-            float now = Time.time;
-            if (active < 0 || !src[active].isPlaying)
-            {
-                AudioClip c = Next();
-                if (c == null) return;
-                active = 0;
-                src[0].clip = c;
-                src[0].time = c.length > 20f ? Random.Range(0f, c.length * 0.6f) : 0f;   // don't always start at the top
-                src[0].Play();
-                xfadeStart = -100f;
-            }
-            else if (src[active].clip != null && src[active].clip.length - src[active].time < Crossfade && xfadeStart < 0f)
-            {
-                AudioClip c = Next();
-                if (c != null)
-                {
-                    int other = 1 - active;
-                    src[other].clip = c;
-                    src[other].time = 0f;
-                    src[other].Play();
-                    active = other;
-                    xfadeStart = now;
-                }
-            }
-
-            float k = xfadeStart < 0f ? 1f : Mathf.Clamp01((now - xfadeStart) / Crossfade);
-            if (k >= 1f && xfadeStart >= 0f) { src[1 - active].Stop(); xfadeStart = -100f; }
-            float v = current * volume;
-            src[active].volume = v * Mathf.Sin(k * Mathf.PI * 0.5f);
-            src[1 - active].volume = v * Mathf.Cos(k * Mathf.PI * 0.5f);
-            src[0].panStereo = src[1].panStereo = pan;
-        }
     }
 }

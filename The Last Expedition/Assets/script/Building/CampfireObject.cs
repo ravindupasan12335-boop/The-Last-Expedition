@@ -188,8 +188,13 @@ public class CampfireObject : MonoBehaviour, IInteractable
         // A cold fire: light it with matches or a lighter.
         string how = FireStarter.TryUse("fire", true, player);
         if (how == null) return;
-        SetLit(true, true);
-        BuildingPlacer.ShowMessage("Fire lit" + FireStarter.UsedText(how), 2f);
+        // the fire catches when the lighter / match flame does (in time with their sounds)
+        ToolAudio.Light(how, () =>
+        {
+            if (this == null || IsLit) return;
+            SetLit(true, true);
+            BuildingPlacer.ShowMessage("Fire lit" + FireStarter.UsedText(how), 2f);
+        });
     }
 
     public void SetLit(bool on, bool sound)

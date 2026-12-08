@@ -236,6 +236,7 @@ public class SpearObject : WorldObject       // ": WorldObject" puts it in the d
         transform.rotation = r;
         if (throwSpeedMultiplier != 1f) rb.AddForce(dir * force * (throwSpeedMultiplier - 1f), ForceMode.Impulse);
         PlaySound(throwSound, transform.position);
+        ToolAudio.SpearThrow(transform.position);
         PlayerAudio.Effort();
     }
 
@@ -326,6 +327,7 @@ public class SpearObject : WorldObject       // ": WorldObject" puts it in the d
                 h.rigidbody.AddForceAtPosition(ray.direction * stabPush, h.point, ForceMode.Impulse);
             h.collider.SendMessageUpwards("OnSpearHit", h, SendMessageOptions.DontRequireReceiver);
             PlaySound(stabHitSound, h.point);
+            ToolAudio.SpearHit(h.collider, h.point); // flesh, metal, wood or ground
             HitFX.MeleeHit(h, ray.origin, ray.direction, 1f, true); // blood, sparks, chips or dust
             break;
         }
@@ -405,6 +407,7 @@ public class SpearObject : WorldObject       // ": WorldObject" puts it in the d
             if (collision.rigidbody != null && !collision.rigidbody.isKinematic && impactPush > 0f)
                 collision.rigidbody.AddForceAtPosition(dir * impactPush, contact.point, ForceMode.Impulse);
             HitFX.Hit(collision.collider, contact.point, contact.normal, dir, Mathf.Clamp(speed / Mathf.Max(1f, minStickSpeed * 1.5f), 0.4f, 1.3f)); // thrown impact
+            ToolAudio.SpearHit(collision.collider, contact.point);
         }
 
         // Stick in if it hit tip-first, fast enough, on a stickable layer.

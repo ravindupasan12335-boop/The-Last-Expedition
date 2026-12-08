@@ -101,11 +101,11 @@ public class Sfx : MonoBehaviour
     {
         if (src == null || instance == null) return;
         foreach (var v in instance.voices)
-            if (v.src == src) { v.stopAt = Time.time + after; v.fade = Mathf.Max(0.01f, fade); v.startVolume = src.volume; }
+            if (v.src == src) { v.stopAt = Time.time + after; v.fade = Mathf.Max(0.01f, fade); v.startVolume = SoundControl.BaseVolume(src); }
     }
 
     // Full volume up to minDistance, then a natural (roughly 1/distance) drop that reaches 0 at maxDistance
-    static AnimationCurve Rolloff(float m)
+    internal static AnimationCurve Rolloff(float m)
     {
         m = Mathf.Clamp(m, 0.001f, 0.9f);
         var c = new AnimationCurve();

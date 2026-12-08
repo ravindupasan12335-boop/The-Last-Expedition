@@ -295,6 +295,7 @@ public class AlligatorAI : MonoBehaviour
     {
         state = s;
         stateTime = 0f;
+        AnimalVoice.Hunting(this, s == State.Chase || s == State.Ready || s == State.Attack); // no idle growls while fighting
         if (!HasAnimator) return;
         animator.SetBool(CombatHash, s == State.Chase || s == State.Ready || s == State.Attack);
         if (s != State.Attack) animator.ResetTrigger(AttackHash);
@@ -335,6 +336,7 @@ public class AlligatorAI : MonoBehaviour
 
     void BeginAttack()
     {
+        AnimalVoice.Attack(this); // attack growl on every strike
         hitDone = false;
         attackStarted = false;
         attackPhase = 0f;

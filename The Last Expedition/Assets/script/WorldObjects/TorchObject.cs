@@ -331,8 +331,13 @@ public class TorchObject : WorldObject
         if (!CanLight(true)) return false;   // checked first, so no match is wasted in the rain
         string how = FireStarter.TryUse("torch", true);
         if (how == null) return false;
-        SetLit(true, true);
-        BuildingPlacer.ShowMessage("Torch lit" + FireStarter.UsedText(how), 2f);
+        // the torch catches when the lighter / match flame does (in time with their sounds)
+        ToolAudio.Light(how, () =>
+        {
+            if (this == null || lit) return;
+            SetLit(true, true);
+            BuildingPlacer.ShowMessage("Torch lit" + FireStarter.UsedText(how), 2f);
+        });
         return true;
     }
 

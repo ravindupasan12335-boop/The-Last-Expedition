@@ -185,6 +185,7 @@ public class FireaxeObject : WorldObject
             hitDone = false;
             SwingCount++;
             PlaySound(swingSound, transform.position);
+            ToolAudio.Swing(this); // axe / machete whoosh (not hand tools)
             if (!(this is ToolObject)) PlayerAudio.Effort(); // axes and machetes grunt, hand tools don't
         }
 
