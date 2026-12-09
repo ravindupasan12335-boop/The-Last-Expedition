@@ -37,7 +37,15 @@ public static class InventoryActions
         if (!RemoveOne(counter, itemName)) return false;
 
         SurvivalStats stats = SurvivalStats.Instance;
-        if (stats != null) stats.Restore(data.hungerRestore, data.waterRestore, data.healthRestore, data.staminaRestore);
+        if (stats != null)
+        {
+            float v = data.restoreVariance;
+            float k() => 1f + Random.Range(-v, v);   // spec: +/-10-15% on food restore
+            stats.Restore(data.hungerRestore > 0f ? data.hungerRestore * k() : data.hungerRestore,
+                          data.waterRestore > 0f ? data.waterRestore * k() : data.waterRestore,
+                          data.healthRestore > 0f ? data.healthRestore * k() : data.healthRestore,
+                          data.staminaRestore);
+        }
         ConsumeFX.Consumed(data.itemName, data.useVerb, data.hungerRestore, data.waterRestore); // crumbs or drink drops
         if (data.useSound != null && Camera.main != null) AudioSource.PlayClipAtPoint(data.useSound, Camera.main.transform.position);
         BuildingPlacer.ShowMessage($"{data.useVerb} {data.itemName}   {data.EffectsText}", 2f);
@@ -52,13 +60,14 @@ public static class InventoryActions
         // Raw / bad food can make you sick; herbs and medicine cure it. (After the eat message so it stays on screen.)
         if (stats != null)
         {
-            if (data.curesSickness && stats.IsSick)
+            if (data.curesSickness && (stats.IsSick || stats.IsPoisoned))
             {
                 stats.CureSickness();
+                stats.CurePoison();
                 BuildingPlacer.ShowMessage($"{data.useVerb} {data.itemName}   You feel better", 2.5f);
             }
             else if (data.sicknessChance > 0f && Random.value < data.sicknessChance)
-                stats.MakeSick(data.sicknessSeconds);
+                stats.MakeSick(data.sicknessSeconds, data.sicknessHealthPerMinute, data.sicknessWaterPerMinute);
         }
         return true;
     }

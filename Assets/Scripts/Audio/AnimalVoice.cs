@@ -48,8 +48,8 @@ public class AnimalVoice : MonoBehaviour
             hurt = new[] { "Deer/Cry" }, death = new[] { "Deer/Cry" }, deathPitch = 0.6f } },
         { Species.Capybara, new Kind { volume = 0.8f, minDist = 1.5f, maxDist = 18f, idleEvery = new Vector2(10f, 25f),
             idle = new[] { "Capybara/Idle" } } },
-        { Species.Crab, new Kind { minDist = 0.8f, maxDist = 10f, hurt = new[] { "Crab/Hurt" }, death = new[] { "Crab/Hurt" },
-            moveLoop = "Crab/Move", loopVolume = 0.55f } },
+        { Species.Crab, new Kind { minDist = 1.5f, maxDist = 14f, hurt = new[] { "Crab/Hurt" }, death = new[] { "Crab/Hurt" },
+            moveLoop = "Crab/Move", loopVolume = 1f } },   // louder walking (was 0.55, 0.8-10 m)
         { Species.Frog, new Kind { volume = 0.35f, minDist = 0.7f, maxDist = 12f, idleEvery = new Vector2(7f, 20f),
             idle = new[] { "Frog/Idle" }, hurt = new[] { "Frog/Hurt" }, death = new[] { "Frog/Hurt" } } },
         { Species.Fish, new Kind { volume = 0.8f, minDist = 1f, maxDist = 15f, hurt = new[] { "Fish/Hurt" }, death = new[] { "Fish/Hurt" } } },

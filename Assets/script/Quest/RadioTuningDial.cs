@@ -39,6 +39,7 @@ public class RadioTuningDial : MonoBehaviour, IInteractable
         {
             if (signalSound != null) AudioSource.PlayClipAtPoint(signalSound, transform.position);
             RadioQuest.Complete(RadioQuest.RadioTuned);
+            if (!StoryVoice.HasRadioCall)   // otherwise the recorded radio conversation plays (StoryVoice)
             BuildingPlacer.ShowMessage("\"...this is Base Camp... do you read, Expedition? ...we can't hold this channel.\n" +
                                        "Take a field radio and get to open ground - we'll call you there.\"", 7f);
         }

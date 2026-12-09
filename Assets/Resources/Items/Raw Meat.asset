@@ -18,12 +18,14 @@ MonoBehaviour:
   description: Raw meat from an animal. Put it on a stick and cook it over a campfire - eaten raw it will probably make you sick.
   consumable: 1
   useVerb: Eat
-  hungerRestore: 10
-  waterRestore: 0
+  hungerRestore: 16
+  waterRestore: -8
   healthRestore: 0
   staminaRestore: 0
-  sicknessChance: 0.8
-  sicknessSeconds: 90
+  sicknessChance: 0.95
+  sicknessSeconds: 300
+  sicknessWaterPerMinute: 5
+  sicknessHealthPerMinute: 4
   curesSickness: 0
   useSound: {fileID: 0}
   worldPrefab: {fileID: 4770742902189441455, guid: 6496a94df9b1ff345acfb398a1e3fa72, type: 3}

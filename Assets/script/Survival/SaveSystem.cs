@@ -100,6 +100,7 @@ public static class SaveSystem
         foreach (SoundArea a in UnityEngine.Object.FindObjectsByType<SoundArea>(FindObjectsSortMode.None))
             if (a.kind == SoundArea.Kind.Voice && a.playOnce && a.Triggered) d.voicesHeard.Add(PathOf(a.transform));
         d.milestones.AddRange(StoryAutoSave.Reached);
+        d.voicesHeard.AddRange(StoryVoice.SaidKeys);   // story voice lines already spoken
         try
         {
             File.WriteAllText(PathFor(d.scene), JsonUtility.ToJson(d, true));
@@ -144,6 +145,7 @@ public static class SaveSystem
         AreaQuest.ResetProgress(d.areaQuestKeys);
         RadioQuestTracker.SetDiscovered(d.facilityDiscovered || (d.questKeys != null && d.questKeys.Count > 0));
         StoryAutoSave.ResetMilestones(d.milestones);
+        StoryVoice.Restore(d.voicesHeard);
         if (d.voicesHeard != null)
             foreach (SoundArea a in UnityEngine.Object.FindObjectsByType<SoundArea>(FindObjectsSortMode.None))
                 if (d.voicesHeard.Contains(PathOf(a.transform))) a.HoldBack();   // heard before saving: not again

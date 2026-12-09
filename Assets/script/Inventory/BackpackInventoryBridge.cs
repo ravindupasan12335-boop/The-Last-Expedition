@@ -65,6 +65,7 @@ public partial class BackpackInventoryBridge : MonoBehaviour
         public string name;
         public StoryItem story;
         public string bagName;   // the video camera only: its name in the bag, so To Hand can take it out
+        public int cell;         // Bag: which slot of its pocket (see bag layout in BackpackInventoryBridge.Shortcuts.cs)
     }
 
     /// <summary>
@@ -260,13 +261,31 @@ public partial class BackpackInventoryBridge : MonoBehaviour
         bool hasBag = hotbar == null || hotbar.HasBackpack;
         if (counter != null && hasBag)
         {
+            // The bag counts by name; the window remembers which slot holds how many (split stacks can sit apart).
+            var totals = new Dictionary<Pocket, Dictionary<string, int>>
+            {
+                [BagPocket] = new Dictionary<string, int>(System.StringComparer.OrdinalIgnoreCase),
+                [FoodPocket] = new Dictionary<string, int>(System.StringComparer.OrdinalIgnoreCase),
+            };
+            var dataOf = new Dictionary<string, InventoryItemData>(System.StringComparer.OrdinalIgnoreCase);
             foreach (string n in counter.BagItemNames)
             {
                 if (cameraNames.Contains(n)) continue;   // shown under STORY ITEMS
                 InventoryItemData data = InventoryItemData.FindOrMake(n);
-                Pocket p = data != null && data.consumable ? FoodPocket : BagPocket;
-                entries[(p, contents[p].Count)] = new Entry { kind = Kind.Bag, name = n };
-                contents[p].Add(new BackpackSlot { item = BagItem(n, data), quantity = Mathf.Max(1, counter.GetResourceCount(n)) });
+                dataOf[n] = data;
+                totals[PocketFor(data)][n] = Mathf.Max(1, counter.GetResourceCount(n));
+            }
+            foreach (Pocket p in new[] { BagPocket, FoodPocket })
+            {
+                List<Cell> cells = SyncLayout(p, totals[p]);
+                for (int i = 0; i < cells.Count; i++)
+                {
+                    Cell c = cells[i];
+                    if (c == null) { contents[p].Add(new BackpackSlot()); continue; }
+                    entries[(p, i)] = new Entry { kind = Kind.Bag, name = c.name, cell = i };
+                    dataOf.TryGetValue(c.name, out InventoryItemData data);
+                    contents[p].Add(new BackpackSlot { item = BagItem(c.name, data), quantity = Mathf.Max(1, c.amount) });
+                }
             }
         }
 
@@ -277,8 +296,11 @@ public partial class BackpackInventoryBridge : MonoBehaviour
             bool camera = IsCamera(s);
             if (camera && !carried.Contains(s.gameObject)) continue;   // in a hand slot (shown there) or dropped in the world
             Pocket p = s.GetComponent<NoteObject>() != null ? BagPocket : StoryPocket;
-            entries[(p, contents[p].Count)] = new Entry { kind = Kind.Story, name = s.Title, story = s, bagName = camera ? CameraBagName(s) : null };
-            contents[p].Add(new BackpackSlot { item = StoryBackpackItem(s), quantity = 1 });
+            int at = 0;
+            while (entries.ContainsKey((p, at))) at++;   // the first free slot (the bag may have gaps)
+            while (contents[p].Count <= at) contents[p].Add(new BackpackSlot());
+            entries[(p, at)] = new Entry { kind = Kind.Story, name = s.Title, story = s, bagName = camera ? CameraBagName(s) : null };
+            contents[p][at] = new BackpackSlot { item = StoryBackpackItem(s), quantity = 1 };
         }
 
         LastExpedition.UI.Inventory.InventoryManager.SetPocketDisplayName(HandPocket, handSlotsName);

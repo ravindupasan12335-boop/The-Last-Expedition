@@ -25,7 +25,7 @@ public class PlayerWaterUse : MonoBehaviour
     [Tooltip("Water bar gained per sip of swamp water (it still poisons you).")]
     [Min(0f)] public float swampWaterPerSip = 8f;
     [Tooltip("Seconds of poison from one sip of swamp water (adds up). See SurvivalStats > Poison.")]
-    [Min(0f)] public float swampPoisonSeconds = 12f;
+    [Min(0f)] public float swampPoisonSeconds = 240f;   // balance spec: poison tier 1, 4 minutes
     [Tooltip("Seconds between sips.")]
     [Min(0f)] public float sipCooldown = 0.8f;
     public AudioClip drinkSound;
@@ -103,7 +103,7 @@ public class PlayerWaterUse : MonoBehaviour
             case WaterSource.Kind.Swamp:
                 if (stats != null) stats.Restore(0f, swampWaterPerSip, 0f, 0f);
                 Play(drinkSound);
-                if (stats != null) stats.Poison(swampPoisonSeconds);
+                if (stats != null) stats.Poison(swampPoisonSeconds, true, 1.5f, 3f);   // tier 1: -1.5 HP / min, -3 water / min
                 BuildingPlacer.ShowMessage($"The swamp water tastes foul... you've been poisoned!   Water +{swampWaterPerSip:0}", 3f);
                 return;
             case WaterSource.Kind.Fresh:

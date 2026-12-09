@@ -24,6 +24,25 @@ public class BuildRecipe : ScriptableObject
     {
         public string itemName = "Stick";
         [Min(1)] public int amount = 1;
+        [Tooltip("Optional other way to pay this need (e.g. 5 Stick OR 1 Wood). Empty = no other way.")]
+        public string orItemName = "";
+        [Min(0)] public int orAmount = 0;
+
+        public bool HasAlternative => !string.IsNullOrWhiteSpace(orItemName) && orAmount > 0;
+
+        /// <summary>The way the player pays now: the main item if they have enough, else the other one if they
+        /// have enough of that, else the main one (so "missing" shows the main item).</summary>
+        public void Pick(out string item, out int count)
+        {
+            item = itemName; count = amount;
+            if (!HasAlternative || GhostSlot.CountAvailable(itemName) >= amount) return;
+            if (GhostSlot.CountAvailable(orItemName) >= orAmount) { item = orItemName; count = orAmount; }
+        }
+
+        public bool Affordable { get { Pick(out string i, out int n); return GhostSlot.CountAvailable(i) >= n; } }
+
+        /// <summary>"5 Stick" or "5 Stick or 1 Wood".</summary>
+        public string Label => HasAlternative ? $"{amount} {itemName} or {orAmount} {orItemName}" : $"{amount} {itemName}";
     }
 
     public enum Kind { Structure, Item }

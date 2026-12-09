@@ -1875,11 +1875,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 51316daf2ea3dbe4c86e99b30517edf5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LeopardAI
-  maxHealth: 80
-  health: 80
-  swingDamage: 15
-  stabDamage: 20
-  thrownDamage: 10
+  maxHealth: 150
+  health: 150
+  swingDamage: 27
+  stabDamage: 25
+  thrownDamage: 38
   minThrownSpeed: 4
   wanderRadius: 14
   idleTime: {x: 3, y: 8}
@@ -1895,10 +1895,10 @@ MonoBehaviour:
   pounceDistance: 2.4
   pounceCooldown: 5
   stopDistance: 1.25
-  swipeDamage: 9
-  slamDamage: 18
-  lungeDamage: 13
-  pounceDamage: 20
+  swipeDamage: 26
+  slamDamage: 33
+  lungeDamage: 30
+  pounceDamage: 35
   comboPause: {x: 0.45, y: 1}
   knockback: 4
   turnSpeed: 260

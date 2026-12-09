@@ -55,7 +55,7 @@ public class DamageFX : MonoBehaviour
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    static void Boot() { TestHealth = -1f; Ensure(); }   // watching health from the start (starving can bring it low too)
+    static void Boot() { TestHealth = -1f; Ensure(); SceneBoot.Every(Ensure); }   // watching health from the start (starving can bring it low too)
 
     static void Ensure()
     {

@@ -35,6 +35,9 @@ public class AudioImportRules : AssetPostprocessor
             // Drops, splashes, steps and waves are placed in the world; under-water and bubbles stay stereo (heard in your head)
             importer.forceToMono = !assetPath.Contains("/Underwater/") && !assetPath.Contains("/Bubbles/") && !assetPath.Contains("/Weather/");
             if (assetPath.Contains("/Weather/Thunder/")) s.loadType = AudioClipLoadType.CompressedInMemory;   // long stereo claps: keep them small
+            // story voice lines and the walkie static loop are long: compressed in memory, loaded in the background
+            if (assetPath.Contains("/Voice/") || assetPath.Contains("/Walkie/Loss/Loop/"))
+            { s.loadType = AudioClipLoadType.CompressedInMemory; importer.loadInBackground = true; }
             importer.loadInBackground = false;
         }
         importer.defaultSampleSettings = s;

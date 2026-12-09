@@ -20,7 +20,7 @@ MonoBehaviour:
   resultPrefab: {fileID: 1342644228197228885, guid: d8df7d5d3466a1146a45ef7722d9c3d3, type: 3}
   resultAmount: 1
   craftTime: 5
-  durability: 40
+  durability: 45
   previewPrefab: {fileID: 0}
   ghostPrefab: {fileID: 0}
   finalPrefab: {fileID: 0}
@@ -29,7 +29,11 @@ MonoBehaviour:
   maxSlope: 30
   maxPlaceDistance: 6
   requirements:
-  - itemName: Stick
-    amount: 2
   - itemName: Stone
-    amount: 1
+    amount: 3
+    orItemName: 
+    orAmount: 0
+  - itemName: Stick
+    amount: 10
+    orItemName: Wood
+    orAmount: 5

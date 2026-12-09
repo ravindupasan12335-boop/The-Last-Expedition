@@ -16,7 +16,7 @@ public enum DamageKind { Normal, Fall, Fire, Poison, Drown }
 ///   Hurt/(Light, Heavy, Fall, Fire, Poison)                taking damage (Light above 50% health, Heavy below)
 ///   Heart                                                  heartbeat under 10% health, on the beat of the red border
 ///   Breath                                                 heavy breathing loop while stamina is low
-///   Cold/Shiver                                            shivering in the cold night with no fire close by
+///   Cold/Shiver                                            shivering while the rain soaks you (not at night alone), no fire close by
 ///   Eat, Drink                                             eating / drinking (from ConsumeFX)
 ///   Drown/(Struggle, Escape)                               drowning; coughing for air after making it to the surface
 ///
@@ -69,7 +69,7 @@ public class PlayerAudio : MonoBehaviour
     float nextShiver, nextFireCheck, lastHurt = -10f, lastEffort = -10f, lastJump = -10f, lastStep = -10f;
     readonly List<CampfireObject> fires = new List<CampfireObject>();
     readonly List<TorchObject> torches = new List<TorchObject>();
-    PlayerBreath breathFx;
+    RainExposure rainFx;
     float nextBreathFxSearch;
     readonly Dictionary<Collider, SurfaceSound> meshSurfaces = new Dictionary<Collider, SurfaceSound>();
 
@@ -80,7 +80,7 @@ public class PlayerAudio : MonoBehaviour
     /// <summary>The player took damage. Tiny per-frame amounts (starving, thirst) make no sound.</summary>
     public static void Hurt(float amount, float healthShareLeft, DamageKind kind = DamageKind.Normal)
     {
-        if (!Ok() || amount < 1f || kind == DamageKind.Drown) return;   // drowning has its own sounds
+        if (!Ok() || Talking || amount < 1f || kind == DamageKind.Drown) return;   // drowning has its own sounds
         float now = Time.time;
         float gap = kind == DamageKind.Fire || kind == DamageKind.Poison ? 0.9f : 0.35f;  // burns / poison tick: not every tick
         if (now - instance.lastHurt < gap) return;
@@ -101,7 +101,7 @@ public class PlayerAudio : MonoBehaviour
     /// <summary>A grunt for swinging an axe / machete / spear, or throwing a weapon.</summary>
     public static void Effort()
     {
-        if (!Ok() || Time.time - instance.lastEffort < 0.45f) return;
+        if (!Ok() || Talking || Time.time - instance.lastEffort < 0.45f) return;
         if (Random.value > 0.8f) return;                                   // now and then a swing without a grunt
         instance.lastEffort = Time.time;
         instance.DuckBreath(Sfx.Play2D(F + "Effort", Volume * VoiceVolume * 0.75f, 1f, 0.05f));
@@ -109,7 +109,7 @@ public class PlayerAudio : MonoBehaviour
 
     public static void Jump()
     {
-        if (!Ok() || Time.time - instance.lastJump < 0.3f) return;
+        if (!Ok() || Talking || Time.time - instance.lastJump < 0.3f) return;
         instance.lastJump = Time.time;
         if (instance.breathVol > 0.1f) return;                             // out of breath: the panting is his voice, no grunt on top
         if (Random.value > 0.7f) return;                                   // not every single jump
@@ -117,9 +117,15 @@ public class PlayerAudio : MonoBehaviour
     }
 
     /// <summary>Picking up an item / loot (the "+1 item" pop-up and hand-slot pick-ups call this).</summary>
+    public static void Pickup(string item)
+    {
+        StoryVoice.PickedUp(item);   // "An axe... that might come in handy." etc.
+        Pickup();
+    }
+
     public static void Pickup()
     {
-        if (!Ok() || Time.unscaledTime - instance.lastPickup < 0.15f) return;   // one sound when two systems report the same pick-up
+        if (!Ok() || Talking || Time.unscaledTime - instance.lastPickup < 0.15f) return;   // one sound when two systems report the same pick-up
         if (Time.unscaledTime < pickupMutedUntil) return;   // this gain has its own sound (a bush being picked...)
         instance.lastPickup = Time.unscaledTime;
         Sfx.Play2D(F + "Pickup", Volume * 0.7f, 1f, 0.06f);
@@ -133,8 +139,8 @@ public class PlayerAudio : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetPickupMute() => pickupMutedUntil = -10f;
 
-    public static void Eat() { if (Ok()) Sfx.Play2D(F + "Eat", Volume * BodyVolume * 0.8f, 1f, 0.04f); }
-    public static void Drink() { if (Ok()) Sfx.Play2D(F + "Drink", Volume * BodyVolume * 0.8f, 1f, 0.04f); }
+    public static void Eat() { if (Ok() && !Talking) Sfx.Play2D(F + "Eat", Volume * BodyVolume * 0.8f, 1f, 0.04f); }
+    public static void Drink() { if (Ok() && !Talking) Sfx.Play2D(F + "Drink", Volume * BodyVolume * 0.8f, 1f, 0.04f); }
 
     /// <summary>
     /// true = the player is drowning (struggling sounds, one after another). false = it's over: if the player is still
@@ -152,7 +158,7 @@ public class PlayerAudio : MonoBehaviour
     /// <summary>Coughing and gasping for air after almost drowning.</summary>
     public static void DrownEscape()
     {
-        if (Ok()) Sfx.Play2D(F + "Drown/Escape", Volume * VoiceVolume, 1f, 0.03f);
+        if (Ok() && !Talking) Sfx.Play2D(F + "Drown/Escape", Volume * VoiceVolume, 1f, 0.03f);
     }
 
     /// <summary>Make sure it is running.</summary>
@@ -166,6 +172,9 @@ public class PlayerAudio : MonoBehaviour
     }
 
     static bool Dead() => SurvivalStats.Instance != null && SurvivalStats.Instance.IsDead;
+
+    /// <summary>A voice line is playing (PlayerVoice): his other sounds keep quiet until it ends.</summary>
+    static bool Talking => PlayerVoice.Speaking;
 
     static float HealthShare()
     {
@@ -251,7 +260,8 @@ public class PlayerAudio : MonoBehaviour
                     breath.Play();
                 }
             }
-            duck = Mathf.MoveTowards(duck, Time.time < duckUntil ? 0.12f : 1f, dt * (Time.time < duckUntil ? 8f : 1.5f));
+            bool hush = Time.time < duckUntil || Talking;                  // a grunt / cry, or a voice line
+            duck = Mathf.MoveTowards(duck, hush ? 0.12f : 1f, dt * (hush ? 8f : 1.5f));
             breath.volume = breathVol * duck * Volume * BodyVolume * 0.7f * Sfx.MasterVolume;
         }
         else if (breath.isPlaying) breath.Stop();
@@ -269,7 +279,7 @@ public class PlayerAudio : MonoBehaviour
         ColdLevel = Cold();
         if (Time.time >= nextShiver)
         {
-            if (Enabled && !dead && !under && !drowning && ColdLevel > 0.6f && !FireNearby)
+            if (Enabled && !dead && !under && !drowning && !Talking && ColdLevel > 0.6f && !FireNearby)
             {
                 Sfx.Play2D(F + "Cold/Shiver", Volume * VoiceVolume * Mathf.Lerp(0.45f, 0.75f, ColdLevel), 1f, 0.04f);
                 nextShiver = Time.time + Random.Range(9f, 16f);
@@ -304,7 +314,7 @@ public class PlayerAudio : MonoBehaviour
             idleSince = Time.time;
             return;
         }
-        if (Time.time - idleSince < IdleSeconds) return;
+        if (Time.time - idleSince < IdleSeconds || Talking) return;
         idleSince = Time.time;                                             // the next one 30 s later if still standing
         Sfx.Play2D(F + "Idle", Volume * VoiceVolume * 0.7f, 1f, 0.03f);
     }
@@ -323,15 +333,21 @@ public class PlayerAudio : MonoBehaviour
 
     // ------------------------------------------------------------------ Cold
 
+    /// <summary>
+    /// How cold the player is, for shivering: only the rain does it (a cold night alone does not). 0 unless rain is
+    /// falling on them right now (not under a roof); then it rises as they get wet (full after about a minute of rain).
+    /// </summary>
     float Cold()
     {
-        if (breathFx == null && Time.time >= nextBreathFxSearch)
+        if (rainFx == null && Time.time >= nextBreathFxSearch)
         {
-            breathFx = FindAnyObjectByType<PlayerBreath>();
+            Transform p = Player();
+            rainFx = p != null ? p.GetComponentInParent<RainExposure>() : null;
+            if (rainFx == null) rainFx = FindAnyObjectByType<RainExposure>();
             nextBreathFxSearch = Time.time + 5f;
         }
-        if (breathFx != null && breathFx.isActiveAndEnabled) return breathFx.Cold;
-        return NightClock.Darkness();                                      // no breath effect: cold at night
+        if (rainFx == null || !rainFx.isActiveAndEnabled || !rainFx.IsInRain) return 0f;
+        return Mathf.Clamp01(rainFx.wetness / 60f);
     }
 
     bool WarmFire()

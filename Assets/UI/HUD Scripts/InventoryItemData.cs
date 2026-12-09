@@ -40,7 +40,13 @@ public class InventoryItemData : ScriptableObject
     [Range(0f, 1f)] public float sicknessChance;
     [Tooltip("How long that sickness lasts (seconds).")]
     [Min(0f)] public float sicknessSeconds = 90f;
-    [Tooltip("Using one ends food sickness (herbs, medicine).")]
+    [Tooltip("Health lost per minute while that sickness lasts (-1 = the player's default). Spec: raw fish 1.5, raw meat 4.")]
+    public float sicknessHealthPerMinute = -1f;
+    [Tooltip("Extra water lost per minute while that sickness lasts (-1 = the player's default). Spec: raw fish 3, raw meat 5.")]
+    public float sicknessWaterPerMinute = -1f;
+    [Tooltip("Random +/- part on hunger / water / health restore (spec: 0.1-0.15).")]
+    [Range(0f, 0.5f)] public float restoreVariance = 0.12f;
+    [Tooltip("Using one ends poison and food sickness (Antibiotics, Painkillers).")]
     public bool curesSickness;
     public AudioClip useSound;
 

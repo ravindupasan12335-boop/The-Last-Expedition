@@ -44,7 +44,7 @@ public class SerpentVenom : MonoBehaviour
             if ((at - near).sqrMagnitude < HitRadius * HitRadius)
             {
                 Hurt(owner != null ? owner.venomDamage : 10f);
-                SurvivalStats.Instance?.Poison(8f);
+                SurvivalStats.Instance?.Poison(120f, true, 8f, 5f);   // balance spec: tier 3 venom (-8 HP / min)
                 Land(f);
                 return;
             }
@@ -80,7 +80,7 @@ public class SerpentVenom : MonoBehaviour
         {
             poolFrame = Time.frameCount;
             Hurt((owner != null ? owner.poolDamage : 6f) * Time.deltaTime);
-            SurvivalStats.Instance?.Poison(3f, false);   // standing in the pool keeps you poisoned
+            SurvivalStats.Instance?.Poison(30f, false, 8f, 5f);   // standing in the pool keeps you poisoned
         }
     }
 

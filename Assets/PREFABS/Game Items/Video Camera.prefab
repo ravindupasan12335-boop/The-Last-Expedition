@@ -160,6 +160,7 @@ MonoBehaviour:
   description: An old camcorder. Hold it and press R to watch the videos on the memory chips you find. Needs a Battery.
   breakable: 0
   hitsToBreak: 3
+  damagedBy: 15
   spawnOnBreak: []
   spawnCount: {x: 2, y: 4}
   spawnScatter: 0.3
@@ -190,7 +191,8 @@ MonoBehaviour:
   pauseKey: 112
   walkWhileWatching: 1
   batteryItem: 9V Battery/Battery
-  secondsPerBattery: 300
+  secondsPerBattery: 1500
+  batteryFill: 0.5
   startCharge: 0
   uploadSeconds: 2
   screenFill: 0.42

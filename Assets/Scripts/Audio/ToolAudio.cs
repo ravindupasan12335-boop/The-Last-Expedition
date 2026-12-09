@@ -9,7 +9,7 @@ using UnityEngine.SceneManagement;
 ///   Spear                      Tools/Spear/Throw when thrown; on impact Flesh (any animal), Metal, Wood or Ground
 ///   Wrench                     Tools/Wrench when a wrench repair step is done
 ///   Fire torch                 Tools/Torch/Loop crackling while lit; the temple's wall torches crackle too
-///   Flashlight                 Tools/Flashlight/On, Off (its empty sound slots), and an electric buzz during every flicker
+///   Flashlight                 Tools/Flashlight/On, Off (its empty sound slots), and one flicker piece per blink (FlickerBlink)
 ///   Lighter                    open "ting", ignite, flame, close - the fire lights on the ignite (FireStarter.Light)
 ///   Matches                    strike + flare, then it burns a moment and goes out - the fire lights on the flare
 ///   Bandage / splint           Medical/Bandage (random piece)
@@ -82,6 +82,18 @@ public static class ToolAudio
 
     /// <summary>A wrench / spanner turned something (a repair step).</summary>
     public static void Wrench(Vector3 at) => Sfx.Play(F + "Wrench", at, 0.9f * Volume, 1f, 0.05f, 1.5f, 15f);
+
+    /// <summary>
+    /// One blink of a flickering flashlight: a short click / buzz piece (Tools/Flashlight/Flicker, picked at random),
+    /// played the moment the light drops, so every blink you see has its own sound.
+    /// </summary>
+    public static void FlickerBlink(Component flashlight)
+    {
+        if (flashlight == null || Time.time - lastBlink < 0.05f) return;   // very fast blinks: one sound
+        lastBlink = Time.time;
+        Sfx.Play(F + "Flashlight/Flicker", flashlight.transform.position, 0.55f * Volume, 1f, 0.07f, 0.8f, 10f, 0.5f);
+    }
+    static float lastBlink = -10f;
 
     /// <summary>The flashlight flickers for <paramref name="seconds"/>: electric buzz just as long.</summary>
     public static void Flicker(Component flashlight, float seconds)

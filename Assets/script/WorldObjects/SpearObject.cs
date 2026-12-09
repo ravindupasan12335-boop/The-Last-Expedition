@@ -403,7 +403,7 @@ public class SpearObject : WorldObject       // ": WorldObject" puts it in the d
             WorldObject target = collision.collider.GetComponentInParent<WorldObject>();
             WorldObject.SetHitSource(HitSource.Thrown);
             if (target != null && target != this && impactHits > 0) target.Hit(contact.point, dir, impactHits);
-            ItemDurability.Wear(gameObject);   // a thrown hit wears it too
+            ItemDurability.Wear(gameObject, 3);   // a thrown hit wears it more (balance spec: 3 per throw)
             if (collision.rigidbody != null && !collision.rigidbody.isKinematic && impactPush > 0f)
                 collision.rigidbody.AddForceAtPosition(dir * impactPush, contact.point, ForceMode.Impulse);
             HitFX.Hit(collision.collider, contact.point, contact.normal, dir, Mathf.Clamp(speed / Mathf.Max(1f, minStickSpeed * 1.5f), 0.4f, 1.3f)); // thrown impact

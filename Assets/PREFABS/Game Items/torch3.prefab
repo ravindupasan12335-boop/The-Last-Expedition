@@ -228,6 +228,7 @@ MonoBehaviour:
   description: 
   breakable: 0
   hitsToBreak: 4
+  damagedBy: 15
   spawnOnBreak: []
   spawnCount: {x: 2, y: 4}
   spawnScatter: 0.3
@@ -277,11 +278,12 @@ MonoBehaviour:
   flickerSpeed: 18
   flickerStrength: 0.9
   shimmer: 0.03
-  batteryTime: 0
+  batteryTime: 1410
   lowBatteryTime: 20
   usesBatteries: 1
   batteryItem: 9V Battery/Battery
   startCharge: 0
+  batteryFill: 0.5
 --- !u!65 &1657401858143350937
 BoxCollider:
   m_ObjectHideFlags: 0

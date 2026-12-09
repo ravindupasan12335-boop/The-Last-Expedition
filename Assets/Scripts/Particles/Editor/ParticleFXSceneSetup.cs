@@ -309,9 +309,65 @@ public static class ParticleFXSceneSetup
                 : $"• Player \"{player.name}\": dripping, footsteps, breath & sweat already on.");
         }
 
+        // ---------- Anything switched off ----------
+        // "On" means allowed to happen: each effect still waits for its own moment (shooting stars only on clear
+        // nights, fireflies after dark, rain FX in rain...). Nothing is ever turned off here.
+        report.Append(SwitchOnEverything());
+
         Undo.CollapseUndoOperations(undoGroup);
         EditorSceneManager.MarkSceneDirty(scene);
         return report.ToString();
+    }
+
+    /// <summary>
+    /// Every effect script in Assets/Scripts/Particles: its "Enabled" switch back on (the ones that start by
+    /// themselves), and in the open scene any of its components that are unticked get ticked, and an effect-only
+    /// object that is hidden (no model, no collider) is shown again.
+    /// </summary>
+    static string SwitchOnEverything()
+    {
+        var switches = new List<string>();
+        var components = new List<string>();
+        var objects = new List<string>();
+        foreach (string guid in AssetDatabase.FindAssets("t:MonoScript", new[] { "Assets/Scripts/Particles" }))
+        {
+            var script = AssetDatabase.LoadAssetAtPath<MonoScript>(AssetDatabase.GUIDToAssetPath(guid));
+            System.Type type = script != null ? script.GetClass() : null;
+            if (type == null) continue;
+
+            var field = type.GetField("Enabled", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+            if (field != null && field.FieldType == typeof(bool) && !(bool)field.GetValue(null))
+            {
+                field.SetValue(null, true);
+                switches.Add(type.Name);
+            }
+
+            if (!typeof(Behaviour).IsAssignableFrom(type)) continue;
+            foreach (Object o in Object.FindObjectsByType(type, FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                var b = (Behaviour)o;
+                if (!b.enabled)
+                {
+                    Undo.RecordObject(b, "Turn On Particle Effects");
+                    b.enabled = true;
+                    EditorUtility.SetDirty(b);
+                    components.Add($"{type.Name} on \"{b.name}\"");
+                }
+                if (!b.gameObject.activeSelf && b.GetComponent<Renderer>() == null && b.GetComponent<Collider>() == null)
+                {
+                    Undo.RecordObject(b.gameObject, "Turn On Particle Effects");
+                    b.gameObject.SetActive(true);
+                    objects.Add(b.name);
+                }
+            }
+        }
+
+        var sb = new StringBuilder();
+        sb.AppendLine(switches.Count > 0 ? "• Effects switched back on: " + string.Join(", ", switches) + "." : "• Every effect's switch is on.");
+        if (components.Count > 0) sb.AppendLine("• Ticked again: " + string.Join(", ", components) + ".");
+        if (objects.Count > 0) sb.AppendLine("• Shown again: " + string.Join(", ", objects) + ".");
+        if (components.Count == 0 && objects.Count == 0) sb.AppendLine("• No effect in the scene was turned off.");
+        return sb.ToString();
     }
 
     static bool Add<T>(GameObject go) where T : Component

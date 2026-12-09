@@ -348,7 +348,7 @@ public class PlayerHUDBridge : MonoBehaviour
 
     void ShowGain(string name, int amount)
     {
-        PlayerAudio.Pickup(); // item pick-up sound
+        PlayerAudio.Pickup(name); // item pick-up sound (+ Ethan's comment on story items)
         if (gainRoot == null) MakeGainRoot();
         if (gainRoot == null) return;
         foreach (var g in gains)

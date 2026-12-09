@@ -108,6 +108,7 @@ public class OceanSurface : MonoBehaviour
     [Tooltip("How deep the ocean goes below sea level (the bottom of the visible block of water).")]
     [FormerlySerializedAs("triggerDepth")]
     [Min(1f)] public float depth = 60f;
+    [SerializeField, HideInInspector] float seabedDepthApplied = -1f;   // the Depth the Seabed child was last moved for
     [Tooltip("Water colour near the surface when you look through the water (under water or from the side).")]
     public Color underwaterColor = new Color(0.07f, 0.34f, 0.42f);
     [Tooltip("Water colour deep down.")]
@@ -812,11 +813,18 @@ public class OceanSurface : MonoBehaviour
         waterTrigger.size = new Vector3(size, depth + top, size);
         waterTrigger.center = new Vector3(0f, (top - depth) * 0.5f, 0f);
 
-        // A child called "Seabed" (made by Tools > Water > Create Ocean) follows the ocean's size and depth.
+        // A child called "Seabed" (made by Tools > Water > Create Ocean) follows the ocean's size.
+        // Its height is yours: it only moves (to Depth + 0.5 m down) when the ocean's Depth itself is changed,
+        // so a seabed you placed by hand keeps its Y at Play.
         Transform seabed = transform.Find("Seabed");
         if (seabed != null)
         {
-            seabed.localPosition = new Vector3(0f, -depth - 0.5f, 0f);
+            if (seabedDepthApplied < 0f) seabedDepthApplied = depth;   // first time: keep where it is now
+            else if (!Mathf.Approximately(seabedDepthApplied, depth))
+            {
+                seabed.localPosition = new Vector3(0f, -depth - 0.5f, 0f);
+                seabedDepthApplied = depth;
+            }
             seabed.localScale = new Vector3(size, 1f, size);
         }
     }

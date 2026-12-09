@@ -110,7 +110,7 @@ public class CraftingMenu : MonoBehaviour
     {
         if (r.requirements == null) return true;
         foreach (BuildRecipe.Requirement q in r.requirements)
-            if (q != null && GhostSlot.CountAvailable(q.itemName) < q.amount) return false;
+            if (q != null && !q.Affordable) return false;
         return true;
     }
 
@@ -124,7 +124,11 @@ public class CraftingMenu : MonoBehaviour
 
         if (r.requirements != null)
             foreach (BuildRecipe.Requirement q in r.requirements)
-                if (q != null) for (int i = 0; i < q.amount; i++) GhostSlot.TakeOne(q.itemName);
+                if (q != null)
+                {
+                    q.Pick(out string use, out int count);   // 5 Stick, or 1 Wood instead
+                    for (int i = 0; i < count; i++) GhostSlot.TakeOne(use);
+                }
 
         SurvivalStats.SpendWork(); // crafting is work
         Close();
@@ -258,12 +262,13 @@ public class CraftingMenu : MonoBehaviour
         {
             foreach (BuildRecipe.Requirement q in r.requirements)
             {
-                int have = GhostSlot.CountAvailable(q.itemName);
-                bool ok = have >= q.amount;
+                q.Pick(out string use, out int need);
+                int have = GhostSlot.CountAvailable(use);
+                bool ok = have >= need;
                 hasAll &= ok;
                 Color c = GUI.contentColor;
                 GUI.contentColor = ok ? new Color(0.1f, 0.45f, 0.1f) : new Color(0.65f, 0.1f, 0.05f);
-                GUILayout.Label($"  {q.itemName}   {have} / {q.amount}", req);
+                GUILayout.Label(q.HasAlternative ? $"  {use}   {have} / {need}   ({q.Label})" : $"  {q.itemName}   {have} / {q.amount}", req);
                 GUI.contentColor = c;
             }
         }

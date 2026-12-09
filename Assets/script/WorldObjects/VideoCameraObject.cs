@@ -32,7 +32,10 @@ public class VideoCameraObject : WorldObject
     [Tooltip("Inventory item that powers it (several options: separated by /, the first one you have is used).")]
     public string batteryItem = "9V Battery/Battery";
     [Tooltip("Seconds of watching one battery gives.")]
-    [Min(1f)] public float secondsPerBattery = 300f;
+    [Min(1f)] public float secondsPerBattery = 1500f;   // balance spec: 25 minutes from full
+    [Tooltip("Part of a full charge one 9V Battery gives (spec: 0.5).")]
+    [Range(0.05f, 1f)] public float batteryFill = 0.5f;
+    float BatteryFill => batteryFill;
     [Tooltip("Charge left at the start (seconds). 0 = it starts with no battery.")]
     [Min(0f)] public float startCharge = 0f;
 
@@ -277,7 +280,7 @@ public class VideoCameraObject : WorldObject
     bool InsertBattery()
     {
         if (!GhostSlot.TakeOne(batteryItem)) return false;
-        Charge = secondsPerBattery;
+        Charge = Mathf.Min(secondsPerBattery, Charge + secondsPerBattery * BatteryFill);   // balance spec: a battery = +50%
         return true;
     }
 
