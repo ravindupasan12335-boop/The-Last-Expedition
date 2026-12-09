@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -9,6 +10,7 @@ using UnityEngine.UI;
 /// Added to the player by Cube_Player_Movement by itself; change Color / Width / Pulse on the player while playing.
 /// How: a hidden camera draws just that object's shape into a mask (cut-out leaves stay cut out), and a
 /// full-screen image draws a rim around the shape. Hidden while a menu has the cursor.
+/// The object's name is shown under the crosshair at the same time (Show Name).
 /// </summary>
 [DisallowMultipleComponent]
 public class InteractHighlighter : MonoBehaviour
@@ -20,6 +22,13 @@ public class InteractHighlighter : MonoBehaviour
     [Tooltip("Gently fades the outline in and out.")]
     public bool pulse = true;
     [Range(0.5f, 8f)] public float pulseSpeed = 3f;
+    [Header("Name under the crosshair")]
+    [Tooltip("Shows the name of what you look at (with the outline).")]
+    public bool showName = true;
+    public Color nameColor = Color.white;
+    [Min(8f)] public float nameSize = 24f;
+    [Tooltip("Pixels below the crosshair (at 1080p).")]
+    public float nameOffset = 38f;
 
     const int MaskLayer = 31;   // unused layer: only the mask camera draws on it
 
@@ -29,6 +38,7 @@ public class InteractHighlighter : MonoBehaviour
     Material maskMat, outlineMat;
     GameObject canvasGo;
     RawImage image;
+    TextMeshProUGUI nameLabel;
 
     GameObject target;
     readonly List<Draw> draws = new List<Draw>();
@@ -92,6 +102,30 @@ public class InteractHighlighter : MonoBehaviour
         rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
         rt.offsetMin = rt.offsetMax = Vector2.zero;
         image.enabled = false;
+
+        // name of the target, just under the crosshair (own canvas: above the HUD, scales with the screen)
+        var nameCanvasGo = new GameObject("Interact Name");
+        nameCanvasGo.transform.SetParent(canvasGo.transform, false);
+        var nameCanvas = nameCanvasGo.AddComponent<Canvas>();
+        nameCanvas.overrideSorting = true;
+        nameCanvas.sortingOrder = 40;
+        var scaler = nameCanvasGo.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.matchWidthOrHeight = 1f;
+        nameLabel = new GameObject("Name").AddComponent<TextMeshProUGUI>();
+        nameLabel.transform.SetParent(nameCanvasGo.transform, false);
+        nameLabel.raycastTarget = false;
+        nameLabel.alignment = TextAlignmentOptions.Top;
+        nameLabel.fontStyle = FontStyles.Bold;
+        nameLabel.textWrappingMode = TextWrappingModes.NoWrap;
+        nameLabel.outlineWidth = 0.2f;
+        nameLabel.outlineColor = new Color32(0, 0, 0, 200);
+        RectTransform nr = nameLabel.rectTransform;
+        nr.anchorMin = nr.anchorMax = new Vector2(0.5f, 0.5f);
+        nr.pivot = new Vector2(0.5f, 1f);
+        nr.sizeDelta = new Vector2(900f, 60f);
+        nameLabel.enabled = false;
     }
 
     void LateUpdate()
@@ -150,7 +184,38 @@ public class InteractHighlighter : MonoBehaviour
     {
         if (maskCam != null && maskCam.enabled != on) maskCam.enabled = on;
         if (image != null && image.enabled != on) image.enabled = on;
+        if (nameLabel == null) return;
+        string n = on && showName ? NameOf(target) : "";
+        bool showLabel = !string.IsNullOrEmpty(n);
+        if (showLabel)
+        {
+            if (nameLabel.text != n) nameLabel.text = n;
+            nameLabel.color = nameColor;
+            nameLabel.fontSize = nameSize;
+            nameLabel.rectTransform.anchoredPosition = new Vector2(0f, -nameOffset);
+        }
+        if (nameLabel.enabled != showLabel) nameLabel.enabled = showLabel;
     }
+
+    /// <summary>The name shown for an object: story item name, inventory item name, object name, or the cleaned-up object name.</summary>
+    public static string NameOf(GameObject go)
+    {
+        if (go == null) return "";
+        var story = go.GetComponentInParent<StoryItem>();
+        if (story != null && !string.IsNullOrWhiteSpace(story.Title)) return story.Title;
+        var inv = go.GetComponentInParent<InventoryItemObject>();
+        if (inv != null && Good(inv.ItemName)) return inv.ItemName;
+        var w = go.GetComponentInParent<WorldObject>();
+        if (w != null && Good(w.displayName)) return w.displayName;
+        var l = go.GetComponentInParent<LiftableObject>();
+        if (l != null && Good(l.objectName)) return l.objectName;
+        string n = go.name.Replace("(Clone)", "");
+        int p = n.IndexOf(" (");
+        if (p > 0) n = n.Substring(0, p);   // "Rock (12)" -> "Rock"
+        return n.Replace('_', ' ').Trim();
+    }
+
+    static bool Good(string s) => !string.IsNullOrWhiteSpace(s) && s.Trim() != "Object";
 
     void EnsureMask()
     {

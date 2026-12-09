@@ -61,7 +61,11 @@ public class StoryZoneSettings
     [Min(1)] public int inventoryAmount = 1;
     [Tooltip("Quest step finished when it is picked up (e.g. a RadioQuest key). Empty = none. Pick Up = Quest Step: found when this step is done.")]
     public string questKey = "";
+    [Tooltip("Plays when the item is picked up, however it is picked up (F, walk into, its own pick-up like the backpack, quest step).")]
     public AudioClip pickupSound;
+    [Range(0f, 1f)] public float pickupVolume = 1f;
+    [Tooltip("Waits this long after the pick-up before the sound plays (seconds), e.g. for a voice line.")]
+    [Min(0f)] public float pickupSoundDelay;
 
     public StoryZoneSettings Clone()
     {
@@ -243,11 +247,7 @@ public class StoryItemZone : MonoBehaviour
                 return;
             }
         }
-        if (target != null)
-        {
-            if (settings.pickupSound != null) AudioSource.PlayClipAtPoint(settings.pickupSound, target.transform.position);
-            target.SetActive(false);
-        }
+        if (target != null) target.SetActive(false);
         Collect();
     }
 
@@ -263,7 +263,23 @@ public class StoryItemZone : MonoBehaviour
         if (settings.showCollected)
             StoryMessageUI.Show(Fill(settings.collectedTitle), Fill(settings.collectedText), settings.collectedStyle,
                                 settings.collectedCloseSeconds > 0f ? settings.collectedCloseSeconds : 6f);
+        PlayPickupSound();
         onCollected?.Invoke();
+    }
+
+    /// <summary>Pick Up Sound, heard the same everywhere (2D, good for voice lines), after Pickup Sound Delay.</summary>
+    void PlayPickupSound()
+    {
+        if (settings.pickupSound == null) return;
+        if (Time.timeSinceLevelLoad < 2f) return;   // already collected in a loaded save game: no sound
+        var go = new GameObject("Story Pick-up Sound");
+        var a = go.AddComponent<AudioSource>();
+        a.playOnAwake = false;
+        a.spatialBlend = 0f;
+        a.clip = settings.pickupSound;
+        a.volume = settings.pickupVolume;
+        a.PlayDelayed(settings.pickupSoundDelay);
+        Destroy(go, settings.pickupSoundDelay + settings.pickupSound.length + 0.5f);
     }
 
     string Fill(string s) => string.IsNullOrEmpty(s) ? s : s.Replace("{name}", ItemName);

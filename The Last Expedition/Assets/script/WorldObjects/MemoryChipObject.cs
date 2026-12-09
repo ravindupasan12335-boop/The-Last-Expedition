@@ -28,6 +28,31 @@ public class MemoryChipObject : WorldObject, IInteractable
     public string itemName = "Memory Chip";
     public AudioClip pickupSound;
 
+    [Header("Playback")]
+    [Tooltip("The video starts this many seconds in.")]
+    [Min(0f)] public float startAt = 0f;
+    [Tooltip("How long the video plays (seconds). 0 = to the end of the video.")]
+    [Min(0f)] public float duration = 0f;
+
+    [Header("Old Footage Filter (on the camera screen)")]
+    [Tooltip("The picture flickers like old, damaged footage.")]
+    public bool flicker = true;
+    [Tooltip("How much darker the picture gets in a flicker (0 = none, 1 = to black).")]
+    [Range(0f, 1f)] public float flickerStrength = 0.35f;
+    [Tooltip("Flickers per second (roughly).")]
+    [Range(1f, 30f)] public float flickerSpeed = 12f;
+    [Tooltip("Short bursts of static per second (signal drop-outs). 0 = none.")]
+    [Range(0f, 2f)] public float dropoutsPerSecond = 0.25f;
+    [Tooltip("Colour tint of the picture (white = none; e.g. a warm yellow for old film).")]
+    public Color tint = new Color(1f, 0.95f, 0.85f, 1f);
+
+    [Header("After Watching")]
+    [Tooltip("Plays once, the first time this video has been watched to the end (e.g. the player's voice reacting).")]
+    public AudioClip afterWatchAudio;
+    [Range(0f, 1f)] public float afterWatchVolume = 1f;
+    [Tooltip("Seconds after the video ends before it plays.")]
+    [Min(0f)] public float afterWatchDelay = 0.5f;
+
     /// <summary>Chips picked up but not uploaded into a camera yet.</summary>
     public static readonly List<MemoryChipObject> Carried = new List<MemoryChipObject>();
 

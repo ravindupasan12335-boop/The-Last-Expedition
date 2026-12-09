@@ -140,6 +140,8 @@ public class StoryItemPlacerWindow : EditorWindow
                     var c = JsonUtility.FromJson<StoryItemTemplate.Entry>(JsonUtility.ToJson(src));
                     c.prefab = src.prefab; c.settings.nearbyStyle = src.settings.nearbyStyle; c.settings.collectedStyle = src.settings.collectedStyle;
                     c.settings.pickupSound = src.settings.pickupSound;
+                    c.settings.pickupVolume = src.settings.pickupVolume;
+                    c.settings.pickupSoundDelay = src.settings.pickupSoundDelay;
                     c.name = src.name + " Copy";
                     template.entries.Insert(selected + 1, c); selected++; Dirty();
                 }
@@ -175,6 +177,11 @@ public class StoryItemPlacerWindow : EditorWindow
         {
             if (GUILayout.Button("Journal")) Ping(StoryTemplatesSetup.StylePreset("Journal"));
             if (GUILayout.Button("Warning")) Ping(StoryTemplatesSetup.StylePreset("Warning"));
+        }
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            if (GUILayout.Button(new GUIContent("Quest", "Looks like the quest tracker (top-left): dark box, orange strip, small orange header, bold white line."))) Ping(StoryTemplatesSetup.StylePreset("Quest"));
+            GUILayout.FlexibleSpace();
         }
         EditorGUILayout.LabelField("Makes (or finds) the style in Assets/Story/Styles.", EditorStyles.miniLabel);
     }
@@ -236,7 +243,7 @@ public class StoryItemPlacerWindow : EditorWindow
 
         Prop(s, "pickup");
         if (e.settings.pickup == StoryZoneSettings.PickupMode.WalkInto) Prop(s, "collectRadius");
-        Prop(s, "questKey", "Finishes Quest Step (key)"); Prop(s, "pickupSound");
+        Prop(s, "questKey", "Finishes Quest Step (key)"); Prop(s, "pickupSound"); Prop(s, "pickupVolume"); Prop(s, "pickupSoundDelay", "Pickup Sound Delay (s)");
 
         Section("TEMPLATE STYLES (used when an item has none)");
         EditorGUILayout.PropertyField(so.FindProperty("nearbyStyle"), new GUIContent("Nearby Style"));
@@ -462,7 +469,7 @@ public static class StoryTemplatesSetup
 {
     const string Items = "Assets/PREFABS/Game Items/";
 
-    /// <summary>Finds or makes a preset style: Default, Radio, Journal, Warning. Default lives in Resources (used when none is set).</summary>
+    /// <summary>Finds or makes a preset style: Default, Radio, Journal, Warning, Quest. Default lives in Resources (used when none is set).</summary>
     public static StoryMessageStyle StylePreset(string preset)
     {
         StoryItemPlacerWindow.EnsureFolders();
@@ -502,6 +509,22 @@ public static class StoryTemplatesSetup
                 st.body.alignment = TextAlignmentOptions.Center;
                 st.showMotion = StoryMessageStyle.Motion.SlideFromRight; st.hideMotion = StoryMessageStyle.Motion.SlideFromRight; st.slideDistance = 140f;
                 break;
+            case "Quest":
+                // Same look as the quest tracker panel (RadioQuest / TempleQuest): title = small orange header line,
+                // message = bold white line. Rich text works in the message, e.g. "<i><size=15><color=#BFBFB3>..."
+                st.place = StoryMessageStyle.ScreenPlace.TopLeft; st.offset = new Vector2(28f, -210f); st.width = 460f;
+                st.backgroundColor = new Color(0.04f, 0.04f, 0.04f, 0.55f);
+                st.borderWidth = 0f;
+                st.accentColor = new Color(1f, 0.62f, 0.18f, 1f); st.accentWidth = 4f;
+                st.padding = new Vector4(14f, 22f, 14f, 16f); st.lineGap = 6f;
+                st.title.font = st.body.font = mono != null ? mono : game;
+                st.title.size = 15f; st.title.color = new Color(1f, 0.62f, 0.18f); st.title.bold = true; st.title.upperCase = true;
+                st.title.letterSpacing = 3f; st.title.outline = 0.2f; st.title.outlineColor = new Color(0f, 0f, 0f, 0.8f);
+                st.body.size = 22f; st.body.color = new Color(0.95f, 0.92f, 0.85f); st.body.bold = true;
+                st.body.outline = 0.2f; st.body.outlineColor = new Color(0f, 0f, 0f, 0.8f);
+                st.showMotion = StoryMessageStyle.Motion.SlideFromLeft; st.hideMotion = StoryMessageStyle.Motion.Fade;
+                st.showSeconds = 0.4f; st.hideSeconds = 0.35f; st.slideDistance = 60f;
+                break;
             case "Warning":
                 st.place = StoryMessageStyle.ScreenPlace.Center; st.offset = new Vector2(0f, 180f); st.width = 640f;
                 st.backgroundColor = new Color(0.18f, 0.02f, 0.02f, 0.85f);
@@ -515,6 +538,9 @@ public static class StoryTemplatesSetup
         AssetDatabase.SaveAssets();
         return st;
     }
+
+    [MenuItem("Tools/The Last Expedition/Story Items/Make Quest Message Style")]
+    static void MenuQuestStyle() => Selection.activeObject = StylePreset("Quest");
 
     [MenuItem("Tools/The Last Expedition/Story Items/Make Radio Questline Template")]
     static void MenuRadio() => Selection.activeObject = BuildRadioTemplate();

@@ -25,6 +25,13 @@ public class NoteObject : WorldObject, IInteractable
     public string noteId = "";
     public AudioClip pickupSound;
 
+    [Header("After Reading")]
+    [Tooltip("Plays once, when the player closes the note after reading it the first time (e.g. their voice reacting).")]
+    public AudioClip afterReadAudio;
+    [Range(0f, 1f)] public float afterReadVolume = 1f;
+    [Tooltip("Seconds after the note is closed before it plays.")]
+    [Min(0f)] public float afterReadDelay = 0.5f;
+
     /// <summary>How a note is turned in the Inspect view: face to the camera, tipped back a little.</summary>
     public static readonly Vector3 NoteInspectEuler = new Vector3(-75f, 0f, 0f);
 
@@ -94,6 +101,32 @@ public class NoteObject : WorldObject, IInteractable
         PlaySound(pickupSound, transform.position);
         Collect(true);
         Read(this);
+        if (afterReadAudio != null) AfterRead.Begin(afterReadAudio, afterReadVolume, afterReadDelay);
+    }
+
+    /// <summary>Waits until the reading view has opened and been closed again, then plays the sound (2D).</summary>
+    class AfterRead : MonoBehaviour
+    {
+        AudioClip clip; float volume, delay;
+
+        public static void Begin(AudioClip clip, float volume, float delay)
+        {
+            var go = new GameObject("Note - After Reading");
+            var a = go.AddComponent<AfterRead>();
+            a.clip = clip; a.volume = volume; a.delay = delay;
+        }
+
+        System.Collections.IEnumerator Start()
+        {
+            float wait = 0f;
+            while (!StoryItemInspector.IsOpen && wait < 2f) { wait += Time.unscaledDeltaTime; yield return null; }   // the view opens
+            while (StoryItemInspector.IsOpen) yield return null;                                                     // reading...
+            var src = gameObject.AddComponent<AudioSource>();
+            src.playOnAwake = false; src.spatialBlend = 0f;
+            src.clip = clip; src.volume = volume;
+            src.PlayDelayed(delay);
+            Destroy(gameObject, delay + clip.length + 0.5f);
+        }
     }
 
     /// <summary>Takes the note out of the world and into the crafting book (MISSING PAGES).</summary>

@@ -1,5 +1,8 @@
 using System.Collections;
+using TMPro;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -7,6 +10,8 @@ using UnityEngine.UI;
 /// Esc in game: pauses and shows Resume / Settings / Load Last Save / Main Menu / Quit.
 /// Added by itself to every scene that has a player. Esc still closes other menus first
 /// (backpack, crafting, notes...); the pause menu only opens when nothing else is open.
+/// Look: Nandun's side-bar pause screen (Resources/UI/PauseMenuCanvas, cut out of his final.unity) with a
+/// background blur, and his settings window (DesignedSettings). Without those prefabs it builds its own panels.
 /// </summary>
 public class PauseMenu : MonoBehaviour
 {
@@ -17,7 +22,9 @@ public class PauseMenu : MonoBehaviour
     Canvas canvas;
     CanvasGroup group;
     RectTransform mainPanel;
-    SettingsPanel settings;
+    GameObject settings;          // the open settings window (designed or built-in)
+    bool designed;                // using Resources/UI/PauseMenuCanvas
+    Volume blur;
     bool blockedLastFrame;
     CursorLockMode cursorBefore;
     bool cursorVisibleBefore, setOtherMenu;
@@ -45,10 +52,106 @@ public class PauseMenu : MonoBehaviour
 
     void Awake()
     {
-        canvas = MenuUI.Canvas("Pause Canvas", 30000, transform);
-        group = canvas.gameObject.AddComponent<CanvasGroup>();
-        Build();
+        designed = UseDesignedScreen();
+        if (!designed)
+        {
+            canvas = MenuUI.Canvas("Pause Canvas", 30000, transform);
+            group = canvas.gameObject.AddComponent<CanvasGroup>();
+            Build();
+        }
         canvas.gameObject.SetActive(false);
+    }
+
+    /// <summary>Nandun's pause screen: logo + side bar (Resume / Settings / Load Save / Main Menu / Quit) over a blurred game.</summary>
+    bool UseDesignedScreen()
+    {
+        var prefab = Resources.Load<GameObject>("UI/PauseMenuCanvas");
+        if (prefab == null) return false;
+        var go = Instantiate(prefab, transform);
+        go.name = "Pause Canvas";
+        canvas = go.GetComponent<Canvas>();
+        if (canvas == null) { Destroy(go); return false; }
+        canvas.sortingOrder = 30000;
+        group = go.GetComponent<CanvasGroup>();
+        if (group == null) group = go.AddComponent<CanvasGroup>();
+        MenuUI.EnsureEventSystem();
+
+        Transform panel = FindChild(go.transform, "PauseMenuPanel");
+        mainPanel = (RectTransform)(panel != null ? panel : go.transform);
+
+        // Load Last Save: a copy of the Settings button, right under it.
+        var settingsButton = FindButton(go.transform, "settings");
+        if (settingsButton != null)
+        {
+            var load = Instantiate(settingsButton.gameObject, settingsButton.transform.parent);
+            load.name = "LoadSave";
+            load.transform.SetSiblingIndex(settingsButton.transform.GetSiblingIndex() + 1);
+            var text = load.GetComponentInChildren<TMP_Text>(true);
+            if (text != null) text.text = "LOAD SAVE";
+        }
+
+        Wire(go.transform, "Resumesid", Resume);
+        Wire(go.transform, "settings", OpenSettings);
+        Wire(go.transform, "LoadSave", LoadLastSave);
+        var mainMenu = FindButton(go.transform, "MainMenusid");
+        if (mainMenu != null && !Application.CanStreamedLevelBeLoaded(MainMenuScene)) mainMenu.gameObject.SetActive(false);
+        else Wire(go.transform, "MainMenusid", GoToMainMenu);
+        Wire(go.transform, "quitsid", Quit);
+
+        // Background blur (as in Nandun's PauseBlurVolume). Needs Post Processing on.
+        var volumeGo = new GameObject("Pause Blur");
+        volumeGo.transform.SetParent(transform, false);
+        blur = volumeGo.AddComponent<Volume>();
+        blur.isGlobal = true;
+        blur.priority = 100f;
+        blur.weight = 0f;
+        blur.profile = ScriptableObject.CreateInstance<VolumeProfile>();
+        var dof = blur.profile.Add<DepthOfField>(true);
+        dof.mode.Override(DepthOfFieldMode.Gaussian);
+        dof.gaussianStart.Override(0f);
+        dof.gaussianEnd.Override(0.5f);
+        dof.gaussianMaxRadius.Override(1.5f);
+        dof.highQualitySampling.Override(true);
+        return true;
+    }
+
+    static Button FindButton(Transform root, string name)
+    {
+        foreach (var b in root.GetComponentsInChildren<Button>(true))
+            if (b.name == name) return b;
+        return null;
+    }
+
+    static void Wire(Transform root, string name, UnityEngine.Events.UnityAction action)
+    {
+        var b = FindButton(root, name);
+        if (b == null) { Debug.LogWarning("Pause Menu: no '" + name + "' button in Resources/UI/PauseMenuCanvas."); return; }
+        b.onClick.RemoveAllListeners();
+        b.onClick.AddListener(action);
+    }
+
+    static Transform FindChild(Transform parent, string name)
+    {
+        if (parent.name == name) return parent;
+        for (int i = 0; i < parent.childCount; i++)
+        {
+            var f = FindChild(parent.GetChild(i), name);
+            if (f != null) return f;
+        }
+        return null;
+    }
+
+    void LoadLastSave()
+    {
+        if (!SaveSystem.HasSave()) { BuildingPlacer.ShowMessage("No saved game yet: save in a shelter"); return; }
+        Resume();
+        SaveSystem.Load();
+    }
+
+    void GoToMainMenu()
+    {
+        Resume();
+        SceneManager.LoadScene(MainMenuScene);
     }
 
     void Build()
@@ -84,14 +187,9 @@ public class PauseMenu : MonoBehaviour
         MenuUI.Column(list, 4);
         MenuUI.MenuButton(list, "RESUME", Resume);
         MenuUI.MenuButton(list, "SETTINGS", OpenSettings);
-        MenuUI.MenuButton(list, "LOAD LAST SAVE", () =>
-        {
-            if (!SaveSystem.HasSave()) { BuildingPlacer.ShowMessage("No saved game yet: save in a shelter"); return; }
-            Resume();
-            SaveSystem.Load();
-        });
+        MenuUI.MenuButton(list, "LOAD LAST SAVE", LoadLastSave);
         if (Application.CanStreamedLevelBeLoaded(MainMenuScene))
-            MenuUI.MenuButton(list, "MAIN MENU", () => { Resume(); SceneManager.LoadScene(MainMenuScene); });
+            MenuUI.MenuButton(list, "MAIN MENU", GoToMainMenu);
         MenuUI.MenuButton(list, "QUIT GAME", Quit);
 
         var help = MenuUI.Text(mainPanel, "Esc  resume       F3  FPS", 18, th.dimTextColor, TMPro.TextAlignmentOptions.BottomLeft);
@@ -106,6 +204,8 @@ public class PauseMenu : MonoBehaviour
     {
         if (MenuHud.AnyOpen && !(IsPaused && setOtherMenu)) return true;
         if (StoryItemInspector.IsOpen) return true;
+        if (PlayerDeathScreen.Showing) return true;
+        if (GameLoader.Busy || CutscenePlayer.IsPlaying || GameEnding.Playing) return true;
         if (BuildingPlacer.Instance != null && BuildingPlacer.Instance.IsPlacing) return true;
         return false;
     }
@@ -131,6 +231,7 @@ public class PauseMenu : MonoBehaviour
             fade = Mathf.MoveTowards(fade, 1f, Time.unscaledDeltaTime * 6f);
             group.alpha = fade;
             mainPanel.anchoredPosition = new Vector2(-60f * (1f - fade) * (1f - fade), 0f);
+            if (blur != null) blur.weight = fade;
         }
     }
 
@@ -153,7 +254,8 @@ public class PauseMenu : MonoBehaviour
         cursorBefore = Cursor.lockState;
         cursorVisibleBefore = Cursor.visible;
         if (!InventoryUI.OtherMenuOpen) { InventoryUI.OtherMenuOpen = true; setOtherMenu = true; }
-        MenuHud.Opened(this);
+        if (designed) MenuHud.Covered(this);   // the side bar sits where the player HUD is: hide the HUD
+        else MenuHud.Opened(this);
         Time.timeScale = 0f;
         AudioListener.pause = true;
         fade = 0f;
@@ -174,6 +276,7 @@ public class PauseMenu : MonoBehaviour
         if (setOtherMenu) { InventoryUI.OtherMenuOpen = false; setOtherMenu = false; }
         MenuHud.Closed(this);
         canvas.gameObject.SetActive(false);
+        if (blur != null) blur.weight = 0f;
         Cursor.lockState = cursorBefore == CursorLockMode.None ? CursorLockMode.Locked : cursorBefore;
         Cursor.visible = cursorBefore == CursorLockMode.None ? false : cursorVisibleBefore;
         StartCoroutine(SkipEscapeOneFrame());
@@ -187,14 +290,16 @@ public class PauseMenu : MonoBehaviour
 
     void OpenSettings()
     {
+        if (settings != null) return;
         mainPanel.gameObject.SetActive(false);
-        settings = SettingsPanel.Create(canvas.transform, CloseSettings);
+        settings = DesignedSettings.Open(transform, 30001, CloseSettings);
+        if (settings == null) settings = SettingsPanel.Create(canvas.transform, CloseSettings).gameObject;
     }
 
     void CloseSettings()
     {
         if (settings == null) return;
-        Destroy(settings.gameObject);
+        Destroy(settings);
         settings = null;
         PlayerPrefs.Save();
         mainPanel.gameObject.SetActive(true);
@@ -220,5 +325,6 @@ public class PauseMenu : MonoBehaviour
             if (setOtherMenu) InventoryUI.OtherMenuOpen = false;
             MenuHud.Closed(this);
         }
+        if (blur != null && blur.profile != null) Destroy(blur.profile);
     }
 }

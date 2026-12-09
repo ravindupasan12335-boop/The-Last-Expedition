@@ -42,7 +42,7 @@ public static class WaterSource
             float t = (surfaceY - ray.origin.y) / ray.direction.y;
             if (t < 0f || t > range || t > solid + 0.05f) return;
             Vector3 p = ray.GetPoint(t);
-            if (!inside(p)) return;
+            if (!inside(p) || !OpenWater(p, surfaceY)) return;
             if (t < bestDist - 0.01f || (Mathf.Abs(t - bestDist) <= 0.01f && Rank(k) > Rank(best)))
             { bestDist = t; bestPoint = p; best = k; }
         }
@@ -74,7 +74,7 @@ public static class WaterSource
             float s = w.SurfaceHeight;
             float bottom = s - w.depth * Mathf.Abs(w.transform.lossyScale.y);
             if (feet.y > s + 1.6f || feet.y < bottom - 1f) continue;
-            if (AnyAround(feet, radius, w.ContainsXZ) && Rank(KindOf(w)) > Rank(best)) best = KindOf(w);
+            if (AnyAround(feet, radius, p => w.ContainsXZ(p) && OpenWater(p, s)) && Rank(KindOf(w)) > Rank(best)) best = KindOf(w);
         }
         if (best != Kind.None) return best;
 
@@ -87,6 +87,23 @@ public static class WaterSource
             if (AnyAround(feet, radius, p => GroundY(p) < sea - 0.02f)) return Kind.Sea;
         }
         return Kind.None;
+    }
+
+    /// <summary>
+    /// Is there really water at this x/z? The water box is a flat rectangle that also runs under the banks, islands
+    /// and paths; it only shows where the ground dips below the surface. So: nothing solid (ground, rock, bridge)
+    /// at or above the surface here. The player's own colliders and triggers don't count.
+    /// </summary>
+    public static bool OpenWater(Vector3 p, float surfaceY)
+    {
+        Vector3 from = new Vector3(p.x, surfaceY + 80f, p.z);
+        foreach (RaycastHit h in Physics.RaycastAll(from, Vector3.down, 80f + 0.05f, ~0, QueryTriggerInteraction.Ignore))
+        {
+            if (h.point.y < surfaceY - 0.05f) continue;
+            if (h.collider.GetComponentInParent<Cube_Player_Movement>() != null) continue;
+            return false;
+        }
+        return true;
     }
 
     static bool AnyAround(Vector3 c, float r, System.Func<Vector3, bool> test)

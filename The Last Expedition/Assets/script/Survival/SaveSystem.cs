@@ -12,12 +12,13 @@ using UnityEngine.SceneManagement;
 /// Also: the tools in the 4 hand slots and in the bag (axe, spear, torch...) with their durability.
 /// Not saved (yet): items lying in the world, unfinished blueprints.
 /// File: Application.persistentDataPath/save_[scene].json
+/// Auto-save: every AutoSaveMinutes of play (set on the MainMenu component; 0 = off). Not while dead, paused or in the New Game intro.
 /// </summary>
 public static class SaveSystem
 {
     [Serializable] class Stack { public string item; public int amount; }
     [Serializable] class Shelter { public string id; public Vector3 position; public Quaternion rotation; public float durability; }
-    [Serializable] class Video { public string id, title, file, note; }
+    [Serializable] class Video { public string id, title, file, note; public bool heard; }
     [Serializable] class Tool { public string name; public bool axe, inBag; public int maxDurability, durability = -1; public float charge = -1f; }
     [Serializable] class Data
     {
@@ -42,7 +43,12 @@ public static class SaveSystem
     public static bool HasSave() => File.Exists(PathFor(SceneManager.GetActiveScene().name));
     public static bool HasSave(string scene) => File.Exists(PathFor(scene));
 
-    public static bool Save()
+    /// <summary>Minutes of play between auto-saves (0 = off). Set from MainMenu's "Auto Save Minutes".</summary>
+    public static float AutoSaveMinutes = 5f;
+
+    public static bool Save() => Save("Game saved");
+
+    static bool Save(string message)
     {
         var player = UnityEngine.Object.FindAnyObjectByType<Cube_Player_Movement>();
         if (player == null) { BuildingPlacer.ShowMessage("Can't save: no player"); return false; }
@@ -71,7 +77,7 @@ public static class SaveSystem
             if (sh != null && !string.IsNullOrEmpty(sh.saveId))
                 d.shelters.Add(new Shelter { id = sh.saveId, position = sh.transform.position, rotation = sh.transform.rotation, durability = sh.durability });
         foreach (MemoryChipObject c in MemoryChipObject.Carried) if (c != null) d.chipsCarried.Add(c.Id);
-        foreach (VideoCameraObject.Recording r in VideoCameraObject.Library) d.videos.Add(new Video { id = r.id, title = r.title, file = r.file, note = r.note });
+        foreach (VideoCameraObject.Recording r in VideoCameraObject.Library) d.videos.Add(new Video { id = r.id, title = r.title, file = r.file, note = r.note, heard = r.afterPlayed });
         var cam = UnityEngine.Object.FindAnyObjectByType<VideoCameraObject>(FindObjectsInactive.Include);
         if (cam != null) d.cameraCharge = cam.Charge;
         d.craftingUnlocked = CraftingBookObject.Unlocked;
@@ -80,7 +86,8 @@ public static class SaveSystem
         try
         {
             File.WriteAllText(PathFor(d.scene), JsonUtility.ToJson(d, true));
-            BuildingPlacer.ShowMessage("Game saved");
+            BuildingPlacer.ShowMessage(message);
+            AutoSaver.ResetTimer();
             return true;
         }
         catch (Exception e)
@@ -170,6 +177,8 @@ public static class SaveSystem
                 VideoCameraObject.AddToLibrary(c, false);
             }
             else VideoCameraObject.Library.Add(new VideoCameraObject.Recording { id = v.id, title = v.title, file = v.file, note = v.note, isNew = false });
+            var rec = VideoCameraObject.Library.Find(x => x.id == v.id);
+            if (rec != null) rec.afterPlayed = v.heard;   // the after-watching sound doesn't play twice
         }
         foreach (string id in d.chipsCarried) { MemoryChipObject c = MemoryChipObject.Find(id); if (c != null) c.Collect(false); }
         var cam = UnityEngine.Object.FindAnyObjectByType<VideoCameraObject>(FindObjectsInactive.Include);
@@ -278,6 +287,36 @@ public static class SaveSystem
             yield return null;
             job?.Invoke();
             Destroy(gameObject);
+        }
+    }
+
+    /// <summary>Saves every AutoSaveMinutes of real play time (not while paused, dead or in the New Game intro).</summary>
+    class AutoSaver : MonoBehaviour
+    {
+        static float timer;
+        public static void ResetTimer() => timer = 0f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => timer = 0f;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Create()
+        {
+            if (UnityEngine.Object.FindAnyObjectByType<AutoSaver>() != null) return;
+            var go = new GameObject("Auto Saver");
+            UnityEngine.Object.DontDestroyOnLoad(go);
+            go.AddComponent<AutoSaver>();
+        }
+
+        void Update()
+        {
+            if (AutoSaveMinutes <= 0f || Time.timeScale <= 0f) return;            // off, or paused
+            if (GameLoader.Busy || CutscenePlayer.IsPlaying) return;               // New Game intro
+            if (UnityEngine.Object.FindAnyObjectByType<Cube_Player_Movement>() == null) { timer = 0f; return; }   // main menu
+            var s = SurvivalStats.Instance;
+            if (s != null && s.IsDead) return;
+            timer += Time.unscaledDeltaTime;
+            if (timer >= AutoSaveMinutes * 60f) Save("Game auto-saved");
         }
     }
 
