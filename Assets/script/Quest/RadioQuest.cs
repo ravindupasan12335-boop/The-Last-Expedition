@@ -38,7 +38,7 @@ public static class RadioQuest
     public const string SignalOne = "walkie_signal_1";
     public const string SignalTwo = "walkie_signal_2";
     public const string EndingReached = "ending_reached";   // GameEnding: the player reached the pick-up point (THE END)
-    public const string RadioQuestTitle = "RESTORE THE RADIO", CallQuestTitle = "ANSWER THE CALL";
+    public const string RadioQuestTitle = "RESTORE THE RADIO", CallQuestTitle = "ANSWER THE CALL", BeachQuestTitle = "RETURN TO THE BEACH";
 
     static readonly HashSet<string> done = new HashSet<string>();
 
@@ -117,8 +117,9 @@ public static class RadioQuest
             Do("Answer the call (walkie-talkie in hand)", SignalOne) } },
         new Stage { quest = CallQuestTitle, title = "Find the second signal", where = "Follow the static on the walkie-talkie", objectives = new[] {
             Do("Answer the call (walkie-talkie in hand)", SignalTwo) } },
-        new Stage { quest = CallQuestTitle, title = "Reach the pick-up point", where = "the pick-up point Base Camp gave you", objectives = new[] {
-            Do("Get to the pick-up point", EndingReached) } },
+        // ---- quest 3 (after Base Camp's second call): back to the shore, where the rescue team will land (GameEnding point)
+        new Stage { quest = BeachQuestTitle, title = "Head back to the beach", where = "The shore where you woke up - Base Camp's team is coming for you there", objectives = new[] {
+            Do("Get to the pick-up point on the beach", EndingReached) } },
     };
 
     /// <summary>First stage index of the quest that stage s belongs to, and how many stages that quest has.</summary>
@@ -298,6 +299,7 @@ public class RadioQuestTracker : MonoBehaviour
     string shownState = "";
     bool hidden;
     float nextRefresh, finishedAt = -1f;
+    int lastStage = -1;
     CanvasGroup group;
 
     public static void SpawnIfNeeded()
@@ -426,9 +428,11 @@ public class RadioQuestTracker : MonoBehaviour
                 if (counter == null) counter = FindAnyObjectByType<InventoryItemCounter>();
             }
             CheckNear();
-            int before = RadioQuest.CurrentStage;
             RadioQuest.Refresh(counter);
             int now = RadioQuest.CurrentStage;
+            // compare with the stage shown last time: a walkie call or a repair ticks its key outside Refresh
+            int before = lastStage < 0 ? now : lastStage;
+            lastStage = now;
             if (Discovered && now > before && before < RadioQuest.Stages.Length)
                 BuildingPlacer.ShowMessage(now >= RadioQuest.Stages.Length ? "Quest complete: " + RadioQuest.Stages[before].quest
                     : RadioQuest.Stages[now].quest != RadioQuest.Stages[before].quest

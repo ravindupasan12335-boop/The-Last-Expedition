@@ -66,6 +66,9 @@ public class BuildingPlacer : MonoBehaviour
         instance = this;
     }
 
+    /// <summary>A centre message is on screen right now.</summary>
+    public static bool MessageShowing => message != null && Time.unscaledTime < messageUntil;
+
     /// <summary>Short text in the middle of the screen for a moment.</summary>
     public static void ShowMessage(string text, float seconds = 2.5f)
     {

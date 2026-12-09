@@ -102,6 +102,7 @@ public class StoryAutoSave : MonoBehaviour
         if (Time.timeScale <= 0f || InventoryUI.AnyOpen || PauseMenu.IsPaused) return false;
         if (GameLoader.Busy || CutscenePlayer.IsPlaying || WakeUpIntro.Playing || GameEnding.Playing) return false;
         if (RadioQuest.IsDone(RadioQuest.EndingReached)) return false;
+        if (BuildingPlacer.MessageShowing) return false;   // let 'New quest: ...' etc. be read first
         var s = SurvivalStats.Instance;
         if (s != null && s.IsDead) return false;
         if (!player.IsGrounded || player.IsSwimming) return false;

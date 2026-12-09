@@ -113,6 +113,7 @@ This is a first-person jungle survival game made in Unity 6.6 (6000.6.0f1) with 
 - Quest 2, "Answer the call", has 3 stages:
   - Take the walkie-talkie. It is locked until the radio is tuned.
   - Answer the call at signal points 1 (375, 25, 326) and 2 (414, 15, 839), with the walkie in hand.
+- Quest 3, "Return to the beach", starts when the 2nd call's dialogue ends: one stage, reach the GameEnding pick-up point (637, 19, 115), which starts the ending.
 - Menus: Radio Quest (import models, add interactions, loot, lights, quest area) and Walkie Talkie.
 
 ### Temple questline
