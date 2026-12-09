@@ -55,6 +55,22 @@ namespace LastExpedition.UI.Settings
 
         public event Action Closed;
 
+        /// <summary>
+        /// True in The Last Expedition: rows edit GameSettings through SettingsRow.Store, and GameSettings
+        /// applies everything (quality, URP asset, audio...). This controller then only runs the panel.
+        /// </summary>
+        private static bool Linked => SettingsRow.Store != null;
+
+        /// <summary>Reads every row's value again (e.g. after a preset changed several values).</summary>
+        public void RefreshRows()
+        {
+            if (rows == null) return;
+            foreach (var row in rows)
+            {
+                if (row != null) row.Refresh();
+            }
+        }
+
         private void Awake()
         {
             EnsureInitialized();
@@ -227,6 +243,13 @@ namespace LastExpedition.UI.Settings
 
         public void NotifyChanged(SettingsCategory category)
         {
+            if (Linked)
+            {
+                // The store already applied it; a preset or "Custom" may have changed other rows.
+                RefreshRows();
+                return;
+            }
+
             switch (category)
             {
                 case SettingsCategory.Audio:
@@ -244,6 +267,14 @@ namespace LastExpedition.UI.Settings
 
         public void ApplySettings()
         {
+            if (Linked)
+            {
+                SettingsRow.Store.ApplyAll();
+                PlayerPrefs.Save();
+                ShowStatus("SETTINGS APPLIED");
+                return;
+            }
+
             ApplyDisplay();
             ApplyLiveSettings();
             PlayerPrefs.Save();
@@ -253,6 +284,15 @@ namespace LastExpedition.UI.Settings
         public void ResetSettings()
         {
             EnsureInitialized();
+
+            if (Linked)
+            {
+                SettingsRow.Store.ResetAll();
+                RefreshRows();
+                PlayerPrefs.Save();
+                ShowStatus("DEFAULTS RESTORED");
+                return;
+            }
 
             foreach (var row in rows)
             {
@@ -265,6 +305,7 @@ namespace LastExpedition.UI.Settings
 
         private void ApplyLiveSettings()
         {
+            if (Linked) return;   // GameSettings applies the game's settings itself
             ApplyQuality();
             ApplyAntiAliasing();
             ApplyPostProcessing();

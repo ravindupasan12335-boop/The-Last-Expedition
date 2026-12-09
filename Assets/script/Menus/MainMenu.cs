@@ -35,7 +35,7 @@ public class MainMenu : MonoBehaviour
     RawImage background;
     RectTransform menuPanel, titleBlock;
     CanvasGroup menuGroup;
-    SettingsPanel settings;
+    GameObject settings;   // the open settings window (Nandun's designed one, or the built-in SettingsPanel)
     AudioSource music;
     float t, intro;
     bool loading;
@@ -233,13 +233,14 @@ public class MainMenu : MonoBehaviour
     {
         if (settings != null) return;
         ShowMenu(false);
-        settings = SettingsPanel.Create(canvas.transform, CloseSettings);
+        settings = DesignedSettings.Open(transform, 101, CloseSettings);
+        if (settings == null) settings = SettingsPanel.Create(canvas.transform, CloseSettings).gameObject;
     }
 
     void CloseSettings()
     {
         if (settings == null) return;
-        Destroy(settings.gameObject);
+        Destroy(settings);
         settings = null;
         PlayerPrefs.Save();
         ShowMenu(true);

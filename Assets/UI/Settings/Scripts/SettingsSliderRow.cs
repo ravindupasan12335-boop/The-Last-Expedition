@@ -27,6 +27,17 @@ namespace LastExpedition.UI.Settings
             slider.onValueChanged.AddListener(OnValueChanged);
         }
 
+        /// <summary>Sets the range and text format (for rows set up at runtime). Call before the row is bound.</summary>
+        public void Configure(float min, float max, float fallback, bool whole, string valueFormat, string valueSuffix)
+        {
+            minValue = min;
+            maxValue = max;
+            defaultValue = fallback;
+            wholeNumbers = whole;
+            format = valueFormat;
+            suffix = valueSuffix;
+        }
+
         private void OnValueChanged(float value)
         {
             Save(value);

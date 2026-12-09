@@ -9,6 +9,14 @@ namespace LastExpedition.UI.Settings
         [SerializeField] private TMP_Dropdown dropdown;
         [SerializeField] private int defaultValue;
 
+        /// <summary>Replaces the choices (for rows set up at runtime).</summary>
+        public void SetOptions(string[] options)
+        {
+            if (dropdown == null) return;
+            dropdown.ClearOptions();
+            dropdown.AddOptions(new System.Collections.Generic.List<string>(options));
+        }
+
         protected override void OnBind()
         {
             if (dropdown == null) return;

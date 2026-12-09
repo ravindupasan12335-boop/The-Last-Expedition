@@ -52,7 +52,7 @@ namespace LastExpedition.UI.Settings
         private void UpdateVisuals()
         {
             if (buttons == null) return;
-            current = Mathf.Clamp(current, 0, Mathf.Max(0, buttons.Length - 1));
+            // A value outside the buttons (e.g. the "Custom" quality preset) highlights none of them.
 
             for (int i = 0; i < buttons.Length; i++)
             {

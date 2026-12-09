@@ -16,7 +16,7 @@ namespace LastExpedition.UI.Settings.EditorTools
     /// </summary>
     internal static class SettingsMenuBuilder
     {
-        private const string PrefabFolder = "Assets/UI/Settings/Prefabs";
+        private const string PrefabFolder = "Assets/Resources/UI";   // the game loads it from Resources/UI/Settings_Menu
         private const string PrefabPath = PrefabFolder + "/Settings_Menu.prefab";
         private const string CanvasName = "Settings";
 
