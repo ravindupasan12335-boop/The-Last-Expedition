@@ -321,6 +321,18 @@ public class OceanSurface : MonoBehaviour
     /// Happens by itself when the scene starts and when the ocean moves or resizes; call it after editing the terrain.
     /// Ignores water, triggers and moving physics objects (only solid ground counts).
     /// </summary>
+    /// <summary>
+    /// Invisible blockers (the map border walls from the Terrain Sketch Brush, "Generated_Map_Borders") are not
+    /// ground: the shore scan skips them, else the sea treats each wall as a strip of beach and draws foam along it.
+    /// </summary>
+    static bool IsInvisibleWall(Collider c)
+    {
+        if (c is TerrainCollider) return false;
+        if (c.name.StartsWith("Border_Wall_")) return true;
+        Transform p = c.transform.parent;
+        return p != null && p.name == "Generated_Map_Borders";
+    }
+
     [ContextMenu("Rebake Shore")]
     public void BakeShore()
     {
@@ -350,6 +362,7 @@ public class OceanSurface : MonoBehaviour
                 if (c == null || c.gameObject.layer == 2) continue;                          // water / Ignore Raycast
                 Rigidbody body = c.attachedRigidbody;
                 if (body != null && !body.isKinematic) continue;                             // crates, the player...
+                if (IsInvisibleWall(c)) continue;                                            // map border walls: not land, no foam
                 if (rayHits[h].distance < best) best = rayHits[h].distance;
             }
             depths[z * resX + x] = best < float.MaxValue ? SeaLevel - (top - best) : worldDepth;

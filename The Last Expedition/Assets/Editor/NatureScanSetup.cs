@@ -50,12 +50,7 @@ public static class NatureScanSetup
         }
         if (manifests.Count == 0) { Debug.LogWarning("NatureScanSetup: no *_manifest.json under " + Root); return; }
 
-        var sticks = new List<GameObject>();
-        for (int i = 1; i <= 6; i++)
-        {
-            var s = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Pickups/Prefabs/Pickup_Stick_{i}.prefab");
-            if (s != null) sticks.Add(s);
-        }
+        var sticks = StickStyle.TreeSticks();   // palm stick or the old Pickup_Stick_1..6 (Tools > ... > Sticks)
 
         Directory.CreateDirectory(PrefabDir);
         int made = 0;

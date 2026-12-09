@@ -130,6 +130,7 @@ public static class WoodChopFX
     /// <summary>A tree has been cut through and starts to fall: leaves shower off its canopy until it lands.</summary>
     public static void TreeFalls(GameObject tree)
     {
+        NatureAudio.TreeFalls(tree); // the falling-tree sound
         if (!Enabled || tree == null) return;
         TreeLook look = LookOf(tree.transform);
         if (!look.hasCanopy) return;

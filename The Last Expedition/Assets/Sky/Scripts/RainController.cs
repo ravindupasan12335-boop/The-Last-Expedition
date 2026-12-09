@@ -62,6 +62,8 @@ public class RainController : MonoBehaviour
 
     [Header("Audio")]
     public AudioClip rainLoop;
+    /// <summary>True while WeatherAudio plays the rain (open air / under a roof): this one's own loop stays silent.</summary>
+    public static bool ExternalAudio;
     [Range(0f, 1f)] public float maxVolume = 0.7f;
     [Tooltip("Volume follows intensity^curve (higher = quiet until heavy rain).")]
     [Range(0.2f, 4f)] public float volumeCurve = 1f;
@@ -210,7 +212,7 @@ public class RainController : MonoBehaviour
         if (audioSource != null)
         {
             if (audioSource.clip != rainLoop) { audioSource.clip = rainLoop; audioSource.Stop(); }
-            float vol = Mathf.Pow(visibleIntensity, volumeCurve) * maxVolume;
+            float vol = ExternalAudio ? 0f : Mathf.Pow(visibleIntensity, volumeCurve) * maxVolume;
             audioSource.volume = vol;
             if (rainLoop != null && vol > 0.001f && !audioSource.isPlaying) audioSource.Play();
             else if (vol <= 0.001f && audioSource.isPlaying) audioSource.Stop();

@@ -23,7 +23,7 @@ using BackpackSlot = LastExpedition.UI.Inventory.InventorySlotData;
 /// Added at Play by NewInventoryUISettings (Assets/Resources/NewInventoryUI) next to the window.
 /// </summary>
 [DisallowMultipleComponent]
-public class BackpackInventoryBridge : MonoBehaviour
+public partial class BackpackInventoryBridge : MonoBehaviour
 {
     public static BackpackInventoryBridge Instance { get; private set; }
     /// <summary>True while the backpack window is the player's inventory (the old Tab window stays closed).</summary>
@@ -64,6 +64,20 @@ public class BackpackInventoryBridge : MonoBehaviour
         public int hand;
         public string name;
         public StoryItem story;
+        public string bagName;   // the video camera only: its name in the bag, so To Hand can take it out
+    }
+
+    /// <summary>
+    /// The video camera is a story item that can also be held. While it is put away it shows ONLY under STORY ITEMS
+    /// (not in the bag pocket too), and there - unlike every other story item - it can be sent to a hand slot.
+    /// In a hand slot it shows only there.
+    /// </summary>
+    static bool IsCamera(StoryItem s) => s != null && s.GetComponentInChildren<VideoCameraObject>(true) != null;
+
+    static string CameraBagName(StoryItem s)
+    {
+        var l = s.GetComponent<LiftableObject>();
+        return l != null && !string.IsNullOrWhiteSpace(l.objectName) ? l.objectName : s.Title;
     }
 
     LastExpedition.UI.Inventory.InventoryUIController ui;
@@ -100,6 +114,7 @@ public class BackpackInventoryBridge : MonoBehaviour
         if (ui == null) return;
         BuildActionButtons();
         BuildCraftingButton();
+        SetupShortcuts();   // drag out to drop, shift + click, right click split (BackpackInventoryBridge.Shortcuts.cs)
         // The Notes pocket (front pocket) is merged into the Bag: hide its button on the backpack
         foreach (var b in ui.GetComponentsInChildren<LastExpedition.UI.Inventory.InventoryPocketButtonUI>(true))
             if (b.PocketType == NotesPocket) b.gameObject.SetActive(false);
@@ -110,6 +125,7 @@ public class BackpackInventoryBridge : MonoBehaviour
     void OnDestroy()
     {
         if (Instance == this) Instance = null;
+        TearDownShortcuts();
         if (counter != null) counter.InventoryChanged -= Rebuild;
         if (hotbar != null) hotbar.Changed -= Rebuild;
         if (storyHooked) StoryItem.Changed -= Rebuild;
@@ -157,7 +173,7 @@ public class BackpackInventoryBridge : MonoBehaviour
     }
 
     // Esc / Tab while the 3D Inspect view is up only close that view, not the whole window.
-    bool KeysBlocked() => StoryItemInspector.IsOpen || inspectorFrame >= Time.frameCount - 1;
+    bool KeysBlocked() => StoryItemInspector.IsOpen || inspectorFrame >= Time.frameCount - 1 || SplitOpen;   // the amount window uses Esc itself
 
     void OnOpenStateChanged(bool open)
     {
@@ -176,6 +192,7 @@ public class BackpackInventoryBridge : MonoBehaviour
         }
         else
         {
+            CancelCarry();   // anything on the cursor stays where it was
             StoryItemInspector.Close();
             InventoryUI.OtherMenuOpen = false;
             Cursor.lockState = CursorLockMode.Locked;
@@ -198,6 +215,8 @@ public class BackpackInventoryBridge : MonoBehaviour
             Cursor.visible = true;
         }
         InventoryUI.OtherMenuOpen = true;
+        UpdateShortcuts();
+        if (SplitOpen) return;
 
         if (useKey != KeyCode.None && GameInput.GetKeyDown(useKey) && !StoryItemInspector.IsOpen
             && TryGetSelected(out Entry e) && e.kind == Kind.Bag)
@@ -230,12 +249,20 @@ public class BackpackInventoryBridge : MonoBehaviour
             contents[HandPocket].Add(slot);
         }
 
+        // The video camera put away in the bag is listed under STORY ITEMS instead (see IsCamera).
+        var carried = new HashSet<GameObject>();
+        if (counter != null) foreach (GameObject g in counter.AllCarriedObjects()) carried.Add(g);
+        var cameraNames = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+        foreach (StoryItem s in StoryItem.Owned())
+            if (IsCamera(s) && carried.Contains(s.gameObject)) cameraNames.Add(CameraBagName(s));
+
         // The bag: food & medicine in their own pouch, everything else in the main compartment.
         bool hasBag = hotbar == null || hotbar.HasBackpack;
         if (counter != null && hasBag)
         {
             foreach (string n in counter.BagItemNames)
             {
+                if (cameraNames.Contains(n)) continue;   // shown under STORY ITEMS
                 InventoryItemData data = InventoryItemData.FindOrMake(n);
                 Pocket p = data != null && data.consumable ? FoodPocket : BagPocket;
                 entries[(p, contents[p].Count)] = new Entry { kind = Kind.Bag, name = n };
@@ -247,8 +274,10 @@ public class BackpackInventoryBridge : MonoBehaviour
         // The old Notes pocket is merged into the Bag: any note that does show up goes in the Bag.
         foreach (StoryItem s in StoryItem.Owned())
         {
+            bool camera = IsCamera(s);
+            if (camera && !carried.Contains(s.gameObject)) continue;   // in a hand slot (shown there) or dropped in the world
             Pocket p = s.GetComponent<NoteObject>() != null ? BagPocket : StoryPocket;
-            entries[(p, contents[p].Count)] = new Entry { kind = Kind.Story, name = s.Title, story = s };
+            entries[(p, contents[p].Count)] = new Entry { kind = Kind.Story, name = s.Title, story = s, bagName = camera ? CameraBagName(s) : null };
             contents[p].Add(new BackpackSlot { item = StoryBackpackItem(s), quantity = 1 });
         }
 
@@ -373,7 +402,7 @@ public class BackpackInventoryBridge : MonoBehaviour
 
         SetShown(useButton, any && e.kind == Kind.Bag && data != null && data.consumable);
         if (useLabel != null && data != null) useLabel.text = $"{data.useVerb.ToUpperInvariant()} [{useKey}]";
-        SetShown(toHandButton, any && e.kind == Kind.Bag);
+        SetShown(toHandButton, any && (e.kind == Kind.Bag || (e.kind == Kind.Story && e.bagName != null)));   // story items: the camera only
         SetShown(toBagButton, any && e.kind == Kind.Hand && hasBag);
         SetShown(dropButton, any && e.kind != Kind.Story);
         SetShown(inspectButton, any && e.kind == Kind.Story);
@@ -392,8 +421,10 @@ public class BackpackInventoryBridge : MonoBehaviour
 
     void MoveSelectedToHand()
     {
-        if (!TryGetSelected(out Entry e) || e.kind != Kind.Bag) return;
-        int hand = InventoryActions.MoveBagToHand(hotbar, e.name);
+        if (!TryGetSelected(out Entry e)) return;
+        string from = e.kind == Kind.Bag ? e.name : e.kind == Kind.Story ? e.bagName : null;   // story items: the camera only
+        if (from == null) return;
+        int hand = InventoryActions.MoveBagToHand(hotbar, from);
         if (hand >= 0) ui.SelectPocketSlot(HandPocket, hand);
     }
 
@@ -402,7 +433,8 @@ public class BackpackInventoryBridge : MonoBehaviour
         if (!TryGetSelected(out Entry e) || e.kind != Kind.Hand || hotbar == null) return;
         if (!hotbar.MoveSlotToBag(e.hand)) return;
         foreach (var kv in entries)   // follow it into the bag
-            if (kv.Value.kind == Kind.Bag && string.Equals(kv.Value.name, e.name, System.StringComparison.OrdinalIgnoreCase))
+            if ((kv.Value.kind == Kind.Bag && string.Equals(kv.Value.name, e.name, System.StringComparison.OrdinalIgnoreCase))
+                || (kv.Value.kind == Kind.Story && string.Equals(kv.Value.bagName, e.name, System.StringComparison.OrdinalIgnoreCase)))
             {
                 ui.SelectPocketSlot(kv.Key.Item1, kv.Key.Item2);
                 break;

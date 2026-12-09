@@ -16,6 +16,8 @@ using UnityEngine;
 public static class PickupFX
 {
     public static bool Enabled = true;
+    /// <summary>The white glint + light specks over the item. Off by request (2026-12-09): only the dust puff / ripple stays.</summary>
+    public static bool Glint = false;
 
     static GameObject root;
     static ParticleSystem glint, specks, dust, grains;
@@ -50,16 +52,19 @@ public static class PickupFX
         float light = ParticleFX.SceneBrightness();
         var p = new ParticleSystem.EmitParams();
 
-        // ---- The glint: a little star that turns and blinks out, and a few specks rising
-        Vector3 top = bounds.center + Vector3.up * bounds.extents.y * 0.6f;
-        p.position = top;
-        p.velocity = Vector3.up * 0.15f;
-        p.startSize = Random.Range(0.12f, 0.18f) * k;
-        p.startLifetime = 0.35f;
-        p.rotation = Random.value * 360f;
-        p.startColor = new Color(1f, 0.97f, 0.88f, 1f);
-        glint.Emit(p, 1);
-        int n = Random.Range(3, 6);
+        // ---- The glint: a little star that turns and blinks out, and a few specks rising (off unless Glint)
+        int n = Glint ? Random.Range(3, 6) : 0;
+        if (Glint)
+        {
+            Vector3 top = bounds.center + Vector3.up * bounds.extents.y * 0.6f;
+            p.position = top;
+            p.velocity = Vector3.up * 0.15f;
+            p.startSize = Random.Range(0.12f, 0.18f) * k;
+            p.startLifetime = 0.35f;
+            p.rotation = Random.value * 360f;
+            p.startColor = new Color(1f, 0.97f, 0.88f, 1f);
+            glint.Emit(p, 1);
+        }
         for (int i = 0; i < n; i++)
         {
             p.position = bounds.center + Vector3.Scale(Random.insideUnitSphere, bounds.extents) * 0.8f;

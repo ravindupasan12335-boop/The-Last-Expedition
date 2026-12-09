@@ -9,7 +9,9 @@ public enum DamageKind { Normal, Fall, Fire, Poison, Drown }
 /// The player's own sounds. Every situation has its own folder in Resources/Audio/Player, and a random clip
 /// from it plays each time (never the same one twice in a row):
 ///
-///   Footsteps/(Dirt, Grass, Sand, Mud, Rock, Wood, Metal)   each foot set down, matching the ground (from PlayerFootsteps)
+///   Footsteps/(Dirt, Grass, Sand, Mud, Rock, Wood, Metal, Concrete)   each foot set down, matching the ground (from PlayerFootsteps)
+///   Pickup                                                 picking up an item / loot
+///   Idle                                                   standing still 30 s: a cough, yawn, hum, whistle, spit (every 30 s)
 ///   Jump, Effort                                           jumping; swinging an axe / machete / spear (not hand tools)
 ///   Hurt/(Light, Heavy, Fall, Fire, Poison)                taking damage (Light above 50% health, Heavy below)
 ///   Heart                                                  heartbeat under 10% health, on the beat of the red border
@@ -71,7 +73,7 @@ public class PlayerAudio : MonoBehaviour
     float nextBreathFxSearch;
     readonly Dictionary<Collider, SurfaceSound> meshSurfaces = new Dictionary<Collider, SurfaceSound>();
 
-    enum SurfaceSound { Dirt, Grass, Sand, Mud, Rock, Wood, Metal }
+    enum SurfaceSound { Dirt, Grass, Sand, Mud, Rock, Wood, Metal, Concrete }
 
     // ------------------------------------------------------------------ Calls
 
@@ -113,6 +115,23 @@ public class PlayerAudio : MonoBehaviour
         if (Random.value > 0.7f) return;                                   // not every single jump
         Sfx.Play2D(F + "Jump", Volume * VoiceVolume * 0.6f, 1f, 0.05f);
     }
+
+    /// <summary>Picking up an item / loot (the "+1 item" pop-up and hand-slot pick-ups call this).</summary>
+    public static void Pickup()
+    {
+        if (!Ok() || Time.unscaledTime - instance.lastPickup < 0.15f) return;   // one sound when two systems report the same pick-up
+        if (Time.unscaledTime < pickupMutedUntil) return;   // this gain has its own sound (a bush being picked...)
+        instance.lastPickup = Time.unscaledTime;
+        Sfx.Play2D(F + "Pickup", Volume * 0.7f, 1f, 0.06f);
+    }
+    float lastPickup = -10f;
+    static float pickupMutedUntil = -10f;
+
+    /// <summary>Call right before adding items that already make their own sound (harvesting a bush): no pick-up sound for a moment.</summary>
+    public static void MutePickup(float seconds = 0.3f) => pickupMutedUntil = Time.unscaledTime + seconds;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetPickupMute() => pickupMutedUntil = -10f;
 
     public static void Eat() { if (Ok()) Sfx.Play2D(F + "Eat", Volume * BodyVolume * 0.8f, 1f, 0.04f); }
     public static void Drink() { if (Ok()) Sfx.Play2D(F + "Drink", Volume * BodyVolume * 0.8f, 1f, 0.04f); }
@@ -257,6 +276,37 @@ public class PlayerAudio : MonoBehaviour
             }
             else nextShiver = Time.time + 2f;
         }
+
+        // ---- Idle: standing in the same place for 30 s -> a cough, a yawn, humming, whistling... (again every 30 s)
+        Idle(dead, under);
+    }
+
+    // ------------------------------------------------------------------ Idle
+
+    /// <summary>Seconds standing still before an idle sound, and between idle sounds while still standing.</summary>
+    public static float IdleSeconds = 30f;
+    /// <summary>Metres the player may shuffle around and still count as standing in the same place.</summary>
+    public static float IdleRadius = 0.6f;
+    public static float IdleStill => instance != null ? Time.time - instance.idleSince : 0f;
+
+    Vector3 idleSpot;
+    float idleSince;
+    bool idleHasSpot;
+
+    void Idle(bool dead, bool under)
+    {
+        Transform p = mover != null ? mover.transform : null;
+        // Not idling: dead, swimming / under water, drowning, a menu or the backpack open, paused
+        bool busy = p == null || dead || under || drowning || !Enabled || MenuHud.Covering || Time.timeScale < 0.01f;
+        if (busy || !idleHasSpot || (p.position - idleSpot).sqrMagnitude > IdleRadius * IdleRadius)
+        {
+            if (p != null) { idleSpot = p.position; idleHasSpot = true; }
+            idleSince = Time.time;
+            return;
+        }
+        if (Time.time - idleSince < IdleSeconds) return;
+        idleSince = Time.time;                                             // the next one 30 s later if still standing
+        Sfx.Play2D(F + "Idle", Volume * VoiceVolume * 0.7f, 1f, 0.03f);
     }
 
     // ------------------------------------------------------------------ Heartbeat
@@ -386,6 +436,7 @@ public class PlayerAudio : MonoBehaviour
             case SurfaceSound.Mud: vol = 0.75f; break;
             case SurfaceSound.Rock: vol = 0.7f; break;
             case SurfaceSound.Wood: vol = 0.75f; break;
+            case SurfaceSound.Concrete: vol = 0.7f; break;
             default: vol = 0.65f; break;                                   // metal rings out: a bit softer
         }
         float pitch;
@@ -435,7 +486,8 @@ public class PlayerAudio : MonoBehaviour
     // is not iron and "Interactable" is not a table.
     static readonly string[] MetalWords = { "metal", "iron", "steel", "tin", "copper", "brass", "alumin", "ship", "wreck", "container", "pipe", "grate", "hatch", "hull", "fuselage" };
     static readonly string[] WoodWords = { "wood", "wooden", "plank", "log", "timber", "deck", "bamboo", "raft", "crate", "hut", "board", "bridge", "table", "barrel", "dock", "pier", "ladder", "shelter", "palm", "trunk" };
-    static readonly string[] RockWords = { "rock", "stone", "temple", "ruin", "stair", "step", "brick", "tile", "wall", "pillar", "statue", "concrete", "cliff", "boulder", "marble" };
+    static readonly string[] RockWords = { "rock", "stone", "temple", "ruin", "stair", "step", "brick", "tile", "wall", "pillar", "statue", "cliff", "boulder", "marble" };
+    static readonly string[] ConcreteWords = { "concrete", "cement", "asphalt", "pavement", "road", "floor", "facility", "research", "station", "bunker", "lab", "corridor", "building" };
 
     static SurfaceSound FromObject(Collider c, SurfaceType type)
     {
@@ -462,6 +514,9 @@ public class PlayerAudio : MonoBehaviour
         if (Has(tokens, MetalWords)) return SurfaceSound.Metal;
         if (Has(tokens, WoodWords)) return SurfaceSound.Wood;
         if (type != SurfaceType.Unknown) return FromType(type, SurfaceSound.Dirt);
+        // The research facility's floors, paths and buildings: concrete (by name, or any built ground inside the facility)
+        if (!Has(tokens, RockWords) || Has(tokens, ConcreteWords))
+            if (Has(tokens, ConcreteWords) || AreaAudio.Inside(AreaAudio.Area.Facility, c.bounds.center) > 0.5f) return SurfaceSound.Concrete;
         if (Has(tokens, RockWords)) return SurfaceSound.Rock;
         return SurfaceSound.Dirt;
     }

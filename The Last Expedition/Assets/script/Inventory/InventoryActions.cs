@@ -98,6 +98,15 @@ public static class InventoryActions
         if (hotbar == null || hotbar.IsSlotEmpty(hand)) return 0;
         string itemName = hotbar.GetSlotName(hand);
         Transform player = counter != null ? counter.transform : hotbar.transform;
+        if (hotbar.IsSlotStack(hand))
+        {
+            // A stack: its own hidden objects, and the World Prefab for any without one (like the bag drops)
+            var objects = new System.Collections.Generic.List<GameObject>();
+            int taken = hotbar.TakeFromStack(hand, hotbar.GetSlotCount(hand), objects);
+            int left = DropTaken(player, itemName, taken, objects, forwardDistance);
+            if (left > 0) { hotbar.PutStack(hand, itemName, left, null); if (left == taken) BuildingPlacer.ShowMessage($"{itemName} can't be dropped"); }
+            return taken - left;
+        }
         GetDropPoint(player, 0, forwardDistance, out _, out _, out Vector3 velocity);
         int dropped = hotbar.DropSlot(hand, n => { GetDropPoint(player, n, forwardDistance, out Vector3 p, out _, out _); return p; }, velocity);
         if (dropped > 0) BuildingPlacer.ShowMessage(dropped > 1 ? $"Dropped {itemName} x{dropped}" : $"Dropped {itemName}", 1.5f);
@@ -134,6 +143,91 @@ public static class InventoryActions
             return true;
         }
         return false;
+    }
+
+    // ---------------------------------------------------------------- part of a stack (backpack shortcuts)
+
+    /// <summary>How many items one hidden world object stands for (a pickup can be "3 sticks").</summary>
+    public static int AmountOf(GameObject o)
+    {
+        InventoryItemObject p = o != null ? o.GetComponent<InventoryItemObject>() : null;
+        return p != null ? Mathf.Max(1, p.amount) : 1;
+    }
+
+    /// <summary>
+    /// Moves hidden world objects worth exactly <paramref name="amount"/> items from <paramref name="pool"/> into
+    /// <paramref name="taken"/>. A pickup worth more than is still needed is split in two (a hidden copy with the
+    /// rest), so the counts and the objects always match. Returns how many items the taken objects stand for.
+    /// </summary>
+    public static int TakeObjects(System.Collections.Generic.List<GameObject> pool, int amount, System.Collections.Generic.List<GameObject> taken)
+    {
+        int got = 0;
+        pool.RemoveAll(o => o == null);
+        while (got < amount && pool.Count > 0)
+        {
+            GameObject o = pool[pool.Count - 1];
+            int a = AmountOf(o);
+            int need = amount - got;
+            if (a <= need) { pool.RemoveAt(pool.Count - 1); taken.Add(o); got += a; continue; }
+            // worth more than needed: split it
+            InventoryItemObject pickup = o.GetComponent<InventoryItemObject>();
+            GameObject part = Object.Instantiate(o, o.transform.parent);
+            part.name = o.name;
+            part.SetActive(false);
+            part.GetComponent<InventoryItemObject>().amount = need;
+            pickup.amount = a - need;
+            taken.Add(part);
+            got += need;
+        }
+        return got;
+    }
+
+    /// <summary>Takes <paramref name="amount"/> of a bag item out of the bag, with its hidden world objects. False if the bag has fewer.</summary>
+    public static bool TakeFromBag(InventoryItemCounter counter, string itemName, int amount, System.Collections.Generic.List<GameObject> objectsOut)
+    {
+        if (counter == null || amount <= 0 || counter.GetResourceCount(itemName) < amount) return false;
+        var pool = new System.Collections.Generic.List<GameObject>();
+        GameObject g;
+        while ((g = counter.TakeCarriedObject(itemName)) != null) pool.Add(g);
+        int whole = counter.GetResourceCount(itemName);
+        if (amount >= whole) objectsOut.AddRange(pool);   // all of it: every object goes along
+        else
+        {
+            TakeObjects(pool, amount, objectsOut);
+            foreach (GameObject rest in pool) counter.RegisterCarriedObject(itemName, rest);   // the rest stays in the bag
+        }
+        counter.RemoveItem(itemName, amount);
+        return true;
+    }
+
+    /// <summary>
+    /// Drops <paramref name="amount"/> items (taken out of the inventory already) in front of the player: their own
+    /// hidden objects, and the item's World Prefab for any without one. Returns how many could NOT be dropped
+    /// (no object and no World Prefab): the caller puts those back.
+    /// </summary>
+    public static int DropTaken(Transform player, string itemName, int amount, System.Collections.Generic.List<GameObject> objects, float forwardDistance = DefaultDropDistance)
+    {
+        int n = 0, left = amount;
+        foreach (GameObject o in objects)
+        {
+            if (o == null || left <= 0) continue;
+            GetDropPoint(player, n++, forwardDistance, out Vector3 pos, out Quaternion rot, out Vector3 vel);
+            InventoryItemObject pickup = o.GetComponent<InventoryItemObject>();
+            left -= AmountOf(o);
+            if (pickup != null) pickup.ReturnToWorld(pos, rot, vel, PlayerOf(player));
+            else DropPlacement.Place(o, pos, rot, vel, ViewPoint(), PlayerOf(player));
+        }
+        InventoryItemData data = InventoryItemData.Find(itemName);
+        while (left > 0 && data != null && data.worldPrefab != null)
+        {
+            GetDropPoint(player, n++, forwardDistance, out Vector3 pos, out Quaternion rot, out Vector3 vel);
+            GameObject spawned = Object.Instantiate(data.worldPrefab, pos, rot);
+            DropPlacement.Place(spawned, pos, rot, vel, ViewPoint(), PlayerOf(player));
+            left--;
+        }
+        int dropped = amount - Mathf.Max(0, left);
+        if (dropped > 0) BuildingPlacer.ShowMessage(dropped > 1 ? $"Dropped {itemName} x{dropped}" : $"Dropped {itemName}", 1.5f);
+        return Mathf.Max(0, left);
     }
 
     /// <summary>The player (its colliders never count as ground or wall for a drop).</summary>

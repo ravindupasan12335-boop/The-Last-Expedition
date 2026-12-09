@@ -63,6 +63,7 @@ public static class ItemDurability
     static void Break(LiftableObject l, string label)
     {
         BuildingPlacer.ShowMessage($"Your {label} broke", 2.5f);
+        UIAudio.ItemBreaks(); // the item-breaks sound
         var inv = Object.FindAnyObjectByType<PlayerInventory>();
         if (inv != null && inv.TryConsume(o => o == l)) return;
         Object.Destroy(l.gameObject);

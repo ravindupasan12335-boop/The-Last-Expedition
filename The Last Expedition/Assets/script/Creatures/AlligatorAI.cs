@@ -34,12 +34,12 @@ public class AlligatorAI : MonoBehaviour
 
     [Header("Chase")]
     [Tooltip("Starts chasing when the player gets this close.")]
-    [Min(0f)] public float aggroRange = 5f;
+    [Min(0f)] public float aggroRange = 13f;
     [Tooltip("Stops chasing when the player is further than this.")]
-    [Min(0f)] public float loseRange = 9f;
-    [Min(0.1f)] public float chaseSpeed = 1.3f;
+    [Min(0f)] public float loseRange = 22f;
+    [Min(0.1f)] public float chaseSpeed = 3.4f;
     [Tooltip("Seconds it keeps chasing after being hit, even beyond Lose Range.")]
-    [Min(0f)] public float provokedTime = 5f;
+    [Min(0f)] public float provokedTime = 8f;
 
     [Header("Attack")]
     [Tooltip("Stops and fights when the player is this close.")]
@@ -67,8 +67,8 @@ public class AlligatorAI : MonoBehaviour
     public float knockback = 4f;
 
     [Header("Movement")]
-    public float turnSpeed = 65f;
-    [Min(0.5f)] public float acceleration = 1.5f;
+    public float turnSpeed = 110f;
+    [Min(0.5f)] public float acceleration = 5f;
     [Min(0.5f)] public float braking = 4f;
     public LayerMask groundMask = ~0;
 
@@ -120,6 +120,7 @@ public class AlligatorAI : MonoBehaviour
     Vector3 home, walkTarget;
     Strike[] combo;
     int comboStep, lastCombo = -1;
+    float stuckTime, holdUntil;
     float tilt, stateTime, waitFor, speed, turnVelocity, nextAttack, nextLunge, provokedUntil, lastHealth, groundY, attackPhase;
     bool hitDone, haveGround, attackStarted, turning;
 
@@ -204,7 +205,7 @@ public class AlligatorAI : MonoBehaviour
                 to.y = 0f;
                 if (to.magnitude < 0.5f || stateTime > 25f) { Rest(); break; }
                 bool blocked = Steer(ref to);
-                if (blocked && stateTime > 4f) { Rest(); break; }
+                if (blocked && stateTime > 4f || stuckTime > 0.8f) { stuckTime = 0f; Rest(); break; }
                 off = Face(to, turnSpeed * 0.4f);
                 want = WalkSpeed * Mathf.Lerp(0.3f, 1f, Mathf.Clamp01(1f - off / 90f));
                 mayTurnStep = true;
@@ -214,6 +215,10 @@ public class AlligatorAI : MonoBehaviour
             case State.Chase:
             {
                 if (!target || (dist > loseRange && !provoked)) { Rest(); break; }
+                if (dist <= fightRange) { SetState(State.Ready); break; }
+                // Can't get up the bank (or round a wall): wait at the edge facing the player, then try again.
+                if (stuckTime > 0.7f) { holdUntil = Time.time + Random.Range(1.5f, 2.5f); stuckTime = 0f; }
+                if (Time.time < holdUntil) { off = Face(toPlayer, turnSpeed * 0.5f); break; }
                 Vector3 to = toPlayer;
                 Steer(ref to);
                 off = Face(to, turnSpeed);
@@ -288,6 +293,9 @@ public class AlligatorAI : MonoBehaviour
             }
         }
         Move(want);
+        // Stuck: it wants to go but a wall or a ledge keeps stopping it.
+        if ((state == State.Chase || state == State.Walk) && want > 0.3f && speed < want * 0.25f) stuckTime += Time.deltaTime;
+        else if (want > 0.3f) stuckTime = Mathf.Max(0f, stuckTime - Time.deltaTime * 0.5f);
         Animate(off, mayTurnStep);
     }
 
@@ -466,7 +474,7 @@ public class AlligatorAI : MonoBehaviour
         {
             float step = speed * Time.deltaTime;
             // Not through walls, and not into the player.
-            if (WallAhead(0.05f)) { speed = 0f; step = 0f; }
+            if (WallAhead(0.05f) || LedgeAhead(pos + FlatForward * (step + 0.5f * Size))) { speed = 0f; step = 0f; }
             if (player != null && step > 0f)
             {
                 Vector3 to = Flat(player.position - pos);
@@ -494,17 +502,40 @@ public class AlligatorAI : MonoBehaviour
         float best = float.MaxValue;
         bool found = false;
         float y = pos.y;
+        float maxUp = transform.position.y + MaxStepUp * Size;   // a ledge higher than this is a wall, not ground
         foreach (RaycastHit h in Physics.RaycastAll(pos + Vector3.up * up, Vector3.down, up + 3f, groundMask, QueryTriggerInteraction.Ignore))
         {
             if (h.transform.IsChildOf(transform)) continue;
             if (player != null && h.transform.IsChildOf(player.root)) continue;
-            if (h.rigidbody != null && !h.rigidbody.isKinematic) continue;
+            if (h.rigidbody != null && (!h.rigidbody.isKinematic || IsAnimal(h.transform))) continue; // never stand on another animal
+            if (h.point.y > maxUp) continue;
             if (h.distance < best) { best = h.distance; y = h.point.y; found = true; }
         }
         if (found) { groundY = y; haveGround = true; }
         if (haveGround) pos.y = Mathf.Lerp(pos.y, groundY, 1f - Mathf.Exp(-12f * Time.deltaTime));
         return pos;
     }
+
+    const float MaxStepUp = 0.5f;    // highest step it climbs in one go (x its size)
+
+    /// The ground at this spot is too high to step up onto (a steep bank).
+    bool LedgeAhead(Vector3 at)
+    {
+        float top = float.MinValue;
+        foreach (RaycastHit h in Physics.RaycastAll(at + Vector3.up * 3f * Size, Vector3.down, 6f * Size, groundMask, QueryTriggerInteraction.Ignore))
+        {
+            if (h.transform.IsChildOf(transform) || player != null && h.transform.IsChildOf(player.root)) continue;
+            if (h.rigidbody != null) continue;   // animals, loose things
+            top = Mathf.Max(top, h.point.y);
+        }
+        return top > transform.position.y + MaxStepUp * Size;
+    }
+
+    /// Another creature (alive or a ragdoll). Two crocodiles side by side used to stand on each other and climb into the sky.
+    static bool IsAnimal(Transform t) =>
+        t.GetComponentInParent<AlligatorAI>() != null || t.GetComponentInParent<LeopardAI>() != null
+        || t.GetComponentInParent<PreyAI>() != null || t.GetComponentInParent<SnakeAI>() != null
+        || t.GetComponentInParent<OstrichAI>() != null || t.GetComponentInParent<CreatureRagdoll>() != null;
 
     /// It is long: tip the model to the slope under its front and back legs.
     void TiltToGround()

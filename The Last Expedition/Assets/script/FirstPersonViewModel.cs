@@ -74,7 +74,9 @@ public class FirstPersonViewModel : MonoBehaviour
     [Range(0.1f, 0.95f)] public float strikeEndPortion = 0.5f;
     [Tooltip("Point during the strike (0-1) when the hit is checked.")]
     [Range(0f, 1f)] public float hitMoment = 0.6f;
+    [Tooltip("Reach from the eyes (metres). Never less than 2.2 (the fire axe's reach), or it can't reach the ground.")]
     public float swingRange = 2.2f;
+    const float MinReach = 2.2f;
     public float swingHitRadius = 0.15f;
     public float swingForce = 6f;
     public LayerMask swingHitMask = ~0;
@@ -272,18 +274,21 @@ public class FirstPersonViewModel : MonoBehaviour
 
     void DoHit()
     {
-        Transform from = cam != null ? cam.transform : transform;
-        RaycastHit[] hits = Physics.SphereCastAll(from.position, swingHitRadius, from.forward, swingRange, swingHitMask, QueryTriggerInteraction.Ignore);
-        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+        // Same aim and reach as the fire axe: through the crosshair, at least Min Reach from the eyes, so it
+        // reaches things on the ground (a snake) and animals a step away, not only what is right under your nose.
+        Ray ray = WeaponAim.CrosshairRay(player, cam != null ? cam.transform : transform);
+        float reach = Mathf.Max(swingRange, MinReach);
+        RaycastHit[] hits = WeaponAim.Cast(ray, swingHitRadius, reach, swingHitMask, itemHolder != null ? itemHolder : transform, player != null ? player.transform : null);
         foreach (RaycastHit h in hits)
         {
             if (player != null && h.transform.IsChildOf(player.transform)) continue;
+            if (itemHolder != null && h.transform.IsChildOf(itemHolder)) continue;   // not the axe itself
             if (h.rigidbody != null && !h.rigidbody.isKinematic)
             {
-                h.rigidbody.AddForceAtPosition(from.forward * swingForce, h.point, ForceMode.Impulse);
+                h.rigidbody.AddForceAtPosition(ray.direction * swingForce, h.point, ForceMode.Impulse);
             }
-            WoodChopFX.AxeHit(h, from.position, from.forward); // wood chips and sawdust when it's a tree
-            HitFX.MeleeHit(h, from.position, from.forward); // blood, sparks or dust: what it hit
+            WoodChopFX.AxeHit(h, ray.origin, ray.direction); // wood chips and sawdust when it's a tree
+            HitFX.MeleeHit(h, ray.origin, ray.direction); // blood, sparks or dust: what it hit
             ItemDurability.BeginChop();   // the stone axe can chop trees
             WorldObject.SetHitSource(WorldObject.HitSource.Swing);
             HarvestablePalmTree tree = h.collider.GetComponentInParent<HarvestablePalmTree>();

@@ -46,13 +46,8 @@ static class FruitTreeSetup
         Directory.CreateDirectory(PrefabDir);
         AssetDatabase.Refresh();
 
-        var sticks = new List<GameObject>();
-        for (int i = 1; i <= 5; i++)
-        {
-            var s = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Pickups/Prefabs/Pickup_Stick_{i}.prefab");
-            if (s != null) sticks.Add(s);
-        }
-        if (sticks.Count == 0) Debug.LogWarning("FruitTreeSetup: no Pickup_Stick prefabs found - the trees won't drop wood.");
+        var sticks = StickStyle.TreeSticks();   // palm stick or the old Pickup_Stick models (Tools > ... > Sticks)
+        if (sticks.Count == 0) Debug.LogWarning("FruitTreeSetup: no stick prefabs found - the trees won't drop sticks.");
 
         foreach (Kind k in Kinds)
         {

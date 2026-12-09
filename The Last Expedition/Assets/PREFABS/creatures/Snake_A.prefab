@@ -370,9 +370,9 @@ MonoBehaviour:
   minThrownSpeed: 4
   alertRange: 5.56
   attackRange: 2.25
-  calmRange: 6
+  calmRange: 9
   strikeReach: 0.96
-  strikeLunge: 0.45
+  strikeLunge: 0.8
   strikeSpeed: 1.7
   attackCooldown: 1
   strikeFacingAngle: 35
@@ -381,7 +381,7 @@ MonoBehaviour:
   strikeHitMoment: 0.42
   knockback: 4
   turnSpeed: 339.9
-  fleeBodyLengthsPerSecond: 0.9
+  fleeBodyLengthsPerSecond: 1.1
   fleeAccelerationTime: 0.6
   fleeTurnSpeed: 140
   syncAnimationToSpeed: 1
@@ -392,7 +392,7 @@ MonoBehaviour:
   wander: 1
   restSeconds: {x: 4, y: 10}
   wanderSeconds: {x: 3, y: 7}
-  wanderBodyLengthsPerSecond: 0.35
+  wanderBodyLengthsPerSecond: 0.45
   wanderRadius: 8
   animatorController: {fileID: 0}
   ragdollOnDeath: 1

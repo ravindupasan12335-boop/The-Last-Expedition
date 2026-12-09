@@ -66,6 +66,7 @@ public class BuildingPlacer : MonoBehaviour
     {
         message = text;
         messageUntil = Time.unscaledTime + seconds;
+        UIAudio.Message(text); // the error sound when the game refuses something
     }
 
     Camera Cam

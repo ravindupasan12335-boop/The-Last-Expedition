@@ -134,7 +134,9 @@ public static class GameSettings
         // Only touch what really changes: re-setting texture quality reloads every texture (a long hitch).
         int mip = Mathf.Clamp(Textures, 0, 2);
         if (QualitySettings.globalTextureMipmapLimit != mip) QualitySettings.globalTextureMipmapLimit = mip;
-        float bias = new[] { 0.6f, 1f, 1.5f, 2.2f }[Mathf.Clamp(ViewDistance, 0, 3)];
+        // The scene's LODGroups were tuned at lodBias 1 (TLEScenePerformanceTool), so never go below 1:
+        // a lower bias made trees, bushes, buildings and bridges pop out at a short distance on Low.
+        float bias = new[] { 1f, 1.15f, 1.5f, 2.2f }[Mathf.Clamp(ViewDistance, 0, 3)];
         if (!Mathf.Approximately(QualitySettings.lodBias, bias)) QualitySettings.lodBias = bias;
         int vs = VSync ? 1 : 0;
         if (QualitySettings.vSyncCount != vs) QualitySettings.vSyncCount = vs;
@@ -167,7 +169,7 @@ public static class GameSettings
     static void ApplyTerrain(Terrain t)
     {
         if (t == null) return;
-        t.treeDistance = new[] { 80f, 150f, 250f, 400f }[Mathf.Clamp(ViewDistance, 0, 3)];
+        t.treeDistance = new[] { 150f, 200f, 250f, 400f }[Mathf.Clamp(ViewDistance, 0, 3)];
         t.detailObjectDensity = new[] { 0f, 0.35f, 0.65f, 1f }[Mathf.Clamp(GrassAmount, 0, 3)];
         t.detailObjectDistance = new[] { 20f, 30f, 45f, 60f }[Mathf.Clamp(GrassDistance, 0, 3)];
     }

@@ -24,6 +24,7 @@ public static class CraftFX
     /// <summary>A crafted item is ready: the burst in front of the player, from the recipe's materials.</summary>
     public static void Crafted(BuildRecipe recipe)
     {
+        UIAudio.CraftDone(); // the crafting sound stops, the "done" sound plays
         var names = new System.Collections.Generic.List<string>();
         if (recipe != null && recipe.requirements != null)
             foreach (var q in recipe.requirements) if (q != null) names.Add(q.itemName);

@@ -305,7 +305,9 @@ public class PauseMenu : MonoBehaviour
         mainPanel.gameObject.SetActive(true);
     }
 
-    static void Quit()
+    static void Quit() => UIAudio.AfterQuitSound(QuitNow);   // the quit sound plays out first
+
+    static void QuitNow()
     {
         PlayerPrefs.Save();
 #if UNITY_EDITOR

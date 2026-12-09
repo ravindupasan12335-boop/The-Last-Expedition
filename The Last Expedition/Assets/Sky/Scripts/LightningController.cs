@@ -73,6 +73,13 @@ public class LightningController : MonoBehaviour
     private float boltDistance;
     private readonly System.Random flickerRng = new System.Random();
 
+    /// <summary>
+    /// Set by WeatherAudio: called the moment a strike starts with the bolt's distance in metres (-1 = a flash inside
+    /// the clouds). Return true = it plays the thunder itself (then the Thunder Clips here are not used).
+    /// </summary>
+    public static System.Func<float, bool> ThunderOverride;
+    private bool thunderHandled;
+
     private void OnEnable()
     {
         timer = NextInterval();
@@ -144,6 +151,8 @@ public class LightningController : MonoBehaviour
             flashLight.shadows = flashLightShadows ? LightShadows.Soft : LightShadows.None;
         }
 
+        thunderHandled = ThunderOverride != null && ThunderOverride(boltOn ? boltDistance : -1f);   // timed from the flash
+
         int flickers = Random.Range(Mathf.Min(minFlickers, maxFlickers), Mathf.Max(minFlickers, maxFlickers) + 1);
         for (int i = 0; i < flickers; i++)
         {
@@ -168,7 +177,7 @@ public class LightningController : MonoBehaviour
         striking = false;
 
         // Sound travels about 343 m a second: a seen bolt's thunder comes as late as its distance says
-        PlayThunder(boltOn ? boltDistance / 343f : -1f);
+        if (!thunderHandled) PlayThunder(boltOn ? boltDistance / 343f : -1f);
         boltOn = false;
     }
 
