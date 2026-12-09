@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 /// Rare scary sounds on top of the area ambience (Resources/Audio/Scary/...). All have low chances, so they never spam:
 ///
 ///   Screams   a horror scream or a man screaming, far away in some direction (the man's scream was made distant:
-///             duller and echoing off the trees). Anywhere outside the temple, a little more often at night.
+///             duller and echoing off the trees). Only at night, in every area except the temple.
 ///   Sticks    someone stepping on sticks somewhere behind you. Only at night, only in the jungle, the facility
 ///             and the swamp (not on the beach, not in the temple).
 ///   Temple    ghost voices, a horror whoosh, a rising drone: only inside the temple, while its own long ambience
@@ -20,7 +20,7 @@ public class ScaryAudio : MonoBehaviour
     public static float ScreamVolume = 0.5f;
     public static float SticksVolume = 0.75f;
     public static float TempleVolume = 0.6f;
-    public static Vector2 ScreamGap = new Vector2(300f, 720f);        // by day; at night half as long
+    public static Vector2 ScreamGap = new Vector2(150f, 360f);        // night only
     public static Vector2 SticksGap = new Vector2(50f, 130f);
     public static Vector2 TempleGap = new Vector2(40f, 110f);
 
@@ -52,7 +52,7 @@ public class ScaryAudio : MonoBehaviour
 
     void Start()
     {
-        nextScream = Time.time + Random.Range(ScreamGap.x, ScreamGap.y) * 0.5f;
+        nextScream = Time.time + Random.Range(ScreamGap.x, ScreamGap.y) * 0.5f;   // the first one a bit sooner
         nextSticks = Time.time + Random.Range(SticksGap.x, SticksGap.y);
         nextTemple = Time.time + Random.Range(TempleGap.x, TempleGap.y) * 0.5f;
     }
@@ -70,8 +70,8 @@ public class ScaryAudio : MonoBehaviour
 
         if (now >= nextScream)
         {
-            nextScream = now + Random.Range(ScreamGap.x, ScreamGap.y) * (dark > 0.5f ? 0.5f : 1f);
-            if (!quiet && temple < 0.5f) Scream(ear);
+            nextScream = now + Random.Range(ScreamGap.x, ScreamGap.y);
+            if (!quiet && temple < 0.5f && dark > 0.6f) Scream(ear);   // night only, never in the temple
         }
 
         if (now >= nextSticks)

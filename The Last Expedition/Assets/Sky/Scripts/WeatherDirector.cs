@@ -159,6 +159,7 @@ public class WeatherDirector : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void AutoAdd()
     {
+        SceneBoot.Every(AutoAdd);   // also for the map loaded from the main menu
         if (FindFirstObjectByType<WeatherDirector>() != null) return;
         var w = FindFirstObjectByType<WeatherController>();
         if (w == null) return;

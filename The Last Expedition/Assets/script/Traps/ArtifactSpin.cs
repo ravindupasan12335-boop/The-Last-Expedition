@@ -66,6 +66,7 @@ public class ArtifactSpin : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void AutoAttach()
     {
+        SceneBoot.Every(AutoAttach);   // also for the map loaded from the main menu
         foreach (Transform t in FindObjectsByType<Transform>(FindObjectsInactive.Exclude))
         {
             if (!t.name.StartsWith("Artifact_RingOuter") || t.parent == null) continue;

@@ -50,6 +50,7 @@ public class BuildingPlacer : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void CreateIfMissing()
     {
+        SceneBoot.Every(CreateIfMissing);   // also for the map loaded from the main menu
         if (FindAnyObjectByType<BuildingPlacer>() != null) return;
         var go = new GameObject("Building System");
         go.AddComponent<BuildingPlacer>();

@@ -87,6 +87,26 @@ public static class PlayerAudioMenu
     [MenuItem(M + "Shiver Now", false, 84)]
     static void Shiver() => Sfx.Play2D("Player/Cold/Shiver", 0.7f);
 
+    /// <summary>
+    /// Plays a voice line (the first one in Resources/Audio/Player/Voice, or an idle sound standing in for one) and
+    /// tries a jump grunt, an attack grunt and a pick-up sound during it: they should stay silent. Right after it
+    /// ends the same three play again, to hear the difference.
+    /// </summary>
+    [MenuItem(M + "Voice Line Test", false, 85)]
+    static void VoiceTest()
+    {
+        AudioClip clip = null;
+        foreach (AudioClip c in Resources.LoadAll<AudioClip>("Audio/Player/Voice")) { clip = c; break; }
+        bool stand = clip == null;
+        if (stand) clip = SoundBank.Pick("Player/Idle");
+        AudioSource s = PlayerVoice.Say(clip, stand ? "(voice line test - an idle sound stands in for a voice line)" : "(voice line test)");
+        if (s == null) { Debug.LogWarning("Voice line test: no clip to play."); return; }
+        float len = clip.length;
+        Later(0.4f, () => { PlayerAudio.Jump(); PlayerAudio.Effort(); PlayerAudio.Pickup(); });
+        Later(len + 0.4f, () => { PlayerAudio.Effort(); PlayerAudio.Pickup(); });
+        Debug.Log($"Voice line test: \"{clip.name}\" ({len:0.0} s). During it: grunts and pick-up sound muted (Speaking = {PlayerVoice.Speaking}). After it they play again.");
+    }
+
     [MenuItem(M + "Hurt: Light, Heavy, Fall, Fire, Poison", true)]
     [MenuItem(M + "Jump, Effort, Eat, Drink", true)]
     [MenuItem(M + "Start Drowning", true)]
@@ -94,6 +114,7 @@ public static class PlayerAudioMenu
     [MenuItem(M + "Heartbeat (Fake 5% Health) On-Off", true)]
     [MenuItem(M + "Run Out Of Stamina", true)]
     [MenuItem(M + "Shiver Now", true)]
+    [MenuItem(M + "Voice Line Test", true)]
     static bool PlayModeOnly() => Application.isPlaying;
 
     static void Later(float delay, System.Action action)

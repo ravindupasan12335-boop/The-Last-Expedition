@@ -37,6 +37,7 @@ public partial class BackpackInventoryBridge
         public string name;    // Bag: the item's name in the bag
         public int amount;
         public Pocket from;
+        public int cell;       // Bag: which slot of that pocket it came from
     }
 
     Carry carry;
@@ -125,9 +126,10 @@ public partial class BackpackInventoryBridge
     /// <summary>The bag name of a bag entry, or of the video camera in STORY ITEMS. Null for other story items / hand slots.</summary>
     static string BagNameOf(Entry e) => e.kind == Kind.Bag ? e.name : e.kind == Kind.Story ? e.bagName : null;
 
-    int CountOf(Entry e)
+    int CountOf(Entry e, Pocket pocket)
     {
         if (e.kind == Kind.Hand) return hotbar != null ? hotbar.GetSlotCount(e.hand) : 0;
+        if (e.kind == Kind.Bag && CellAt(pocket, e.cell) is Cell c) return c.amount;   // just this slot's stack
         string n = BagNameOf(e);
         return n != null && counter != null ? counter.GetResourceCount(n) : 0;
     }
@@ -146,7 +148,7 @@ public partial class BackpackInventoryBridge
         }
         if (ev.button != PointerEventData.InputButton.Right) return;
 
-        int count = CountOf(e);
+        int count = CountOf(e, pocket);
         if (count <= 0) { StaysMessage(e); return; }
         if (shift && count > 1) OpenSplit(e, pocket, count, slot.Icon);
         else StartCarry(e, pocket, shift ? 1 : (count + 1) / 2, dragged: false, slot.Icon);   // the bigger half: 15 -> 8
@@ -156,7 +158,7 @@ public partial class BackpackInventoryBridge
     {
         if (!ui.IsOpen || SplitOpen || carry.active || StoryItemInspector.IsOpen) return;
         if (!EntryOf(slot, out Pocket pocket, out Entry e)) return;
-        int count = CountOf(e);
+        int count = CountOf(e, pocket);
         if (count <= 0) { StaysMessage(e); return; }
         StartCarry(e, pocket, count, dragged: true, slot.Icon);
     }
@@ -188,7 +190,8 @@ public partial class BackpackInventoryBridge
         if (name == null) { StaysMessage(e); return; }   // story items other than the camera stay
         int target = HandSlotFor(name);
         if (target < 0) { BuildingPlacer.ShowMessage("No free hand slot", 1.5f); return; }
-        MoveBagToHand(name, int.MaxValue, target);
+        Pocket from = ui.SelectedPocket;
+        WithTake(from, e.kind == Kind.Bag ? e.cell : -1, name, () => MoveBagToHand(name, CountOf(e, from), target));
     }
 
     /// <summary>The hand slot a bag item goes to: the same stack if one is in a hand slot, else the first empty slot. -1 = none.</summary>
@@ -300,9 +303,14 @@ public partial class BackpackInventoryBridge
         int amount = Mathf.Min(carry.amount, have);
         if (amount <= 0) return;
         var taken = new List<GameObject>();
-        if (!InventoryActions.TakeFromBag(counter, carry.name, amount, taken)) return;
-        int rest = InventoryActions.DropTaken(player, carry.name, amount, taken, dropForwardDistance);
-        if (rest > 0) counter.AddItem(carry.name, rest);   // nothing to drop for those: back in the bag
+        Carry c = carry;
+        WithTake(c.from, c.cell, c.name, () =>
+        {
+            if (!InventoryActions.TakeFromBag(counter, c.name, amount, taken)) return false;
+            int rest = InventoryActions.DropTaken(player, c.name, amount, taken, dropForwardDistance);
+            if (rest > 0) WithPut(c.from, c.cell, c.name, () => { counter.AddItem(c.name, rest); return true; });   // nothing to drop for those: back
+            return true;
+        });
     }
 
     // ---------------------------------------------------------------- the stack on the cursor
@@ -320,6 +328,7 @@ public partial class BackpackInventoryBridge
             name = e.kind == Kind.Hand ? e.name : bagName,
             amount = Mathf.Max(1, amount),
             from = pocket,
+            cell = e.kind == Kind.Bag ? e.cell : -1,
         };
         carryStartFrame = Time.frameCount;
         ShowGhost(icon, e.name, carry.amount);
@@ -377,12 +386,31 @@ public partial class BackpackInventoryBridge
         {
             if (slot < 0) slot = carry.kind == Kind.Bag ? HandSlotFor(carry.name) : -1;
             if (slot < 0) { if (carry.kind == Kind.Bag) BuildingPlacer.ShowMessage("No free hand slot", 1.5f); return; }
-            bool ok = carry.kind == Kind.Hand ? MoveHandToHand(carry.hand, slot, carry.amount) : MoveBagToHand(carry.name, carry.amount, slot);
+            Carry c = carry;
+            int to = slot;
+            bool ok = c.kind == Kind.Hand ? MoveHandToHand(c.hand, to, c.amount)
+                                          : WithTake(c.from, c.cell, c.name, () => MoveBagToHand(c.name, c.amount, to));
             if (ok) ui.SelectPocketSlot(HandPocket, slot);
             return;
         }
-        // Any other pocket = into the bag; it lands in its own pocket by itself. From the bag already: it stays.
-        if (carry.kind == Kind.Hand) MoveHandToBag(carry.hand, carry.amount);
+
+        if (carry.kind == Kind.Hand)
+        {
+            // Into the bag; it lands in its own pocket. Dropped on a free slot of that pocket (or on the same item): there.
+            Carry c = carry;
+            string name = hotbar.GetSlotName(c.hand);
+            Pocket own = PocketFor(InventoryItemData.FindOrMake(name));
+            bool onSlot = slot >= 0 && pocket == own && SlotTakes(pocket, slot, name);
+            if (onSlot) WithPut(pocket, slot, name, () => MoveHandToBag(c.hand, c.amount));
+            else MoveHandToBag(c.hand, c.amount);
+            if (onSlot) ui.SelectPocketSlot(pocket, slot);
+            return;
+        }
+
+        // From the bag: to another slot of the same pocket (a split part can sit in its own slot). Items never
+        // change pockets: medicine stays in FOOD & MEDICINE, the rest in the BAG.
+        if (carry.cell >= 0 && slot >= 0 && pocket == carry.from && (pocket == BagPocket || pocket == FoodPocket))
+            MoveCell(pocket, carry.cell, slot, carry.amount);
     }
 
     bool StillThere(Carry c)
@@ -406,6 +434,118 @@ public partial class BackpackInventoryBridge
         if (c == null) return null;
         c = c.rootCanvas;
         return c.renderMode == RenderMode.ScreenSpaceOverlay ? null : c.worldCamera;
+    }
+
+    // ---------------------------------------------------------------- bag layout (which slot holds how many)
+    // The bag itself only counts by name (InventoryItemCounter). The window keeps its own layout on top of that, so a
+    // split stack can sit in a slot of its own. Counts that change by themselves (picked up, eaten, crafted) are
+    // matched up here: more goes onto the first stack of that item, less comes off the last one. A move made from
+    // the window says which slot it takes from / puts into (WithTake / WithPut).
+
+    class Cell { public string name; public int amount; }
+
+    struct Pending { public bool on; public Pocket pocket; public int cell; public string name; }
+
+    readonly Dictionary<Pocket, List<Cell>> layout = new Dictionary<Pocket, List<Cell>>();
+    Pending pendingPut, pendingTake;
+
+    static Pocket PocketFor(InventoryItemData data) => data != null && data.consumable ? FoodPocket : BagPocket;
+
+    Cell CellAt(Pocket p, int i) =>
+        i >= 0 && layout.TryGetValue(p, out List<Cell> cells) && i < cells.Count ? cells[i] : null;
+
+    /// <summary>Is that slot free (no item, no note) or holding the same item?</summary>
+    bool SlotTakes(Pocket p, int i, string name)
+    {
+        Cell c = CellAt(p, i);
+        if (c != null) return SameName(c.name, name);
+        return !entries.ContainsKey((p, i));
+    }
+
+    /// <summary>Runs a move that takes <paramref name="name"/> out of the bag, taking it from that slot first.</summary>
+    bool WithTake(Pocket p, int cell, string name, System.Func<bool> move)
+    {
+        pendingTake = new Pending { on = cell >= 0 && (p == BagPocket || p == FoodPocket), pocket = p, cell = cell, name = name };
+        try { return move(); }
+        finally { pendingTake.on = false; Rebuild(); }
+    }
+
+    /// <summary>Runs a move that adds <paramref name="name"/> to the bag, putting it in that slot.</summary>
+    bool WithPut(Pocket p, int cell, string name, System.Func<bool> move)
+    {
+        pendingPut = new Pending { on = cell >= 0, pocket = p, cell = cell, name = name };
+        try { return move(); }
+        finally { pendingPut.on = false; Rebuild(); }
+    }
+
+    /// <summary>Moves (part of) one bag slot's stack to another slot of the same pocket: empty = a new stack,
+    /// same item = they join, another item = they swap (whole stack only).</summary>
+    void MoveCell(Pocket p, int from, int to, int amount)
+    {
+        if (from == to || !layout.TryGetValue(p, out List<Cell> cells) || CellAt(p, from) == null) return;
+        if (CellAt(p, to) == null && entries.ContainsKey((p, to))) { BuildingPlacer.ShowMessage("That slot is taken", 1.5f); return; }   // a note
+        while (cells.Count <= to) cells.Add(null);
+        Cell src = cells[from], dst = cells[to];
+        amount = Mathf.Clamp(amount, 1, src.amount);
+        if (dst == null) { cells[to] = new Cell { name = src.name, amount = amount }; src.amount -= amount; }
+        else if (SameName(dst.name, src.name)) { dst.amount += amount; src.amount -= amount; }
+        else if (amount >= src.amount) { cells[to] = src; cells[from] = dst; }
+        else { BuildingPlacer.ShowMessage("That slot is taken", 1.5f); return; }
+        if (cells[from] == src && src.amount <= 0) cells[from] = null;
+        Rebuild();
+        ui.SelectPocketSlot(p, to);
+    }
+
+    /// <summary>Matches this pocket's layout to what the bag really holds (<paramref name="totals"/>: name -> count).</summary>
+    List<Cell> SyncLayout(Pocket p, Dictionary<string, int> totals)
+    {
+        if (!layout.TryGetValue(p, out List<Cell> cells)) layout[p] = cells = new List<Cell>();
+        for (int i = 0; i < cells.Count; i++)
+            if (cells[i] != null && (!totals.ContainsKey(cells[i].name) || cells[i].amount <= 0)) cells[i] = null;
+
+        foreach (KeyValuePair<string, int> kv in totals)
+        {
+            string n = kv.Key;
+            int have = 0;
+            foreach (Cell c in cells) if (c != null && SameName(c.name, n)) have += c.amount;
+            if (kv.Value > have)
+            {
+                int at = -1;
+                if (pendingPut.on && pendingPut.pocket == p && SameName(pendingPut.name, n))
+                {
+                    pendingPut.on = false;
+                    at = pendingPut.cell;
+                    while (cells.Count <= at) cells.Add(null);
+                    if (cells[at] != null && !SameName(cells[at].name, n)) at = -1;
+                }
+                if (at < 0) at = cells.FindIndex(c => c != null && SameName(c.name, n));
+                if (at < 0) { at = cells.IndexOf(null); if (at < 0) { cells.Add(null); at = cells.Count - 1; } }
+                if (cells[at] == null) cells[at] = new Cell { name = n };
+                cells[at].amount += kv.Value - have;
+            }
+            else if (kv.Value < have)
+            {
+                int remove = have - kv.Value;
+                if (pendingTake.on && pendingTake.pocket == p && SameName(pendingTake.name, n) &&
+                    CellAt(p, pendingTake.cell) is Cell first && SameName(first.name, n))
+                {
+                    pendingTake.on = false;
+                    int r = Mathf.Min(remove, first.amount);
+                    first.amount -= r; remove -= r;
+                    if (first.amount <= 0) cells[pendingTake.cell] = null;
+                }
+                for (int i = cells.Count - 1; i >= 0 && remove > 0; i--)
+                {
+                    Cell c = cells[i];
+                    if (c == null || !SameName(c.name, n)) continue;
+                    int r = Mathf.Min(remove, c.amount);
+                    c.amount -= r; remove -= r;
+                    if (c.amount <= 0) cells[i] = null;
+                }
+            }
+        }
+        while (cells.Count > 0 && cells[cells.Count - 1] == null) cells.RemoveAt(cells.Count - 1);
+        return cells;
     }
 
     // ---------------------------------------------------------------- the picture on the cursor

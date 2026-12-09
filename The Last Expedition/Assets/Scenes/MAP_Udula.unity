@@ -4105,6 +4105,43 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 8105360566472981462, guid: 5503e1a647e8b6e4b8e2fbee5f1f3425, type: 3}
   m_PrefabInstance: {fileID: 15986856}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &15993460 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1856215922181386092, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
+  m_PrefabInstance: {fileID: 563691905}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &15993463
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 15993460}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f94b8917a0b73543884667a9a66e85d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RockSplash
+  ocean: {fileID: 654821749}
+  pointSpacing: 1.5
+  faceTheWaves: 1
+  shelteredSplash: 0.25
+  activeDistance: 150
+  power: 1
+  height: 1
+  fullSplashRiseSpeed: 1.2
+  minimumSplash: 0.15
+  cooldown: {x: 1.5, y: 3.5}
+  color: {r: 1, g: 1, b: 1, a: 1}
+  matchSceneLight: 1
+  wind: {x: 0, y: 0}
+  column: 1
+  jets: 1
+  droplets: 1
+  mist: 1
+  baseFoam: 1
+  ripples: 1
+  showGizmos: 1
 --- !u!1 &16080435 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 4402940031058328520, guid: aa8ce2649d6b1f048be567244fab483e, type: 3}
@@ -57374,7 +57411,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 1856215922181386092, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1289546132}
   m_SourcePrefab: {fileID: 100100000, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
 --- !u!4 &244436818 stripped
 Transform:
@@ -91094,7 +91134,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 1856215922181386092, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1811372293}
   m_SourcePrefab: {fileID: 100100000, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
 --- !u!4 &363503157 stripped
 Transform:
@@ -108657,7 +108700,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 1856215922181386092, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2093580007}
   m_SourcePrefab: {fileID: 100100000, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
 --- !u!4 &438708720 stripped
 Transform:
@@ -112814,6 +112860,135 @@ MonoBehaviour:
   swingTriggerParameter: AxeSwing
   idleSpeedParameter: AxeIdleSpeed
   swingSpeedParameter: AxeSwingSpeed
+--- !u!114 &456900518
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 456900509}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6266823b98ccb54c8649ee9123c21fe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerBreath
+  dayTemperature: 27
+  nightTemperature: 6
+  temperatureChangeMinutes: 1.5
+  manualTemperature: 0
+  temperature: 20
+  breath: 1
+  breathShowsBelow: 12
+  breathFullAt: 0
+  breathPeriod: {x: 3.8, y: 1.1}
+  breathOpacity: 0.28
+  breathColor: {r: 0.92, g: 0.95, b: 1, a: 1}
+  nightVisibility: 0.35
+  sweat: 1
+  hotAbove: 30
+  sweatDropsPerSecond: 5
+  sweatColor: {r: 0.9, g: 0.95, b: 1, a: 0.7}
+  sprintSpeed: 6
+  secondsToExhaust: 10
+  secondsToRecover: 8
+  matchSceneLight: 1
+--- !u!114 &456900519
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 456900509}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa8c362f141672c42a1b4a1621f13645, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerFootsteps
+  amount: 1
+  walkSpeed: 3.5
+  sprintSpeed: 7.5
+  sprintBoost: 3
+  landingBursts: 1
+  takeoffBursts: 1
+  minFallHeight: 0.35
+  biggestRingFallHeight: 6
+  ringSize: 1
+  keywordRules:
+  - keyword: mud
+    surface: 2
+  - keyword: swamp
+    surface: 2
+  - keyword: grass
+    surface: 3
+  - keyword: moss
+    surface: 3
+  - keyword: lawn
+    surface: 3
+  - keyword: sand
+    surface: 0
+  - keyword: beach
+    surface: 0
+  - keyword: dune
+    surface: 0
+  - keyword: dirt
+    surface: 1
+  - keyword: soil
+    surface: 1
+  - keyword: earth
+    surface: 1
+  - keyword: forest
+    surface: 1
+  - keyword: ground
+    surface: 1
+  - keyword: path
+    surface: 1
+  - keyword: rock
+    surface: 4
+  - keyword: stone
+    surface: 4
+  - keyword: marble
+    surface: 4
+  - keyword: gravel
+    surface: 4
+  - keyword: pebble
+    surface: 4
+  - keyword: cliff
+    surface: 4
+  - keyword: concrete
+    surface: 4
+  layerOverrides: []
+  wetSandHeight: 0.6
+  mudHeight: 0.4
+  groundLayers:
+    serializedVersion: 2
+    m_Bits: 4294967291
+  dustPaleness: 0.3
+  grassColor: {r: 0.36, g: 0.52, b: 0.2, a: 1}
+  matchSceneLight: 1
+  showSurfaceLabel: 0
+--- !u!114 &456900520
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 456900509}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5548671cc627f0f48a689f6f52e8250f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerWetness
+  ocean: {fileID: 0}
+  dryTime: 5
+  dripsPerSecond: 150
+  runShake: 0.6
+  dropSize: {x: 0.012, y: 0.028}
+  dropLifetime: {x: 0.35, y: 0.8}
+  dropColor: {r: 0.86, g: 0.94, b: 1, a: 0.75}
+  matchSceneLight: 1
+  groundSplashes: 1
+  maxDrops: 800
+  showWetParts: 1
 --- !u!1001 &456920912
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -121535,8 +121710,8 @@ Transform:
   m_GameObject: {fileID: 483931057}
   serializedVersion: 2
   m_LocalRotation: {x: -0.052335896, y: 0, z: 0, w: 0.9986295}
-  m_LocalPosition: {x: 7.821, y: -8.5605, z: 121.5039}
-  m_LocalScale: {x: 162.42891, y: 1, z: 128.4984}
+  m_LocalPosition: {x: 0, y: -21.4, z: 0}
+  m_LocalScale: {x: 400, y: 1, z: 400}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 654821752}
@@ -122648,7 +122823,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 1856215922181386092, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 757201752}
   m_SourcePrefab: {fileID: 100100000, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
 --- !u!4 &491060816 stripped
 Transform:
@@ -124726,7 +124904,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 1856215922181386092, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1385963360}
   m_SourcePrefab: {fileID: 100100000, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
 --- !u!4 &500765671 stripped
 Transform:
@@ -141230,6 +141411,43 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 1022670646009577758, guid: 12fa74c8ecc2b684290069c3b464a5c3, type: 3}
   m_PrefabInstance: {fileID: 556441384}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &557597226 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1856215922181386092, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
+  m_PrefabInstance: {fileID: 719867313}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &557597229
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 557597226}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f94b8917a0b73543884667a9a66e85d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RockSplash
+  ocean: {fileID: 654821749}
+  pointSpacing: 1.5
+  faceTheWaves: 1
+  shelteredSplash: 0.25
+  activeDistance: 150
+  power: 1
+  height: 1
+  fullSplashRiseSpeed: 1.2
+  minimumSplash: 0.15
+  cooldown: {x: 1.5, y: 3.5}
+  color: {r: 1, g: 1, b: 1, a: 1}
+  matchSceneLight: 1
+  wind: {x: 0, y: 0}
+  column: 1
+  jets: 1
+  droplets: 1
+  mist: 1
+  baseFoam: 1
+  ripples: 1
+  showGizmos: 1
 --- !u!1 &558071083
 GameObject:
   m_ObjectHideFlags: 0
@@ -142036,7 +142254,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 1856215922181386092, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1026661861}
   m_SourcePrefab: {fileID: 100100000, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
 --- !u!4 &560527700 stripped
 Transform:
@@ -143517,7 +143738,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 1856215922181386092, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 15993463}
   m_SourcePrefab: {fileID: 100100000, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
 --- !u!4 &563691906 stripped
 Transform:
@@ -167358,6 +167582,7 @@ MonoBehaviour:
   minImpactSpeed: 1.2
   sinkingDrag: 3
   depth: 20
+  seabedDepthApplied: 20
   underwaterColor: {r: 0.07, g: 0.34, b: 0.42, a: 1}
   underwaterDeepColor: {r: 0.01, g: 0.07, b: 0.13, a: 1}
   deepColorAt: 25
@@ -185187,7 +185412,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 1856215922181386092, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 557597229}
   m_SourcePrefab: {fileID: 100100000, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
 --- !u!4 &719867314 stripped
 Transform:
@@ -199105,6 +199333,43 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4634278965703964079, guid: 95a028388aa073840a9e79bc218fe830, type: 3}
   m_PrefabInstance: {fileID: 756948612}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &757201749 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1856215922181386092, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
+  m_PrefabInstance: {fileID: 491060815}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &757201752
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 757201749}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f94b8917a0b73543884667a9a66e85d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RockSplash
+  ocean: {fileID: 654821749}
+  pointSpacing: 1.5
+  faceTheWaves: 1
+  shelteredSplash: 0.25
+  activeDistance: 150
+  power: 1
+  height: 1
+  fullSplashRiseSpeed: 1.2
+  minimumSplash: 0.15
+  cooldown: {x: 1.5, y: 3.5}
+  color: {r: 1, g: 1, b: 1, a: 1}
+  matchSceneLight: 1
+  wind: {x: 0, y: 0}
+  column: 1
+  jets: 1
+  droplets: 1
+  mist: 1
+  baseFoam: 1
+  ripples: 1
+  showGizmos: 1
 --- !u!1 &757327664
 GameObject:
   m_ObjectHideFlags: 0
@@ -210370,6 +210635,43 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4886975914107829440, guid: 790537e7273564b4390256bceea76955, type: 3}
   m_PrefabInstance: {fileID: 798393389}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &798427573 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1856215922181386092, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
+  m_PrefabInstance: {fileID: 2062828874}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &798427576
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 798427573}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f94b8917a0b73543884667a9a66e85d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RockSplash
+  ocean: {fileID: 654821749}
+  pointSpacing: 1.5
+  faceTheWaves: 1
+  shelteredSplash: 0.25
+  activeDistance: 150
+  power: 1
+  height: 1
+  fullSplashRiseSpeed: 1.2
+  minimumSplash: 0.15
+  cooldown: {x: 1.5, y: 3.5}
+  color: {r: 1, g: 1, b: 1, a: 1}
+  matchSceneLight: 1
+  wind: {x: 0, y: 0}
+  column: 1
+  jets: 1
+  droplets: 1
+  mist: 1
+  baseFoam: 1
+  ripples: 1
+  showGizmos: 1
 --- !u!1 &800304737
 GameObject:
   m_ObjectHideFlags: 0
@@ -211209,6 +211511,15 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 64fffdd0e7333d94aa1ed8ef6462ec14, type: 3}
       insertIndex: -1
       addedObject: {fileID: 456900517}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 64fffdd0e7333d94aa1ed8ef6462ec14, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 456900520}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 64fffdd0e7333d94aa1ed8ef6462ec14, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 456900519}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 64fffdd0e7333d94aa1ed8ef6462ec14, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 456900518}
   m_SourcePrefab: {fileID: 100100000, guid: 64fffdd0e7333d94aa1ed8ef6462ec14, type: 3}
 --- !u!4 &803600185 stripped
 Transform:
@@ -251256,7 +251567,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 1856215922181386092, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1514853093}
   m_SourcePrefab: {fileID: 100100000, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
 --- !u!4 &927301528 stripped
 Transform:
@@ -281284,6 +281598,43 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.5, y: 7.5235386, z: 5.0469084}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &1026661858 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1856215922181386092, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
+  m_PrefabInstance: {fileID: 560527699}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1026661861
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1026661858}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f94b8917a0b73543884667a9a66e85d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RockSplash
+  ocean: {fileID: 654821749}
+  pointSpacing: 1.5
+  faceTheWaves: 1
+  shelteredSplash: 0.25
+  activeDistance: 150
+  power: 1
+  height: 1
+  fullSplashRiseSpeed: 1.2
+  minimumSplash: 0.15
+  cooldown: {x: 1.5, y: 3.5}
+  color: {r: 1, g: 1, b: 1, a: 1}
+  matchSceneLight: 1
+  wind: {x: 0, y: 0}
+  column: 1
+  jets: 1
+  droplets: 1
+  mist: 1
+  baseFoam: 1
+  ripples: 1
+  showGizmos: 1
 --- !u!1001 &1026702964
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -284243,7 +284594,7 @@ MonoBehaviour:
   fogSunsetBlend: 0.6
   fogDensityMultiplier: 5
   transitionProgress: 1
-  secondsUntilNextChange: 398.62048
+  secondsUntilNextChange: 209.85956
 --- !u!114 &1035551873
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -286886,6 +287237,43 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 0f58e423cfb7f4c44a8273c00891484e, type: 3}
   m_PrefabInstance: {fileID: 1046277931}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1046346914 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1856215922181386092, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
+  m_PrefabInstance: {fileID: 1668365219}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1046346917
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1046346914}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f94b8917a0b73543884667a9a66e85d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RockSplash
+  ocean: {fileID: 654821749}
+  pointSpacing: 1.5
+  faceTheWaves: 1
+  shelteredSplash: 0.25
+  activeDistance: 150
+  power: 1
+  height: 1
+  fullSplashRiseSpeed: 1.2
+  minimumSplash: 0.15
+  cooldown: {x: 1.5, y: 3.5}
+  color: {r: 1, g: 1, b: 1, a: 1}
+  matchSceneLight: 1
+  wind: {x: 0, y: 0}
+  column: 1
+  jets: 1
+  droplets: 1
+  mist: 1
+  baseFoam: 1
+  ripples: 1
+  showGizmos: 1
 --- !u!1 &1047355050 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 5412082684462182165, guid: 95a028388aa073840a9e79bc218fe830, type: 3}
@@ -326615,6 +327003,43 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.5, y: 7.1870766, z: 4.013585}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &1218059458 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1856215922181386092, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
+  m_PrefabInstance: {fileID: 1755012568}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1218059461
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1218059458}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f94b8917a0b73543884667a9a66e85d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RockSplash
+  ocean: {fileID: 654821749}
+  pointSpacing: 1.5
+  faceTheWaves: 1
+  shelteredSplash: 0.25
+  activeDistance: 150
+  power: 1
+  height: 1
+  fullSplashRiseSpeed: 1.2
+  minimumSplash: 0.15
+  cooldown: {x: 1.5, y: 3.5}
+  color: {r: 1, g: 1, b: 1, a: 1}
+  matchSceneLight: 1
+  wind: {x: 0, y: 0}
+  column: 1
+  jets: 1
+  droplets: 1
+  mist: 1
+  baseFoam: 1
+  ripples: 1
+  showGizmos: 1
 --- !u!1 &1218083504
 GameObject:
   m_ObjectHideFlags: 0
@@ -344955,6 +345380,43 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 1412345250345558603, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
   m_PrefabInstance: {fileID: 1289269649}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1289546129 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1856215922181386092, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
+  m_PrefabInstance: {fileID: 244436817}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1289546132
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1289546129}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f94b8917a0b73543884667a9a66e85d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RockSplash
+  ocean: {fileID: 654821749}
+  pointSpacing: 1.5
+  faceTheWaves: 1
+  shelteredSplash: 0.25
+  activeDistance: 150
+  power: 1
+  height: 1
+  fullSplashRiseSpeed: 1.2
+  minimumSplash: 0.15
+  cooldown: {x: 1.5, y: 3.5}
+  color: {r: 1, g: 1, b: 1, a: 1}
+  matchSceneLight: 1
+  wind: {x: 0, y: 0}
+  column: 1
+  jets: 1
+  droplets: 1
+  mist: 1
+  baseFoam: 1
+  ripples: 1
+  showGizmos: 1
 --- !u!1001 &1289556576
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -364569,7 +365031,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 1856215922181386092, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1413171330}
   m_SourcePrefab: {fileID: 100100000, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
 --- !u!4 &1362550665 stripped
 Transform:
@@ -369954,6 +370419,43 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 1412345250345558603, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
   m_PrefabInstance: {fileID: 1385466002}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1385963357 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1856215922181386092, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
+  m_PrefabInstance: {fileID: 500765670}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1385963360
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1385963357}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f94b8917a0b73543884667a9a66e85d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RockSplash
+  ocean: {fileID: 654821749}
+  pointSpacing: 1.5
+  faceTheWaves: 1
+  shelteredSplash: 0.25
+  activeDistance: 150
+  power: 1
+  height: 1
+  fullSplashRiseSpeed: 1.2
+  minimumSplash: 0.15
+  cooldown: {x: 1.5, y: 3.5}
+  color: {r: 1, g: 1, b: 1, a: 1}
+  matchSceneLight: 1
+  wind: {x: 0, y: 0}
+  column: 1
+  jets: 1
+  droplets: 1
+  mist: 1
+  baseFoam: 1
+  ripples: 1
+  showGizmos: 1
 --- !u!1001 &1386035529
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -376077,6 +376579,43 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 886248586143215776, guid: 35d2c8b6a06a2214683342caa9a76707, type: 3}
   m_PrefabInstance: {fileID: 1411712773}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1413171327 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1856215922181386092, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
+  m_PrefabInstance: {fileID: 1362550664}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1413171330
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1413171327}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f94b8917a0b73543884667a9a66e85d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RockSplash
+  ocean: {fileID: 654821749}
+  pointSpacing: 1.5
+  faceTheWaves: 1
+  shelteredSplash: 0.25
+  activeDistance: 150
+  power: 1
+  height: 1
+  fullSplashRiseSpeed: 1.2
+  minimumSplash: 0.15
+  cooldown: {x: 1.5, y: 3.5}
+  color: {r: 1, g: 1, b: 1, a: 1}
+  matchSceneLight: 1
+  wind: {x: 0, y: 0}
+  column: 1
+  jets: 1
+  droplets: 1
+  mist: 1
+  baseFoam: 1
+  ripples: 1
+  showGizmos: 1
 --- !u!1001 &1413532547
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -404720,6 +405259,43 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.5, y: 7.127016, z: 4.855262}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &1514853090 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1856215922181386092, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
+  m_PrefabInstance: {fileID: 927301527}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1514853093
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1514853090}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f94b8917a0b73543884667a9a66e85d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RockSplash
+  ocean: {fileID: 654821749}
+  pointSpacing: 1.5
+  faceTheWaves: 1
+  shelteredSplash: 0.25
+  activeDistance: 150
+  power: 1
+  height: 1
+  fullSplashRiseSpeed: 1.2
+  minimumSplash: 0.15
+  cooldown: {x: 1.5, y: 3.5}
+  color: {r: 1, g: 1, b: 1, a: 1}
+  matchSceneLight: 1
+  wind: {x: 0, y: 0}
+  column: 1
+  jets: 1
+  droplets: 1
+  mist: 1
+  baseFoam: 1
+  ripples: 1
+  showGizmos: 1
 --- !u!1001 &1514984085
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -407835,6 +408411,80 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.5, y: 7.1904526, z: 5.346429}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &1525264389
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1525264391}
+  - component: {fileID: 1525264390}
+  m_Layer: 0
+  m_Name: Particle FX
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1525264390
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1525264389}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6974be439adf36f4b9ffc5e9e676b7d3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ShorelineFoam
+  ocean: {fileID: 654821749}
+  scanSpacing: 1.5
+  activeRadius: 70
+  edgeSearchDistance: 8
+  foamLine: 1
+  linePerMetre: 0.8
+  lineSize: {x: 1.6, y: 3.2}
+  lineLifetime: {x: 1.8, y: 3.5}
+  foam: 1
+  foamPerMetre: 0.35
+  foamOnRunUp: 2.5
+  foamBandWidth: 1.5
+  foamSize: {x: 0.9, y: 2}
+  foamLifetime: {x: 2.5, y: 5}
+  foamColor: {r: 1, g: 1, b: 1, a: 0.9}
+  matchSceneLight: 1
+  followWater: 0.85
+  dryFadeSpeed: 2
+  softEdge: 0.35
+  maxFoam: 1000
+  foamMaterial: {fileID: 0}
+  spray: 1
+  sprayPerMetre: 1.5
+  spraySize: {x: 0.03, y: 0.1}
+  sprayLifetime: {x: 0.5, y: 1.1}
+  sprayUpSpeed: {x: 1, y: 2.8}
+  sprayColor: {r: 0.92, g: 0.97, b: 1, a: 0.8}
+  maxSpray: 800
+  sprayMaterial: {fileID: 0}
+  showShorelineGizmos: 1
+--- !u!4 &1525264391
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1525264389}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1525411765
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -443902,7 +444552,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 1856215922181386092, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1046346917}
   m_SourcePrefab: {fileID: 100100000, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
 --- !u!4 &1668365220 stripped
 Transform:
@@ -464629,7 +465282,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 1856215922181386092, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1218059461}
   m_SourcePrefab: {fileID: 100100000, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
 --- !u!4 &1755012569 stripped
 Transform:
@@ -478625,6 +479281,43 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 886248586143215776, guid: 35d2c8b6a06a2214683342caa9a76707, type: 3}
   m_PrefabInstance: {fileID: 1811349281}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1811372290 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1856215922181386092, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
+  m_PrefabInstance: {fileID: 363503156}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1811372293
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1811372290}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f94b8917a0b73543884667a9a66e85d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RockSplash
+  ocean: {fileID: 654821749}
+  pointSpacing: 1.5
+  faceTheWaves: 1
+  shelteredSplash: 0.25
+  activeDistance: 150
+  power: 1
+  height: 1
+  fullSplashRiseSpeed: 1.2
+  minimumSplash: 0.15
+  cooldown: {x: 1.5, y: 3.5}
+  color: {r: 1, g: 1, b: 1, a: 1}
+  matchSceneLight: 1
+  wind: {x: 0, y: 0}
+  column: 1
+  jets: 1
+  droplets: 1
+  mist: 1
+  baseFoam: 1
+  ripples: 1
+  showGizmos: 1
 --- !u!1001 &1811627481
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -494912,6 +495605,43 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 0f58e423cfb7f4c44a8273c00891484e, type: 3}
   m_PrefabInstance: {fileID: 1878642036}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1878886857 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1856215922181386092, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
+  m_PrefabInstance: {fileID: 2006942357}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1878886860
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1878886857}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f94b8917a0b73543884667a9a66e85d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RockSplash
+  ocean: {fileID: 654821749}
+  pointSpacing: 1.5
+  faceTheWaves: 1
+  shelteredSplash: 0.25
+  activeDistance: 150
+  power: 1
+  height: 1
+  fullSplashRiseSpeed: 1.2
+  minimumSplash: 0.15
+  cooldown: {x: 1.5, y: 3.5}
+  color: {r: 1, g: 1, b: 1, a: 1}
+  matchSceneLight: 1
+  wind: {x: 0, y: 0}
+  column: 1
+  jets: 1
+  droplets: 1
+  mist: 1
+  baseFoam: 1
+  ripples: 1
+  showGizmos: 1
 --- !u!1001 &1879204428
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -528386,7 +529116,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 1856215922181386092, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1878886860}
   m_SourcePrefab: {fileID: 100100000, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
 --- !u!4 &2006942358 stripped
 Transform:
@@ -540694,7 +541427,10 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 1856215922181386092, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 798427576}
   m_SourcePrefab: {fileID: 100100000, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
 --- !u!4 &2062828875 stripped
 Transform:
@@ -547257,6 +547993,43 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4886975914107829440, guid: 790537e7273564b4390256bceea76955, type: 3}
   m_PrefabInstance: {fileID: 2093558604}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &2093580004 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1856215922181386092, guid: dda9eeff8dbbad74e9c6a0849c5cf2cb, type: 3}
+  m_PrefabInstance: {fileID: 438708719}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &2093580007
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2093580004}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f94b8917a0b73543884667a9a66e85d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RockSplash
+  ocean: {fileID: 654821749}
+  pointSpacing: 1.5
+  faceTheWaves: 1
+  shelteredSplash: 0.25
+  activeDistance: 150
+  power: 1
+  height: 1
+  fullSplashRiseSpeed: 1.2
+  minimumSplash: 0.15
+  cooldown: {x: 1.5, y: 3.5}
+  color: {r: 1, g: 1, b: 1, a: 1}
+  matchSceneLight: 1
+  wind: {x: 0, y: 0}
+  column: 1
+  jets: 1
+  droplets: 1
+  mist: 1
+  baseFoam: 1
+  ripples: 1
+  showGizmos: 1
 --- !u!1001 &2093959570
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -561670,3 +562443,4 @@ SceneRoots:
   - {fileID: 1949757667}
   - {fileID: 431215941}
   - {fileID: 3488017}
+  - {fileID: 1525264391}

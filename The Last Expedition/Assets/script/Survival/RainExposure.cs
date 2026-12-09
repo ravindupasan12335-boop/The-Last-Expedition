@@ -31,6 +31,7 @@ public class RainExposure : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void AddToPlayer()
     {
+        SceneBoot.Every(AddToPlayer);   // also for the map loaded from the main menu
         var p = FindAnyObjectByType<Cube_Player_Movement>();
         if (p != null && p.GetComponent<RainExposure>() == null) p.gameObject.AddComponent<RainExposure>();
     }

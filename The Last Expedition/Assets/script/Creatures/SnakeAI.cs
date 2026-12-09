@@ -73,7 +73,7 @@ public class SnakeAI : MonoBehaviour
     [Header("Chase")]
     [Tooltip("After threatening for Chase Delay seconds, it slithers after a player who stays within Calm Range " +
              "but out of strike reach.")]
-    public bool chase = true;
+    [HideInInspector] public bool chase = false;   // not used any more: snakes never follow the player
     [Tooltip("Seconds it rears up and hisses before it comes after the player.")]
     [Min(0f)] public float chaseDelay = 0.6f;
     [Tooltip("Chase speed in body-lengths per second (1 ≈ 2.5 m/s for the scale-1 snake). Slower than a walking player.")]
@@ -301,23 +301,14 @@ public class SnakeAI : MonoBehaviour
                 // Stepped into the attack zone: strike straight away (once facing), then every Attack Cooldown.
                 if (dist <= StrikeStartRange && off <= strikeFacingAngle && Time.time >= nextStrikeTime)
                     StartStrike(p, dist);
-                // Out of reach but still close: after a short threat, slither after them.
-                else if (chase && dist > StrikeStartRange + 0.3f && Time.time - stateSince >= chaseDelay && !TooFarFromHome)
-                    SetState(State.Chase);
+                // Out of reach: it stays where it is and keeps threatening. Snakes never follow the player;
+                // they keep to their own wander area (Wander Radius around where they started).
                 break;
             }
 
             case State.Chase:
-            {
-                if (dist > calmRange || TooFarFromHome) { SetState(State.Idle); break; }
-                if (dist <= StrikeStartRange) { SetState(State.Ready); break; }   // rear up and strike
-                float off = Face(p.position - transform.position, fleeTurnSpeed);
-                float target = ChaseTopSpeed * Mathf.Lerp(0.35f, 1f, Mathf.Clamp01(1f - off / 120f));
-                moveSpeed = Mathf.MoveTowards(moveSpeed, target, ChaseTopSpeed / fleeAccelerationTime * Time.deltaTime);
-                Slither(moveSpeed);
-                SyncAnimSpeed();
+                SetState(State.Idle);   // snakes never chase (see Ready)
                 break;
-            }
 
             case State.Strike:
                 UpdateStrike(p);

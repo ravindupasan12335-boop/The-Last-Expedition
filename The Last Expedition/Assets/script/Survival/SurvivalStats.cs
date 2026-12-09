@@ -142,6 +142,7 @@ public class SurvivalStats : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void CreateIfMissing()
     {
+        SceneBoot.Every(CreateIfMissing);   // also for the map loaded from the main menu
         if (FindAnyObjectByType<SurvivalStats>() != null) return;
         var p = FindAnyObjectByType<Cube_Player_Movement>();
         if (p != null) p.gameObject.AddComponent<SurvivalStats>();
