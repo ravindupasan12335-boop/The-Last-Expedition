@@ -95,7 +95,7 @@ public class PlayerHUDBridge : MonoBehaviour
 
     void LateUpdate()
     {
-        if (canvas != null) canvas.enabled = !MenuHud.Covering;
+        if (canvas != null) canvas.enabled = !MenuHud.HideHud;
         UpdateStats();
         UpdateTool();
         UpdateGains();

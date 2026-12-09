@@ -639,7 +639,7 @@ public class SerpentBossAI : MonoBehaviour
 
     void OnGUI()
     {
-        if (state == State.Hidden || (state == State.Dead && stateTime > 4f) || Event.current.type != EventType.Repaint) return;
+        if (MenuHud.CinematicHidden || state == State.Hidden || (state == State.Dead && stateTime > 4f) || Event.current.type != EventType.Repaint) return;
         shown = Mathf.MoveTowards(shown, health / maxHealth, Time.unscaledDeltaTime * 0.6f);
         float w = Mathf.Min(720f, Screen.width * 0.6f), h = 16f, x = (Screen.width - w) * 0.5f, y = 54f;
         nameStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 22, fontStyle = FontStyle.Bold };

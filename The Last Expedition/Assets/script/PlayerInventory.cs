@@ -822,7 +822,7 @@ public class PlayerInventory : MonoBehaviour
 
     void OnGUI()
     {
-        if (!showHud || MenuHud.Covering) return;   // the menu's blurred background shows it instead
+        if (!showHud || MenuHud.HideHud) return;   // the menu's blurred background shows it instead
         const float w = 110f, h = 34f, gap = 6f;
         float total = SlotCount * w + (SlotCount - 1) * gap;
         float x = (Screen.width - total) * 0.5f;

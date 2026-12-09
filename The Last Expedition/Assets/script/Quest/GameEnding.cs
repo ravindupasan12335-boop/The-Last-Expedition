@@ -8,7 +8,7 @@ using UnityEngine.Video;
 /// <summary>
 /// THE END of the game. Put on the "Game Ending Point" object (Tools > The Last Expedition > Game Ending >
 /// Add / Move Ending Point To Scene View). After the second walkie-talkie call (RadioQuest.SignalTwo) the quest
-/// tracker says "Reach the pick-up point"; when the player walks into Radius here:
+/// tracker starts the quest "Return to the beach"; when the player walks into Radius here:
 ///   1) the screen flashes white and fades to black (the game freezes),
 ///   2) the loading screen (same as New Game) shows while the final cutscene loads,
 ///   3) the final cutscene plays (hold Space / Enter / left mouse to skip),

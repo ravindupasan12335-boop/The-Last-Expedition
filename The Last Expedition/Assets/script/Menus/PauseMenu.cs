@@ -19,6 +19,10 @@ public class PauseMenu : MonoBehaviour
 
     public static bool IsPaused { get; private set; }
 
+    // Over the HUD, story messages (450-500) and loading screens (1000-1100), under the death screen (31000).
+    // Must stay below 30000: TMP dropdown lists open at sorting order 30000 and have to show over the settings window.
+    const int CanvasOrder = 2000, SettingsOrder = 2001;
+
     Canvas canvas;
     CanvasGroup group;
     RectTransform mainPanel;
@@ -55,7 +59,7 @@ public class PauseMenu : MonoBehaviour
         designed = UseDesignedScreen();
         if (!designed)
         {
-            canvas = MenuUI.Canvas("Pause Canvas", 30000, transform);
+            canvas = MenuUI.Canvas("Pause Canvas", CanvasOrder, transform);
             group = canvas.gameObject.AddComponent<CanvasGroup>();
             Build();
         }
@@ -71,7 +75,7 @@ public class PauseMenu : MonoBehaviour
         go.name = "Pause Canvas";
         canvas = go.GetComponent<Canvas>();
         if (canvas == null) { Destroy(go); return false; }
-        canvas.sortingOrder = 30000;
+        canvas.sortingOrder = CanvasOrder;
         group = go.GetComponent<CanvasGroup>();
         if (group == null) group = go.AddComponent<CanvasGroup>();
         MenuUI.EnsureEventSystem();
@@ -292,7 +296,7 @@ public class PauseMenu : MonoBehaviour
     {
         if (settings != null) return;
         mainPanel.gameObject.SetActive(false);
-        settings = DesignedSettings.Open(transform, 30001, CloseSettings);
+        settings = DesignedSettings.Open(transform, SettingsOrder, CloseSettings);
         if (settings == null) settings = SettingsPanel.Create(canvas.transform, CloseSettings).gameObject;
     }
 

@@ -38,7 +38,7 @@ public static class RadioQuest
     public const string SignalOne = "walkie_signal_1";
     public const string SignalTwo = "walkie_signal_2";
     public const string EndingReached = "ending_reached";   // GameEnding: the player reached the pick-up point (THE END)
-    public const string RadioQuestTitle = "RESTORE THE RADIO", CallQuestTitle = "ANSWER THE CALL";
+    public const string RadioQuestTitle = "RESTORE THE RADIO", CallQuestTitle = "ANSWER THE CALL", BeachQuestTitle = "RETURN TO THE BEACH";
 
     static readonly HashSet<string> done = new HashSet<string>();
 
@@ -58,6 +58,12 @@ public static class RadioQuest
 
     /// <summary>Every ticked key (for saving).</summary>
     public static IEnumerable<string> DoneKeys => done;
+
+    /// <summary>New game / loading a save: forget every ticked key (the statics outlive scene loads).</summary>
+    public static void ResetProgress() => done.Clear();
+
+    /// <summary>Save games: tick these keys again without the 'objective done' messages.</summary>
+    public static void Restore(IEnumerable<string> keys) { if (keys != null) foreach (string k in keys) if (!string.IsNullOrEmpty(k)) done.Add(k); }
 
     // ------------------------------------------------------------------ the stages
     public enum Kind { Item, Flag }
@@ -111,8 +117,9 @@ public static class RadioQuest
             Do("Answer the call (walkie-talkie in hand)", SignalOne) } },
         new Stage { quest = CallQuestTitle, title = "Find the second signal", where = "Follow the static on the walkie-talkie", objectives = new[] {
             Do("Answer the call (walkie-talkie in hand)", SignalTwo) } },
-        new Stage { quest = CallQuestTitle, title = "Reach the pick-up point", where = "the pick-up point Base Camp gave you", objectives = new[] {
-            Do("Get to the pick-up point", EndingReached) } },
+        // ---- quest 3 (after Base Camp's second call): back to the shore, where the rescue team will land (GameEnding point)
+        new Stage { quest = BeachQuestTitle, title = "Head back to the beach", where = "The shore where you woke up - Base Camp's team is coming for you there", objectives = new[] {
+            Do("Get to the pick-up point on the beach", EndingReached) } },
     };
 
     /// <summary>First stage index of the quest that stage s belongs to, and how many stages that quest has.</summary>
@@ -272,6 +279,8 @@ public class RadioQuestTracker : MonoBehaviour
     public static bool Discovered { get; private set; }
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetDiscovered() => Discovered = false;
+    /// <summary>New game / save games.</summary>
+    public static void SetDiscovered(bool on) => Discovered = on;
     RadioQuestPart[] questParts;
     bool near;
 
@@ -290,6 +299,7 @@ public class RadioQuestTracker : MonoBehaviour
     string shownState = "";
     bool hidden;
     float nextRefresh, finishedAt = -1f;
+    int lastStage = -1;
     CanvasGroup group;
 
     public static void SpawnIfNeeded()
@@ -418,9 +428,11 @@ public class RadioQuestTracker : MonoBehaviour
                 if (counter == null) counter = FindAnyObjectByType<InventoryItemCounter>();
             }
             CheckNear();
-            int before = RadioQuest.CurrentStage;
             RadioQuest.Refresh(counter);
             int now = RadioQuest.CurrentStage;
+            // compare with the stage shown last time: a walkie call or a repair ticks its key outside Refresh
+            int before = lastStage < 0 ? now : lastStage;
+            lastStage = now;
             if (Discovered && now > before && before < RadioQuest.Stages.Length)
                 BuildingPlacer.ShowMessage(now >= RadioQuest.Stages.Length ? "Quest complete: " + RadioQuest.Stages[before].quest
                     : RadioQuest.Stages[now].quest != RadioQuest.Stages[before].quest
@@ -432,9 +444,9 @@ public class RadioQuestTracker : MonoBehaviour
         bool finished = RadioQuest.CurrentStage >= RadioQuest.Stages.Length;
         if (finished && finishedAt < 0f) finishedAt = Time.unscaledTime;
         float fade = finished ? Mathf.Clamp01(1f - (Time.unscaledTime - finishedAt - 6f) / 2f) : 1f;   // fades away 6 s after the end
-        canvas.enabled = !MenuHud.Covering;
+        canvas.enabled = !MenuHud.HideHud;
         bool away = !finished && RadioQuest.Stages[RadioQuest.CurrentStage].quest != RadioQuest.RadioQuestTitle;   // quest 2 is out in the world
-        bool showPanel = (near || away) && !hidden && fade > 0f && !TempleQuest.PanelVisible;   // the temple quest has the corner while it shows
+        bool showPanel = (near || away) && !hidden && fade > 0f && !TempleQuest.PanelVisible && !AreaQuest.PanelVisible;   // the temple / an area quest has the corner while it shows
         if (away && canvas.enabled && Time.unscaledTime >= nextSignal) { nextSignal = Time.unscaledTime + 0.25f; UpdateSignalLine(); }
         if (panel.gameObject.activeSelf != showPanel) panel.gameObject.SetActive(showPanel);
         group.alpha = fade;

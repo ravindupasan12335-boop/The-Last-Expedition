@@ -64,7 +64,7 @@ public class RainExposure : MonoBehaviour
     void OnGUI()
     {
         // soaked = the HUD's cold icon; this line only says when a roof is keeping the rain off you
-        if (!(IsSheltered && ShelterObject.RainNow() >= minRain)) return;
+        if (MenuHud.CinematicHidden || !(IsSheltered && ShelterObject.RainNow() >= minRain)) return;
         if (style == null) style = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
         float k = Screen.height / 1080f;
         style.fontSize = Mathf.RoundToInt(18 * k);

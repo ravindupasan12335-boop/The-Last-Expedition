@@ -225,6 +225,15 @@ public class RadioRepairStep : MonoBehaviour, IInteractable
         if (!string.IsNullOrEmpty(doneMessage)) BuildingPlacer.ShowMessage(doneMessage, messageSeconds);
     }
 
+    /// <summary>Save games: puts the finished look back (hides / shows / slides / turns) without using items or messages.</summary>
+    public void ShowDone()
+    {
+        foreach (GameObject g in hide) if (g != null) g.SetActive(false);
+        foreach (GameObject g in show) if (g != null) g.SetActive(true);
+        foreach (Transform t in slide) if (t != null) t.position += slideBy;
+        if (rotate != null && Mathf.Abs(rotateDegrees) > 0.01f) rotate.Rotate(rotateAxis, rotateDegrees, Space.Self);
+    }
+
     /// <summary>"spanner|wrench" -> "Spanner", "ducttape" -> "Duct Tape".</summary>
     public static string Pretty(string words)
     {

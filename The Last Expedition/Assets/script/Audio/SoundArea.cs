@@ -96,6 +96,14 @@ public class SoundArea : MonoBehaviour
     public bool PlayerInside { get; private set; }
     public bool Triggered { get; private set; }
 
+    bool voiceRunning;
+    /// <summary>A voice line (or the in-order voice clips) is still playing.</summary>
+    public bool VoiceBusy => voiceRunning || (voice != null && voice.isPlaying);
+    /// <summary>Stops the area from playing its voice by itself (something else, e.g. the wake-up intro, plays it).</summary>
+    public void HoldBack() => Triggered = true;
+    /// <summary>Plays the voice now and marks it played.</summary>
+    public void PlayVoiceNow() { Triggered = true; PlayVoice(); }
+
     Transform player;
     InventoryItemCounter counter;
     int itemBaseline = -1;
@@ -270,7 +278,7 @@ public class SoundArea : MonoBehaviour
 
     public void PlayVoice()
     {
-        if (playInOrder) { StopAllCoroutines(); StartCoroutine(PlayVoiceInOrder()); return; }
+        if (playInOrder) { StopAllCoroutines(); voiceRunning = true; StartCoroutine(PlayVoiceInOrder()); return; }
         AudioClip c = PickClip();
         float length = c != null ? c.length : 0f;
         if (c != null)
@@ -325,6 +333,7 @@ public class SoundArea : MonoBehaviour
             voice.Play();
             while (voice != null && voice.isPlaying) yield return null;   // next one after this one ends
         }
+        voiceRunning = false;
     }
 
     bool ItemPicked()

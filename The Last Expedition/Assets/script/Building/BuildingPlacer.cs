@@ -30,6 +30,11 @@ public class BuildingPlacer : MonoBehaviour
     static string message;
     static float messageUntil;
 
+    // Enter Play Mode Options keep statics between plays: without this, a message from the end of the last play
+    // (e.g. a memory chip pick-up) came back at the start of the next one, because Time.unscaledTime starts at 0 again.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStatics() { instance = null; message = null; messageUntil = 0f; }
+
     BuildRecipe recipe;
     GameObject currentPreview;
     float currentRotationY;
@@ -61,6 +66,9 @@ public class BuildingPlacer : MonoBehaviour
     {
         instance = this;
     }
+
+    /// <summary>A centre message is on screen right now.</summary>
+    public static bool MessageShowing => message != null && Time.unscaledTime < messageUntil;
 
     /// <summary>Short text in the middle of the screen for a moment.</summary>
     public static void ShowMessage(string text, float seconds = 2.5f)
@@ -295,6 +303,7 @@ public class BuildingPlacer : MonoBehaviour
 
     void OnGUI()
     {
+        if (MenuHud.CinematicHidden) return;
         if (hintStyle == null)
         {
             hintStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, wordWrap = true };

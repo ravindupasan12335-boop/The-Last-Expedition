@@ -7,6 +7,11 @@ using UnityEngine;
 /// </summary>
 public class ThirdPerson_Camera : MonoBehaviour
 {
+    /// <summary>Extra look (degrees: x = left/right, y = down/up) on top of the player's view, e.g. the wake-up intro looking around.</summary>
+    public static Vector2 LookOffset;
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetLookOffset() => LookOffset = Vector2.zero;
+
     [Header("Target & Framing")]
     public Transform target;
     [Tooltip("Used only when the character has no Humanoid head bone: eye point above the player's feet.")]
@@ -276,7 +281,7 @@ public class ThirdPerson_Camera : MonoBehaviour
         else
         {
             // Follow the player's heading directly: smoothing yaw here would make the view lag behind the body.
-            transform.rotation = Quaternion.Euler(fpPitch, yaw + faceYawOffset + firstPersonYawOffset, 0f);
+            transform.rotation = Quaternion.Euler(Mathf.Clamp(fpPitch + LookOffset.y, -89f, 89f), yaw + faceYawOffset + firstPersonYawOffset + LookOffset.x, 0f);
         }
     }
 

@@ -21,7 +21,7 @@ public class CrosshairUI : MonoBehaviour
 
     void OnGUI()
     {
-        if (pixelTex == null || MenuHud.AnyOpen) return;   // no crosshair over the backpack / crafting book
+        if (pixelTex == null || MenuHud.AnyOpen || MenuHud.CinematicHidden) return;   // no crosshair over the backpack / crafting book
 
         float cx = Screen.width * 0.5f;
         float cy = Screen.height * 0.5f;

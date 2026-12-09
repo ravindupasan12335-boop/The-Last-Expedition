@@ -131,7 +131,7 @@ public class InteractHighlighter : MonoBehaviour
     void LateUpdate()
     {
         GameObject now = null;
-        if (Cursor.lockState == CursorLockMode.Locked && Time.timeScale > 0f) now = player.LookTarget();
+        if (Cursor.lockState == CursorLockMode.Locked && Time.timeScale > 0f && !MenuHud.CinematicHidden) now = player.LookTarget();
         if (now != target) Pick(now);
         if (target == null || draws.Count == 0) { Show(false); return; }
 

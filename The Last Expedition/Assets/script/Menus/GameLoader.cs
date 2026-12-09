@@ -27,6 +27,8 @@ public class GameLoader : MonoBehaviour
     public static void NewGame(string scene, VideoClip[] clips, bool skippable, float volume, float holdSeconds)
     {
         if (Busy) return;
+        GameProgress.ResetForNewGame();   // a second play-through mustn't start with the first one's story done
+        WakeUpIntro.SkipNext = false;
         var go = new GameObject("Game Loader");
         DontDestroyOnLoad(go);
         var l = go.AddComponent<GameLoader>();

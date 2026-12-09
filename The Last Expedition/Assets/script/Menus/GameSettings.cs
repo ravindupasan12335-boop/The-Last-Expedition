@@ -33,6 +33,8 @@ public static class GameSettings
     public static int AntiAliasing { get => I("AA", 1); set => S("AA", value); }
     public static bool PostProcessing { get => I("PostFx", 1) == 1; set => S("PostFx", value ? 1 : 0); }
     public static bool AmbientOcclusion { get => I("SSAO", 1) == 1; set => S("SSAO", value ? 1 : 0); }
+    /// <summary>Camera motion blur (a personal choice, not part of the quality presets). Needs Post Processing on.</summary>
+    public static bool MotionBlurOn { get => I("MotionBlur", 0) == 1; set => S("MotionBlur", value ? 1 : 0); }
     public static int Textures { get => I("Textures", 0); set => S("Textures", value); }
     public static int ViewDistance { get => I("ViewDist", 1); set => S("ViewDist", value); }
     public static int GrassAmount { get => I("Grass", 2); set => S("Grass", value); }
@@ -79,7 +81,7 @@ public static class GameSettings
     public static void ResetAll()
     {
         foreach (string k in new[] { "Preset", "RenderScale", "Shadows", "AA", "PostFx", "SSAO", "Textures", "ViewDist", "Grass",
-                                     "GrassDist", "DisplayMode", "Resolution", "VSync", "FpsLimit", "ShowFps", "Fov", "Master", "MouseSens" })
+                                     "GrassDist", "DisplayMode", "Resolution", "VSync", "FpsLimit", "ShowFps", "Fov", "Master", "MouseSens", "MotionBlur" })
             PlayerPrefs.DeleteKey("TLE.Gfx." + k);
         SoundMusic.MusicVolume = 1f;
         SoundSettings.SubtitlesOn = true;
@@ -149,6 +151,7 @@ public static class GameSettings
 
         foreach (Camera c in Camera.allCameras) ApplyCamera(c);
         ApplyControls();
+        ApplyMotionBlur();
 
         AudioListener.volume = MasterVolume;
         PerformanceOverlay.SetVisible(ShowFps);
@@ -184,6 +187,34 @@ public static class GameSettings
         if (c != Camera.main) return;
         if (!baseFov.ContainsKey(c)) baseFov[c] = c.fieldOfView;
         c.fieldOfView = FieldOfView > 1f ? FieldOfView : baseFov[c];
+    }
+
+    // ------------------------------------------------------------------ motion blur
+
+    static Volume effectsVolume;
+    static MotionBlur motionBlur;
+
+    /// <summary>A global volume (kept across scenes) whose Motion Blur override follows the setting.</summary>
+    static void ApplyMotionBlur()
+    {
+        if (!Application.isPlaying) return;
+        if (effectsVolume == null || motionBlur == null)
+        {
+            var go = new GameObject("Settings Effects Volume");
+            UnityEngine.Object.DontDestroyOnLoad(go);
+            effectsVolume = go.AddComponent<Volume>();
+            effectsVolume.isGlobal = true;
+            effectsVolume.priority = 50f;
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            profile.name = "Settings Effects";
+            motionBlur = profile.Add<MotionBlur>(true);
+            motionBlur.mode.Override(MotionBlurMode.CameraOnly);
+            motionBlur.quality.Override(MotionBlurQuality.Medium);
+            motionBlur.intensity.Override(0.4f);
+            motionBlur.clamp.Override(0.05f);
+            effectsVolume.profile = profile;
+        }
+        motionBlur.active = MotionBlurOn;
     }
 
     /// <summary>The camera's own field of view (before the setting).</summary>
