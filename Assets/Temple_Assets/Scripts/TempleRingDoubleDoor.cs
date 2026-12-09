@@ -51,6 +51,13 @@ public class TempleRingDoubleDoor : MonoBehaviour
     public AudioClip openSound;
     public AudioClip closeSound;
     [Range(0f, 1f)] public float volume = 1f;
+    [Tooltip("Opening: one leaf swings open, then the other (timed by First Leaf / Second Leaf instead of Open Speed), " +
+             "to match an opening sound that has the two doors one after the other.")]
+    public bool leavesOneByOne = false;
+    [Tooltip("Seconds after the opening starts when the first leaf starts and finishes moving.")]
+    public Vector2 firstLeaf = new Vector2(0.1f, 4.3f);
+    [Tooltip("Seconds after the opening starts when the second leaf starts and finishes moving.")]
+    public Vector2 secondLeaf = new Vector2(6.1f, 10.6f);
 
     [Header("Source (filled in automatically)")]
     [Tooltip("The carving on its own (made by Tools > Temple > Fix Ruins Gate Door).")]
@@ -96,7 +103,21 @@ public class TempleRingDoubleDoor : MonoBehaviour
     {
         if (Mathf.Approximately(target < 0f ? openAmount : target, t)) return;
         target = t;
-        if (clip != null && Application.isPlaying) AudioSource.PlayClipAtPoint(clip, transform.position, volume);
+        // at the doorway (this object sits in the middle of the round wall, far from its opening)
+        if (clip != null && Application.isPlaying) TempleAudio.PlayAt(clip, TempleAudio.DoorPoint(this), volume);
+        if (Application.isPlaying && leavesOneByOne && t > 0.5f && openAmount < 0.01f) openStarted = Time.time;   // timed opening
+        else openStarted = -1f;
+    }
+
+    float openStarted = -1f;
+
+    // How far each leaf is open (0..1): together, or one after the other while a timed opening runs
+    float LeafAmount(int i)
+    {
+        if (openStarted < 0f) return openAmount;
+        Vector2 w = i == 0 ? firstLeaf : secondLeaf;
+        float k = Mathf.Clamp01((Time.time - openStarted - w.x) / Mathf.Max(0.05f, w.y - w.x));
+        return Mathf.SmoothStep(0f, 1f, k);
     }
 
     void OnEnable() { target = -1f; Rebuild(); }
@@ -111,7 +132,12 @@ public class TempleRingDoubleDoor : MonoBehaviour
     void Update()
     {
         if (dirty) Rebuild();
-        if (Application.isPlaying && target >= 0f)
+        if (Application.isPlaying && openStarted >= 0f)
+        {
+            openAmount = Mathf.Min(LeafAmount(0), LeafAmount(1));                 // timed opening, one leaf then the other
+            if (openAmount >= 1f) openStarted = -1f;
+        }
+        else if (Application.isPlaying && target >= 0f)
             openAmount = Mathf.MoveTowards(openAmount, target, openSpeed / Mathf.Max(1f, openAngle) * Time.deltaTime);
         ApplySwing();
     }
@@ -120,7 +146,7 @@ public class TempleRingDoubleDoor : MonoBehaviour
     {
         for (int i = 0; i < 2; i++)
             if (leaves[i] != null)
-                leaves[i].localRotation = Quaternion.AngleAxis(swing[i] * openAngle * openAmount, Vector3.up) * baseRot[i];
+                leaves[i].localRotation = Quaternion.AngleAxis(swing[i] * openAngle * LeafAmount(i), Vector3.up) * baseRot[i];
     }
 
     [ContextMenu("Rebuild")]

@@ -4,7 +4,7 @@ public class DayNightCycle : MonoBehaviour
 {
     [Header("Durations (In Minutes)")]
     [SerializeField] private float dayDurationMinutes = 20f;
-    [SerializeField] private float nightDurationMinutes = 10f;
+    [SerializeField] private float nightDurationMinutes = 15f;
 
     [Header("Scene References")]
     [SerializeField] private Light directionalLight;
@@ -80,6 +80,25 @@ public class DayNightCycle : MonoBehaviour
 
     private float cycleTimer;
 
+    // ---- For the weather (and anything else that plans around the day) ----
+    /// <summary>Seconds of daytime, of night, and of the whole day.</summary>
+    public float DayLength => DaySeconds;
+    public float NightLength => NightSeconds;
+    public float CycleLength => TotalSeconds;
+    /// <summary>Seconds since this day began (0 = dawn).</summary>
+    public float CycleTime => cycleTimer;
+    /// <summary>Which day it is (0 = the first day). Goes up by one at every dawn.</summary>
+    public int DayNumber { get; private set; }
+
+    /// <summary>Change the day and night lengths (minutes), keeping the same time of day.</summary>
+    public void SetDurations(float dayMinutes, float nightMinutes)
+    {
+        float progress = CycleProgress;
+        dayDurationMinutes = Mathf.Max(0.05f, dayMinutes);
+        nightDurationMinutes = Mathf.Max(0.05f, nightMinutes);
+        cycleTimer = progress * TotalSeconds;
+    }
+
     /// <summary>Where the day is (0 = sunrise, day until the day fraction, then night). Used by sleeping and saving.</summary>
     public void SetCycleProgress(float progress)
     {
@@ -146,7 +165,8 @@ public class DayNightCycle : MonoBehaviour
 
     private void Update()
     {
-        cycleTimer = (cycleTimer + Time.deltaTime) % TotalSeconds;
+        cycleTimer += Time.deltaTime;
+        if (cycleTimer >= TotalSeconds) { cycleTimer %= TotalSeconds; DayNumber++; }
         CycleProgress = cycleTimer / TotalSeconds;
 
         if (CycleProgress < DayFraction)

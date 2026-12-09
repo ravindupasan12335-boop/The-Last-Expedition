@@ -355,10 +355,11 @@ public static class MenuSound
         }
     }
 
-    public static void Click() { var c = MenuTheme.Current.clickSound; if (c) Src.PlayOneShot(c, MenuTheme.Current.uiSoundVolume); }
+    public static void Click() { if (UIAudio.Handles) return; var c = MenuTheme.Current.clickSound; if (c) Src.PlayOneShot(c, MenuTheme.Current.uiSoundVolume); }
 
     public static void Hover()
     {
+        if (UIAudio.Handles) return;   // UIAudio plays the menu sounds now
         var c = MenuTheme.Current.hoverSound;
         if (!c || Time.unscaledTime - lastHover < 0.05f) return;
         lastHover = Time.unscaledTime;

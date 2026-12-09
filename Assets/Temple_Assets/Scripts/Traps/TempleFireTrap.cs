@@ -387,7 +387,7 @@ public class TempleFireTrap : MonoBehaviour, ITempleTrap
                                         flameMaterial, showFlamesOnPlayer, playerBurningLoop, volume);
         if (Time.time < nextTick) return;
         nextTick = Time.time + 1f / ticksPerSecond;
-        stats.Damage(stats.maxHealth * flameDamagePercent / 100f);
+        stats.Damage(stats.maxHealth * flameDamagePercent / 100f, DamageKind.Fire);
         if (burnTickSounds != null && burnTickSounds.Length > 0)
         {
             var clip = burnTickSounds[Random.Range(0, burnTickSounds.Length)];

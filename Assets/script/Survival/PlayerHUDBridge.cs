@@ -87,6 +87,7 @@ public class PlayerHUDBridge : MonoBehaviour
             nr.sizeDelta = new Vector2(260f, 34f);
         }
         MakeOxygenPopUp();
+        HotbarHUD.Create(transform);   // the 4 hand slots at the bottom middle
         // the old bars: still updated by SurvivalStats, just not shown
         foreach (PlayerStatusHUD old in FindObjectsByType<PlayerStatusHUD>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             old.gameObject.SetActive(false);
@@ -94,7 +95,7 @@ public class PlayerHUDBridge : MonoBehaviour
 
     void LateUpdate()
     {
-        if (canvas != null) canvas.enabled = !MenuHud.Covering;
+        if (canvas != null) canvas.enabled = !MenuHud.HideHud;
         UpdateStats();
         UpdateTool();
         UpdateGains();
@@ -347,6 +348,7 @@ public class PlayerHUDBridge : MonoBehaviour
 
     void ShowGain(string name, int amount)
     {
+        PlayerAudio.Pickup(); // item pick-up sound
         if (gainRoot == null) MakeGainRoot();
         if (gainRoot == null) return;
         foreach (var g in gains)

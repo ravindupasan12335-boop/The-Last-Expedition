@@ -145,6 +145,7 @@ public class CraftingJournalBridge : MonoBehaviour
 
     void ChooseBookmark(Bookmark mark)
     {
+        UIAudio.PageFlip(); // flipping to the bookmark
         bookmark = mark;
         bookmarkChosen = true;
         PaintBookmarks();

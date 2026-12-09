@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class TreeRegrowAnchor : MonoBehaviour
@@ -22,6 +23,7 @@ public class TreeRegrowAnchor : MonoBehaviour
 
     private HarvestablePalmTree activeTree;
     private Coroutine regrowCoroutine;
+    private int regrowCount;
 
     private void Start()
     {
@@ -49,13 +51,15 @@ public class TreeRegrowAnchor : MonoBehaviour
 
     public void NotifyTreeChopped(GameObject spawnedStump)
     {
-        activeTree = null;
-
+        // Only one regrowth at a time: a second call while one is already counting down is ignored
+        // (its stump is removed so nothing is left behind).
         if (regrowCoroutine != null)
         {
-            StopCoroutine(regrowCoroutine);
+            if (spawnedStump != null) Destroy(spawnedStump);
+            return;
         }
 
+        activeTree = null;
         regrowCoroutine = StartCoroutine(RegrowRoutine(spawnedStump));
     }
 
@@ -84,6 +88,16 @@ public class TreeRegrowAnchor : MonoBehaviour
             return;
         }
 
+        // Never stack a second tree (with its own coconuts) on a tree that is still standing here.
+        if (activeTree != null)
+        {
+            Debug.LogWarning($"{name}: a tree is still standing here, so no new tree was grown.", this);
+            return;
+        }
+
+        regrowCount++;
+        if (animateGrowth) Debug.Log($"{name}: tree regrown (#{regrowCount}).", this);
+
         HarvestablePalmTree newTree = Instantiate(treePrefab, transform.position, transform.rotation);
         // Same size as the tree that was planted here: the Tree Brush scales the anchor, so the
         // regrown tree gets the prefab's own scale times the anchor's scale.
@@ -95,6 +109,11 @@ public class TreeRegrowAnchor : MonoBehaviour
         {
             StartCoroutine(AnimateTreeGrowth(newTree));
         }
+        else if (animateGrowth)
+        {
+            Physics.SyncTransforms();
+            IgnoreLooseItemsInside(newTree);
+        }
     }
 
     private IEnumerator AnimateTreeGrowth(HarvestablePalmTree tree)
@@ -103,6 +122,17 @@ public class TreeRegrowAnchor : MonoBehaviour
 
         Vector3 targetScale = tree.transform.localScale;
         Vector3 startScale = targetScale * 0.05f;
+
+        // Switch off EVERY collider while it grows, the hanging coconuts' too. Otherwise the coconuts
+        // rise up through the coconuts, sticks and leaves the old tree dropped here and fling them
+        // into the canopy, so they keep raining down.
+        var grownColliders = new List<Collider>();
+        foreach (Collider col in tree.GetComponentsInChildren<Collider>())
+        {
+            if (!col.enabled) continue;
+            col.enabled = false;
+            grownColliders.Add(col);
+        }
 
         tree.SetInteractable(false);
         tree.transform.localScale = startScale;
@@ -121,8 +151,42 @@ public class TreeRegrowAnchor : MonoBehaviour
         if (tree != null)
         {
             tree.transform.localScale = targetScale;
+            foreach (Collider col in grownColliders)
+            {
+                if (col != null) col.enabled = true;
+            }
             Physics.SyncTransforms();
             tree.SetInteractable(true);
+            IgnoreLooseItemsInside(tree);
+        }
+    }
+
+    /// <summary>
+    /// Loose things lying where the new tree just appeared (old coconuts, sticks, leaves) would be shot out
+    /// of its colliders by the physics engine. Let them stay where they are instead: the new tree's
+    /// colliders simply ignore anything that was already inside them.
+    /// </summary>
+    private static void IgnoreLooseItemsInside(HarvestablePalmTree tree)
+    {
+        if (tree == null) return;
+
+        foreach (Collider treeCol in tree.GetComponentsInChildren<Collider>())
+        {
+            if (!treeCol.enabled || treeCol.isTrigger) continue;
+
+            Bounds b = treeCol.bounds;
+            foreach (Collider other in Physics.OverlapBox(b.center, b.extents, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (other == null || other.transform.IsChildOf(tree.transform)) continue;
+                Rigidbody body = other.attachedRigidbody;
+                if (body == null || body.isKinematic) continue; // ground, rocks, buildings: not loose
+
+                if (Physics.ComputePenetration(treeCol, treeCol.transform.position, treeCol.transform.rotation,
+                                               other, other.transform.position, other.transform.rotation, out _, out _))
+                {
+                    Physics.IgnoreCollision(treeCol, other, true);
+                }
+            }
         }
     }
 

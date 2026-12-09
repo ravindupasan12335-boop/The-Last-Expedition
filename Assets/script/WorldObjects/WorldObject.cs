@@ -94,6 +94,7 @@ public abstract class WorldObject : MonoBehaviour
         if (IsBroken) return;
         if ((damagedBy & CurrentHitSource) == 0) return;   // this weapon / thing can't hurt it (Damaged By)
         HitsTaken += amount;
+        NatureAudio.Hit(this, point); // chop sound of this kind of tree / bush cut
 
         SpawnEffect(hitEffect, point, direction);
         PlaySound(hitSound, point);
@@ -147,8 +148,11 @@ public abstract class WorldObject : MonoBehaviour
                 }
             }
         }
-        Destroy(gameObject);
+        RemoveAfterBreak();
     }
+
+    /// <summary>The broken object goes away. A branch can keep it instead (trees hide and grow back later).</summary>
+    protected virtual void RemoveAfterBreak() => Destroy(gameObject);
 
     /// <summary>Called by FirstPersonViewModel when the axe swing hits this object.</summary>
     protected virtual void OnAxeHit(RaycastHit hit)

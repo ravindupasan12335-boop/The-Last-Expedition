@@ -226,6 +226,7 @@ public class SpearObject : WorldObject       // ": WorldObject" puts it in the d
 
         flying = true;
         flightTime = 0f;
+        ProjectileTrailFX.Attach(transform, () => flying); // faint air trail while it flies
         rb.useGravity = false; // our own gravity (Gravity Scale) while flying
         rb.angularVelocity = Vector3.zero;
 
@@ -235,6 +236,8 @@ public class SpearObject : WorldObject       // ": WorldObject" puts it in the d
         transform.rotation = r;
         if (throwSpeedMultiplier != 1f) rb.AddForce(dir * force * (throwSpeedMultiplier - 1f), ForceMode.Impulse);
         PlaySound(throwSound, transform.position);
+        ToolAudio.SpearThrow(transform.position);
+        PlayerAudio.Effort();
     }
 
     // ---------------------------------------------------------------- stab attack
@@ -248,6 +251,7 @@ public class SpearObject : WorldObject       // ": WorldObject" puts it in the d
         stabT = 0f;
         stabHitDone = false;
         PlaySound(stabSound, transform.position);
+        PlayerAudio.Effort();
         return true;
     }
 
@@ -323,6 +327,8 @@ public class SpearObject : WorldObject       // ": WorldObject" puts it in the d
                 h.rigidbody.AddForceAtPosition(ray.direction * stabPush, h.point, ForceMode.Impulse);
             h.collider.SendMessageUpwards("OnSpearHit", h, SendMessageOptions.DontRequireReceiver);
             PlaySound(stabHitSound, h.point);
+            ToolAudio.SpearHit(h.collider, h.point); // flesh, metal, wood or ground
+            HitFX.MeleeHit(h, ray.origin, ray.direction, 1f, true); // blood, sparks, chips or dust
             break;
         }
     }
@@ -400,6 +406,8 @@ public class SpearObject : WorldObject       // ": WorldObject" puts it in the d
             ItemDurability.Wear(gameObject);   // a thrown hit wears it too
             if (collision.rigidbody != null && !collision.rigidbody.isKinematic && impactPush > 0f)
                 collision.rigidbody.AddForceAtPosition(dir * impactPush, contact.point, ForceMode.Impulse);
+            HitFX.Hit(collision.collider, contact.point, contact.normal, dir, Mathf.Clamp(speed / Mathf.Max(1f, minStickSpeed * 1.5f), 0.4f, 1.3f)); // thrown impact
+            ToolAudio.SpearHit(collision.collider, contact.point);
         }
 
         // Stick in if it hit tip-first, fast enough, on a stickable layer.

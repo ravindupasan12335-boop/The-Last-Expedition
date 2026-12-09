@@ -308,7 +308,7 @@ public class CookingSkewer : MonoBehaviour
 
     void OnGUI()
     {
-        if (Time.unscaledTime > barUntil || !liftable.IsHeld) return;
+        if (Time.unscaledTime > barUntil || !liftable.IsHeld || MenuHud.CinematicHidden) return;
         const float w = 240f, h = 14f;
         float x = (Screen.width - w) * 0.5f, y = Screen.height * 0.5f + 46f;
         Texture2D tex = Texture2D.whiteTexture;

@@ -5,7 +5,11 @@ public enum WeatherType
 {
     Cloudy,
     DarkCloudy,
-    Rainy
+    Rainy,
+    // The daily storms (WeatherDirector picks at most one a day)
+    Rain,           // rain, no thunder
+    DryThunder,     // thunder and lightning, no rain
+    Thunderstorm    // thunder and lightning with rain
 }
 
 /// <summary>
@@ -134,6 +138,58 @@ public class WeatherProfile
             rainIntensity = 0f,
             lightningPerMinute = 0f
         };
+    }
+
+    /// <summary>Steady rain under a grey sky, no thunder.</summary>
+    public static WeatherProfile DefaultRain()
+    {
+        var p = DefaultRainy();
+        p.cloudDarkness = 0.7f;
+        p.overcast = 0.8f;
+        p.sunLightMultiplier = 0.38f;
+        p.ambientMultiplier = 0.72f;
+        p.fogDensity = 0.009f;
+        p.rainIntensity = 0.8f;
+        p.lightningPerMinute = 0f;
+        return p;
+    }
+
+    /// <summary>Heavy black clouds, thunder and lightning, but no rain falls.</summary>
+    public static WeatherProfile DefaultDryThunder()
+    {
+        var p = DefaultDarkCloudy();
+        p.lowCloudCoverage = 0.9f;
+        p.lowCloudDensity = 2.8f;
+        p.cloudDarkness = 0.85f;
+        p.cloudDarkColor = new Color(0.18f, 0.19f, 0.23f);
+        p.windSpeedMultiplier = 2.6f;
+        p.overcast = 0.8f;
+        p.starVisibility = 0f;
+        p.sunDiscVisibility = 0.05f;
+        p.moonDiscVisibility = 0.1f;
+        p.sunLightMultiplier = 0.35f;
+        p.ambientMultiplier = 0.65f;
+        p.lightDesaturation = 0.6f;
+        p.fogDensity = 0.005f;
+        p.rainIntensity = 0f;
+        p.lightningPerMinute = 4f;
+        return p;
+    }
+
+    /// <summary>The full storm: the darkest sky, heavy rain, frequent lightning.</summary>
+    public static WeatherProfile DefaultThunderstorm()
+    {
+        var p = DefaultRainy();
+        p.cloudDarkness = 0.95f;
+        p.cloudDarkColor = new Color(0.15f, 0.16f, 0.19f);
+        p.windSpeedMultiplier = 3.2f;
+        p.overcast = 0.92f;
+        p.sunLightMultiplier = 0.22f;
+        p.ambientMultiplier = 0.55f;
+        p.fogDensity = 0.015f;
+        p.rainIntensity = 1f;
+        p.lightningPerMinute = 6f;
+        return p;
     }
 
     public static WeatherProfile DefaultRainy()

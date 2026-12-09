@@ -85,12 +85,9 @@ MonoBehaviour:
   description: A cherry tree heavy with fruit. Chop it for wood; the fruit falls when it shakes.
   breakable: 1
   hitsToBreak: 6
+  damagedBy: 15
   spawnOnBreak:
-  - {fileID: 1209023380794479880, guid: 09b3bfd96fd3c5446a660911d59be627, type: 3}
-  - {fileID: 5460374858043851059, guid: f59dcd7c8cd55a840adb6d9c5e117292, type: 3}
-  - {fileID: 6942627920883582636, guid: 4f10e895c7986fa45a5941deba4ab019, type: 3}
-  - {fileID: 6210700194918276971, guid: 5eb417287f05b664f9973ec4bf289654, type: 3}
-  - {fileID: 8409496556055897084, guid: cd012b0d313915746a371a0269936c92, type: 3}
+  - {fileID: 4611178625822869543, guid: d560f67df573cc843b5c9073a2e65900, type: 3}
   spawnCount: {x: 2, y: 4}
   spawnScatter: 1.2
   spawnBurstSpeed: 2
@@ -117,10 +114,16 @@ MonoBehaviour:
   fallWhenChopped: 1
   fallMass: 150
   fallPush: 4
+  landingBounce: 3
+  landSound: {fileID: 0}
   timeOnGround: 1
   fallSound: {fileID: 0}
   woodItem: Wood
   woodAmount: {x: 3, y: 5}
+  woodPrefab: {fileID: 0}
+  regrows: 1
+  regrowMinutes: {x: 50, y: 60}
+  regrowGrowSeconds: 2
   fruitPrefab: {fileID: 8661786180068548572, guid: 9f95f9a44ca2d4a4fb577678b05c25b2, type: 3}
   fruitsOnBreak: {x: 6, y: 10}
   fruitChancePerHit: 0.5

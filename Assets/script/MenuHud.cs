@@ -12,7 +12,7 @@ public static class MenuHud
     static readonly HashSet<Object> covered = new HashSet<Object>();
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void ResetStatics() { open.Clear(); covered.Clear(); }
+    static void ResetStatics() { open.Clear(); covered.Clear(); CinematicHidden = false; }
 
     public static void Opened(Object menu) { if (menu != null) open.Add(menu); }
     public static void Covered(Object menu) { if (menu != null) { open.Add(menu); covered.Add(menu); } }
@@ -23,4 +23,10 @@ public static class MenuHud
 
     /// <summary>A menu shows its blurred background: don't draw the hotbar over it.</summary>
     public static bool Covering { get { covered.RemoveWhere(o => o == null); return covered.Count > 0; } }
+
+    /// <summary>Cinematic mode (Backspace): the HUD is hidden but the game plays on (sounds, pick-ups as normal).</summary>
+    public static bool CinematicHidden;
+
+    /// <summary>Don't draw HUD pieces: a menu covers them or cinematic mode hides them.</summary>
+    public static bool HideHud => CinematicHidden || Covering;
 }

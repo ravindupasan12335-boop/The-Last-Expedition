@@ -63,7 +63,9 @@ This is a first-person jungle survival game made in Unity 6.6 (6000.6.0f1) with 
   - Drinking and filling need `WaterSource.OpenWater()`, so you can't drink by looking at land inside a water box.
   - The Canteen fills at fresh water and becomes an Empty Canteen when drunk.
 - **PlayerOxygen** handles drowning and the vignette. **PlayerFallDamage** handles fall damage. **RainExposure** affects stamina only.
-- **SaveSystem** saves per scene: `HasSave(scene)`, `LoadScene(scene)` and `Load()`. It saves the hand slot and bag tools with their durability. Quest progress is **not** saved yet.
+- **SaveSystem** saves per scene: `HasSave(scene)`, `LoadScene(scene)` and `Load()`. It saves the hand slot and bag tools with their durability, plus radio/walkie quest keys (repaired radio parts are put back), area quest keys, facility found, voice lines heard and autosave milestones. Temple keys in slots and world items are not saved.
+- **GameProgress.ResetForNewGame()** clears the story statics (they outlive scene loads). GameLoader.NewGame, the death-screen restart and loading a save call it.
+- **StoryAutoSave** saves once each at: new game (after the wake-up intro), facility found, swamp, temple, after the 2nd walkie call. It waits until the player is grounded, out of menus and not in a call.
 
 ### Inventory and crafting
 - Systems:
@@ -159,7 +161,6 @@ This is a first-person jungle survival game made in Unity 6.6 (6000.6.0f1) with 
 ---
 
 ## 6. Known gaps and to-dos
-- Quest progress isn't saved yet.
 - There are no drink, splash or gasp sounds; their AudioClip fields are empty.
 - No Sound Areas, Fog Areas or Nature Scans are placed in MAP_Udula yet.
 - `MAP.unity` still has old item names ("Meat"/"Fried Meat").

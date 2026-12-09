@@ -120,6 +120,7 @@ public class BushObject : WorldObject, IInteractable
         if (counter == null) { Debug.LogWarning("BushObject: no InventoryItemCounter in the scene.", this); return; }
 
         int want = Random.Range(Mathf.Min(fibersPerGather.x, fibersPerGather.y), Mathf.Max(fibersPerGather.x, fibersPerGather.y) + 1);
+        PlayerAudio.MutePickup();   // harvesting a bush sounds like the bush, not like grabbing an item
         int added = counter.AddItem(fiberItem, Mathf.Max(1, want));
         if (added <= 0)
         {
@@ -127,7 +128,9 @@ public class BushObject : WorldObject, IInteractable
             return;
         }
 
-        PlaySound(gatherSound, transform.position);
+        if (gatherSound != null) PlaySound(gatherSound, transform.position);
+        else if (gatherer != null) NatureAudio.BushCut(GetBounds().center);   // by hand (F): the bush-break sound (tool hits already play it)
+        if (gatherer != null) PlantCutFX.Pluck(this);   // leaf bits when picked by hand (axe / machete hits get theirs from HitFX)
         GathersLeft--;
         Debug.Log($"[Inventory] Gathered {fiberItem} x{added} from {displayName} ({GathersLeft} gathers left)", this);
 

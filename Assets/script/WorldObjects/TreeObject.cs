@@ -44,8 +44,94 @@ public class TreeObject : WorldObject
              "None at all = the wood goes straight into the inventory when it comes down.")]
     public GameObject woodPrefab;
 
+    [Header("Tree: Regrow")]
+    [Tooltip("Grows back where it stood after being chopped down (like the palm trees).")]
+    public bool regrows = true;
+    [Tooltip("Minutes before it grows back, random between X and Y for every tree.")]
+    public Vector2 regrowMinutes = new Vector2(50f, 60f);
+    [Tooltip("Seconds the new tree takes to grow up to full size.")]
+    public float regrowGrowSeconds = 2f;
+
     bool falling;
     bool woodGiven;
+
+    // How the tree stood before it was chopped, to put it back exactly like that when it regrows.
+    bool homeSaved, hadBody, bodyKinematic, bodyCollides;
+    Vector3 homePos, homeScale;
+    Quaternion homeRot, visualRot;
+    GameObject[] homeDrops;
+    Collider[] homeColliders;
+    bool[] colliderOn;
+    Renderer[] homeRenderers;
+    bool[] rendererOn;
+
+    protected virtual void Awake() => SaveHome();
+
+    void SaveHome()
+    {
+        homePos = transform.position;
+        homeRot = transform.rotation;
+        homeScale = transform.localScale;
+        if (transform.childCount > 0) visualRot = transform.GetChild(0).localRotation;
+        homeDrops = spawnOnBreak != null ? (GameObject[])spawnOnBreak.Clone() : null;
+        homeColliders = GetComponentsInChildren<Collider>(true);
+        colliderOn = System.Array.ConvertAll(homeColliders, c => c.enabled);
+        homeRenderers = GetComponentsInChildren<Renderer>(true);
+        rendererOn = System.Array.ConvertAll(homeRenderers, r => r.enabled);
+        hadBody = TryGetComponent(out Rigidbody rb);
+        if (hadBody) { bodyKinematic = rb.isKinematic; bodyCollides = rb.detectCollisions; }
+        homeSaved = true;
+    }
+
+    /// <summary>Chopped down: instead of being deleted, the tree hides and grows back later.</summary>
+    protected override void RemoveAfterBreak()
+    {
+        if (!regrows || !homeSaved) { base.RemoveAfterBreak(); return; }
+        foreach (Renderer r in homeRenderers) if (r != null) r.enabled = false;
+        foreach (Collider c in homeColliders) if (c != null) c.enabled = false;
+        StartCoroutine(RegrowLater());
+    }
+
+    IEnumerator RegrowLater()
+    {
+        float minutes = Random.Range(Mathf.Min(regrowMinutes.x, regrowMinutes.y), Mathf.Max(regrowMinutes.x, regrowMinutes.y));
+        yield return new WaitForSeconds(Mathf.Max(0f, minutes * 60f));
+        while (PlayerTooClose()) yield return new WaitForSeconds(5f);   // never grow up inside the player
+
+        // Back to how it stood, unchopped.
+        transform.SetPositionAndRotation(homePos, homeRot);
+        if (transform.childCount > 0) transform.GetChild(0).localRotation = visualRot;
+        HitsTaken = 0;
+        IsBroken = false;
+        falling = false;
+        woodGiven = false;
+        spawnOnBreak = homeDrops != null ? (GameObject[])homeDrops.Clone() : null;
+        if (TryGetComponent(out Rigidbody rb))
+        {
+            if (!hadBody) Destroy(rb);   // the fall added it (fruit trees)
+            else { rb.isKinematic = bodyKinematic; rb.detectCollisions = bodyCollides; }
+        }
+
+        // Grow up from the ground, then become solid again.
+        for (int i = 0; i < homeRenderers.Length; i++) if (homeRenderers[i] != null) homeRenderers[i].enabled = rendererOn[i];
+        for (float t = 0f; t < regrowGrowSeconds; t += Time.deltaTime)
+        {
+            transform.localScale = homeScale * Mathf.Lerp(0.05f, 1f, Mathf.SmoothStep(0f, 1f, t / regrowGrowSeconds));
+            yield return null;
+        }
+        transform.localScale = homeScale;
+        for (int i = 0; i < homeColliders.Length; i++) if (homeColliders[i] != null) homeColliders[i].enabled = colliderOn[i];
+        Debug.Log($"[World] {displayName} grew back", this);
+    }
+
+    bool PlayerTooClose()
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return false;
+        Vector3 d = cam.transform.position - homePos;
+        d.y = 0f;
+        return d.sqrMagnitude < 4f * 4f;
+    }
 
     void Reset()
     {
@@ -133,6 +219,7 @@ public class TreeObject : WorldObject
     {
         falling = true;
         PlaySound(fallSound, transform.position);
+        WoodChopFX.TreeFalls(gameObject); // leaves shower off the canopy as it falls
         if (TryGetComponent(out Rigidbody rb)) { rb.isKinematic = true; rb.detectCollisions = false; }
         foreach (Collider c in GetComponentsInChildren<Collider>()) c.enabled = false;   // don't shove the player around
 

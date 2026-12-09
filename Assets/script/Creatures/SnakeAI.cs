@@ -25,7 +25,7 @@ using UnityEngine.Events;
 [RequireComponent(typeof(Rigidbody))]
 public class SnakeAI : MonoBehaviour
 {
-    public enum State { Idle, Wander, Ready, Strike, Flee, Dead }
+    public enum State { Idle, Wander, Ready, Strike, Flee, Dead, Chase }
 
     [Header("Health")]
     [Min(1f)] public float maxHealth = 40f;
@@ -69,6 +69,17 @@ public class SnakeAI : MonoBehaviour
     [Min(0f)] public float knockback = 4f;
     [Tooltip("How fast it turns to face the player (degrees / second).")]
     [Min(0f)] public float turnSpeed = 240f;
+
+    [Header("Chase")]
+    [Tooltip("After threatening for Chase Delay seconds, it slithers after a player who stays within Calm Range " +
+             "but out of strike reach.")]
+    public bool chase = true;
+    [Tooltip("Seconds it rears up and hisses before it comes after the player.")]
+    [Min(0f)] public float chaseDelay = 0.6f;
+    [Tooltip("Chase speed in body-lengths per second (1 ≈ 2.5 m/s for the scale-1 snake). Slower than a walking player.")]
+    [Min(0.05f)] public float chaseBodyLengthsPerSecond = 1f;
+    [Tooltip("It gives up the chase this far (metres) from where it started.")]
+    [Min(1f)] public float chaseLeash = 20f;
 
     [Header("Flee")]
     [Tooltip("Top flee speed in snake body-lengths per second (the snake's scale is taken into account). " +
@@ -146,7 +157,8 @@ public class SnakeAI : MonoBehaviour
     // Wander
     Vector3 home, wanderDir;
     float nextWanderTime, wanderUntil;
-    float WanderTopSpeed => wanderBodyLengthsPerSecond * BodyLengthAtScale1 * SizeScale;
+    bool TooFarFromHome { get { Vector3 d = transform.position - home; d.y = 0f; return d.magnitude > chaseLeash; } }
+    float WanderTopSpeed =>wanderBodyLengthsPerSecond * BodyLengthAtScale1 * SizeScale;
 
     // Flee movement
     float moveSpeed;           // current, m/s
@@ -157,6 +169,8 @@ public class SnakeAI : MonoBehaviour
     const float BodyLengthAtScale1 = 2.5f;
     float SizeScale => Mathf.Max(0.01f, transform.lossyScale.y);
     float FleeTopSpeed => fleeBodyLengthsPerSecond * BodyLengthAtScale1 * SizeScale;
+    float ChaseTopSpeed => chaseBodyLengthsPerSecond * BodyLengthAtScale1 * SizeScale;
+    float stateSince;
 
     void Reset()
     {
@@ -287,6 +301,21 @@ public class SnakeAI : MonoBehaviour
                 // Stepped into the attack zone: strike straight away (once facing), then every Attack Cooldown.
                 if (dist <= StrikeStartRange && off <= strikeFacingAngle && Time.time >= nextStrikeTime)
                     StartStrike(p, dist);
+                // Out of reach but still close: after a short threat, slither after them.
+                else if (chase && dist > StrikeStartRange + 0.3f && Time.time - stateSince >= chaseDelay && !TooFarFromHome)
+                    SetState(State.Chase);
+                break;
+            }
+
+            case State.Chase:
+            {
+                if (dist > calmRange || TooFarFromHome) { SetState(State.Idle); break; }
+                if (dist <= StrikeStartRange) { SetState(State.Ready); break; }   // rear up and strike
+                float off = Face(p.position - transform.position, fleeTurnSpeed);
+                float target = ChaseTopSpeed * Mathf.Lerp(0.35f, 1f, Mathf.Clamp01(1f - off / 120f));
+                moveSpeed = Mathf.MoveTowards(moveSpeed, target, ChaseTopSpeed / fleeAccelerationTime * Time.deltaTime);
+                Slither(moveSpeed);
+                SyncAnimSpeed();
                 break;
             }
 
@@ -328,12 +357,13 @@ public class SnakeAI : MonoBehaviour
 
     void SetState(State s)
     {
-        if (s != State.Flee) moveSpeed = 0f;   // wander -> flee keeps its speed and just speeds up
-        if ((s == State.Flee || s == State.Strike || s == State.Wander) && state != s) haveGround = false;
+        if (s != State.Flee && s != State.Chase) moveSpeed = 0f;   // wander -> flee / chase keeps its speed
+        if ((s == State.Flee || s == State.Strike || s == State.Wander || s == State.Chase) && state != s) haveGround = false;
+        if (state != s) stateSince = Time.time;
         state = s;
         if (animator == null || animator.runtimeAnimatorController == null) return;
         animator.SetBool(AlertHash, s == State.Ready || s == State.Strike);
-        animator.SetBool(FleeHash, s == State.Flee || s == State.Wander);   // wandering uses the slither clip, slower
+        animator.SetBool(FleeHash, s == State.Flee || s == State.Wander || s == State.Chase);   // moving uses the slither clip
         if (s != State.Strike) animator.ResetTrigger(StrikeHash);
         animator.speed = s == State.Dead ? 0f : s == State.Strike ? strikeSpeed : 1f;
     }
@@ -452,8 +482,9 @@ public class SnakeAI : MonoBehaviour
         SurvivalStats stats = SurvivalStats.Instance != null ? SurvivalStats.Instance
                               : player != null ? player.GetComponentInParent<SurvivalStats>() : null;
         if (stats == null || stats.IsDead) return;
-        stats.Damage(attackDamage);
+        stats.Damage(attackDamage, DamageKind.Poison);
         stats.Poison(venomSeconds);
+        PoisonFX.Poison(venomSeconds); // venom haze while the poison lasts
 
         if (knockback > 0f && player != null)
         {

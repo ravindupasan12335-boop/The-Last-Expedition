@@ -243,6 +243,7 @@ public class LiftableObject : MonoBehaviour, IInteractable
     {
         if (isHeld || isBeingPushed || !CanBeLiftedByRay()) return;
 
+        PickupFX.Pop(gameObject); // little glint + dust puff where it lay
         PickedUp?.Invoke();
         isHeld = true;
         rb.mass = Mathf.Max(0.1f, weight);

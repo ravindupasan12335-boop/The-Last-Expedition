@@ -305,6 +305,7 @@ public class TempleArrowWall : MonoBehaviour
         var go = new GameObject("Arrow");
         go.AddComponent<MeshFilter>().sharedMesh = TempleTrapMeshes.Arrow();
         go.AddComponent<MeshRenderer>().sharedMaterials = new[] { arrowShaftMaterial, arrowHeadMaterial, arrowFeatherMaterial };
+        ProjectileTrailFX.Attach(go.transform, 0.8f * arrowSize); // faint air trail while it flies
         go.SetActive(false);
         return go.transform;
     }

@@ -10,7 +10,9 @@ using UnityEngine.SceneManagement;
 /// the time of day, the weather, and every finished shelter (with its durability).
 /// Also: whether the crafting book was found, memory chips picked up, videos uploaded into the video camera and its battery charge.
 /// Also: the tools in the 4 hand slots and in the bag (axe, spear, torch...) with their durability.
-/// Not saved (yet): items lying in the world, unfinished blueprints.
+/// Also the story: radio / walkie-talkie quest keys (and the repaired radio parts), area quest keys, whether the
+/// facility was found, voice lines already heard, and the autosave milestones (StoryAutoSave).
+/// Not saved (yet): items lying in the world, unfinished blueprints, temple keys placed in their slots.
 /// File: Application.persistentDataPath/save_[scene].json
 /// Auto-save: every AutoSaveMinutes of play (set on the MainMenu component; 0 = off). Not while dead, paused or in the New Game intro.
 /// </summary>
@@ -35,6 +37,12 @@ public static class SaveSystem
         public bool craftingUnlocked;
         public bool backpackUnlocked;
         public List<string> notesFound = new List<string>();
+        // story
+        public List<string> questKeys = new List<string>();
+        public List<string> areaQuestKeys = new List<string>();
+        public bool facilityDiscovered;
+        public List<string> voicesHeard = new List<string>();
+        public List<string> milestones = new List<string>();
     }
 
     static Data pending;
@@ -47,6 +55,9 @@ public static class SaveSystem
     public static float AutoSaveMinutes = 5f;
 
     public static bool Save() => Save("Game saved");
+
+    /// <summary>Saves with this message instead of "Game saved" (StoryAutoSave).</summary>
+    public static bool AutoSave(string message) => Save(message);
 
     static bool Save(string message)
     {
@@ -83,6 +94,12 @@ public static class SaveSystem
         d.craftingUnlocked = CraftingBookObject.Unlocked;
         d.backpackUnlocked = BackpackObject.Unlocked;
         d.notesFound.AddRange(NoteObject.FoundIds);
+        d.questKeys.AddRange(RadioQuest.DoneKeys);
+        d.areaQuestKeys.AddRange(AreaQuest.DoneKeys);
+        d.facilityDiscovered = RadioQuestTracker.Discovered;
+        foreach (SoundArea a in UnityEngine.Object.FindObjectsByType<SoundArea>(FindObjectsSortMode.None))
+            if (a.kind == SoundArea.Kind.Voice && a.playOnce && a.Triggered) d.voicesHeard.Add(PathOf(a.transform));
+        d.milestones.AddRange(StoryAutoSave.Reached);
         try
         {
             File.WriteAllText(PathFor(d.scene), JsonUtility.ToJson(d, true));
@@ -109,6 +126,7 @@ public static class SaveSystem
         try { pending = JsonUtility.FromJson<Data>(File.ReadAllText(path)); }
         catch (Exception e) { Debug.LogError("SaveSystem: bad save file: " + e.Message); return; }
         InventoryUI.OtherMenuOpen = false;
+        WakeUpIntro.SkipNext = true;   // a loaded game doesn't wake up on the beach again
         SceneManager.sceneLoaded -= Apply;
         SceneManager.sceneLoaded += Apply;
         SceneManager.LoadScene(scene);
@@ -120,6 +138,15 @@ public static class SaveSystem
         Data d = pending;
         pending = null;
         if (d == null) return;
+        // The story first, before any Start() runs: the generator lights, the walkie-talkie lock etc. read it there.
+        GameProgress.ResetForNewGame();
+        RadioQuest.Restore(d.questKeys);
+        AreaQuest.ResetProgress(d.areaQuestKeys);
+        RadioQuestTracker.SetDiscovered(d.facilityDiscovered || (d.questKeys != null && d.questKeys.Count > 0));
+        StoryAutoSave.ResetMilestones(d.milestones);
+        if (d.voicesHeard != null)
+            foreach (SoundArea a in UnityEngine.Object.FindObjectsByType<SoundArea>(FindObjectsSortMode.None))
+                if (d.voicesHeard.Contains(PathOf(a.transform))) a.HoldBack();   // heard before saving: not again
         RerunStartupHooks();
         var helper = new GameObject("Save Loader").AddComponent<SaveLoader>();
         helper.Run(() => ApplyNow(d));   // one frame later, when every Awake / Start has run
@@ -185,6 +212,7 @@ public static class SaveSystem
         if (cam != null && d.cameraCharge >= 0f) cam.Charge = d.cameraCharge;
         if (d.craftingUnlocked) CraftingBookObject.Unlock();
         NoteObject.RestoreFound(d.notesFound);
+        RestoreRepairs();
         foreach (Shelter sh in d.shelters)
         {
             var prefab = Resources.Load<GameObject>("Building/Shelters/" + sh.id);
@@ -194,6 +222,20 @@ public static class SaveSystem
             if (g.TryGetComponent(out ShelterObject so)) so.durability = sh.durability;
         }
         BuildingPlacer.ShowMessage("Game loaded (" + d.savedAt + ")", 3f);
+    }
+
+    /// <summary>The radio quest's repaired parts look repaired again (panel off, new wires, lever pulled...).</summary>
+    static void RestoreRepairs()
+    {
+        foreach (RadioRepairStep s in UnityEngine.Object.FindObjectsByType<RadioRepairStep>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (s.Done) s.ShowDone();
+    }
+
+    static string PathOf(Transform t)
+    {
+        string p = t.name;
+        for (Transform x = t.parent; x != null; x = x.parent) p = x.name + "/" + p;
+        return p;
     }
 
     // ------------------------------------------------------------------ tools (hand slots + bag)

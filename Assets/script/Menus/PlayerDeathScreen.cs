@@ -109,7 +109,7 @@ public class PlayerDeathScreen : MonoBehaviour
         Release();
         string scene = SceneManager.GetActiveScene().name;
         if (SaveSystem.HasSave(scene)) SaveSystem.LoadScene(scene);   // last save of this map
-        else SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);   // no save: the map from the start
+        else { GameProgress.ResetForNewGame(); SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); }   // no save: the map from the start
     }
 
     static void MainMenuScene()

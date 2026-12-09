@@ -21,6 +21,7 @@ public static class FireStarter
     /// </summary>
     public static string TryUse(string forWhat, bool showWhy, Cube_Player_Movement player = null)
     {
+        if (ToolAudio.Lighting) return null;   // still striking the last one
         if (GhostSlot.CountAvailable(LighterItem) > 0) return "lighter";
         if (GhostSlot.TakeOne(MatchesItem, player))
         {

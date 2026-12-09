@@ -60,6 +60,8 @@ public class TempleRingDoor : MonoBehaviour, IStoneSource
     public AudioClip moveSound;
     [Tooltip("Plays once when the door stops.")]
     public AudioClip stopSound;
+    [Tooltip("On: Move Sound loops while the door moves. Off: it plays once (a clip as long as the move).")]
+    public bool loopMoveSound = true;
 
     static readonly Patches Stone = new Patches(0, 10f, TempleStairs.BlockFace.rects);
     static readonly Patches Seal = new Patches(1, 1f, new Rect(0f, 0f, 1f, 1f));
@@ -104,7 +106,7 @@ public class TempleRingDoor : MonoBehaviour, IStoneSource
     AudioSource audioSource;
     System.Random rng = new System.Random(1);
 
-    float Rise => openHeight > 0f ? openHeight : rise;
+    public float Rise => openHeight > 0f ? openHeight : rise;
 
     Rect IStoneSource.Window(Patches set, float u, float v) => TempleStairs.PickWindow(rng, set, u, v);
 
@@ -146,17 +148,22 @@ public class TempleRingDoor : MonoBehaviour, IStoneSource
     {
         if (open == targetOpen) return;
         targetOpen = open;
-        if (moveSound != null && Application.isPlaying)
+        if (moveSound != null && Application.isPlaying && !loopMoveSound)
+        {
+            // one sound for the whole move, at the doorway (this object sits in the middle of the round wall)
+            TempleAudio.PlayAt(moveSound, TempleAudio.DoorPoint(this), 1f);
+        }
+        else if (moveSound != null && Application.isPlaying)
         {
             Audio().clip = moveSound;
-            Audio().loop = true;
+            Audio().loop = loopMoveSound;
             Audio().Play();
         }
     }
 
     void OnStopped()
     {
-        if (audioSource != null && audioSource.loop) audioSource.Stop();
+        if (audioSource != null && audioSource.loop) audioSource.Stop(); // a one-shot move sound plays to its end
         if (stopSound != null) Audio().PlayOneShot(stopSound);
     }
 

@@ -104,6 +104,7 @@ namespace LastExpedition.UI.Crafting
         /// <summary>The short line of text under the book (green, or red for an error).</summary>
         public void ShowMessage(string message, bool isError)
         {
+            if (isError) UIAudio.Error(); // the game refuses (e.g. not enough materials)
             ShowFeedback(message, isError);
         }
 
@@ -319,6 +320,7 @@ namespace LastExpedition.UI.Crafting
 
             if (_turnCoroutine != null) StopCoroutine(_turnCoroutine);
             _turnCoroutine = StartCoroutine(TurnPageRoutine(direction, nextSpread));
+            UIAudio.PageFlip(); // page flip sound
         }
 
         private IEnumerator TurnPageRoutine(int direction, int nextSpread)

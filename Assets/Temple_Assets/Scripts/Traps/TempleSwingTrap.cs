@@ -202,6 +202,17 @@ public class TempleSwingTrap : MonoBehaviour, ITempleTrap
 
         // through the bottom of the swing: swoosh
         if (swooshSource != null && Mathf.Sign(a) != Mathf.Sign(lastAngle)) swooshSource.Play();
+        // Heavy whoosh + chain rattle (TempleAudio), timed so the loudest part of the whoosh lands exactly as the
+        // weight rushes through the bottom. Where the swing is: angle = A sin(phase), speed = A w cos(phase).
+        if (running)
+        {
+            float w = Mathf.PI * 2f / period;
+            float c = AngularSpeed(Time.time) / w;
+            float amplitude = Mathf.Sqrt(a * a + c * c);
+            float phase = Mathf.Atan2(a, c);
+            float toBottom = (phase > 0f ? Mathf.PI - phase : -phase) / w;    // seconds until it next passes the bottom
+            TempleAudio.Swing(this, weight != null ? weight : arm, toBottom, amplitude, volume, soundRange);
+        }
         lastAngle = a;
     }
 

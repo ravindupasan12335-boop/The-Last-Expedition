@@ -228,7 +228,7 @@ public class PlayerInventory : MonoBehaviour
         if (HasBackpack && (IndexOfName(obj.objectName) >= 0 || target < 0))
         {
             if (!PutInBag(obj)) { Log($"Can't pick up {obj.objectName}"); return false; }
-            Log($"Picked up {obj.objectName} -> bag (you have {CountByName(obj.objectName)})");
+            Log($"Picked up {obj.objectName} -> bag (you have {CountByName(obj.objectName)})"); PlayerAudio.Pickup();
             BuildingPlacer.ShowMessage($"{obj.objectName} -> inventory", 1.5f);
             return true;
         }
@@ -240,7 +240,7 @@ public class PlayerInventory : MonoBehaviour
         slots[target].item = obj;
         activeSlot = target;
         activeOut = true;
-        Log($"Picked up {obj.objectName} -> slot {target + 1}");
+        Log($"Picked up {obj.objectName} -> slot {target + 1}"); PlayerAudio.Pickup();
         NotifyChanged();
         return true;
     }
@@ -269,7 +269,7 @@ public class PlayerInventory : MonoBehaviour
         slots[target].isAxe = true;
         activeSlot = target;
         activeOut = true;
-        Log($"Picked up Axe -> slot {target + 1}");
+        Log($"Picked up Axe -> slot {target + 1}"); PlayerAudio.Pickup();
         NotifyChanged();
         return true;
     }
@@ -522,6 +522,47 @@ public class PlayerInventory : MonoBehaviour
         bag.RegisterCarriedObject(obj.objectName, obj.gameObject);
         Log($"Put {obj.objectName} in the bag");
         LogContents();
+        NotifyChanged();
+        return true;
+    }
+
+    // ---------------------------------------------------------------- part of a stack (backpack shortcuts: split, shift-click)
+
+    /// <summary>Is that slot a stack of a non-holdable item (sticks, leaves...)?</summary>
+    public bool IsSlotStack(int index) => Valid(index) && slots[index].IsResource;
+
+    /// <summary>
+    /// Takes <paramref name="amount"/> out of a stack slot, with their hidden world objects (split exactly, see
+    /// InventoryActions.TakeObjects). The slot empties when nothing is left. Returns how many were taken.
+    /// </summary>
+    public int TakeFromStack(int index, int amount, List<GameObject> objectsOut)
+    {
+        if (!IsSlotStack(index) || amount <= 0) return 0;
+        Slot s = slots[index];
+        int take = Mathf.Min(amount, s.resCount);
+        InventoryActions.TakeObjects(s.resObjects, take, objectsOut);
+        s.resCount -= take;
+        string n = s.resName;
+        if (s.resCount <= 0)
+        {
+            foreach (GameObject o in s.resObjects) if (o != null) objectsOut.Add(o);   // nothing may be left behind
+            s.Clear();
+        }
+        Log($"{n} x{take}: taken from slot {index + 1}");
+        NotifyChanged();
+        return take;
+    }
+
+    /// <summary>Puts a stack into a slot that is empty or already holds the same stack. False if the slot holds something else.</summary>
+    public bool PutStack(int index, string itemName, int amount, List<GameObject> objects)
+    {
+        if (!Valid(index) || amount <= 0 || string.IsNullOrWhiteSpace(itemName)) return false;
+        Slot s = slots[index];
+        if (s.IsEmpty) { s.Clear(); s.resName = itemName.Trim(); }
+        else if (!s.IsResource || !SameName(s.resName, itemName)) return false;
+        s.resCount += amount;
+        if (objects != null) foreach (GameObject o in objects) if (o != null) s.resObjects.Add(o);
+        Log($"{itemName} x{amount} -> slot {index + 1} (now {s.resCount})");
         NotifyChanged();
         return true;
     }
@@ -781,7 +822,7 @@ public class PlayerInventory : MonoBehaviour
 
     void OnGUI()
     {
-        if (!showHud || MenuHud.Covering) return;   // the menu's blurred background shows it instead
+        if (!showHud || MenuHud.HideHud) return;   // the menu's blurred background shows it instead
         const float w = 110f, h = 34f, gap = 6f;
         float total = SlotCount * w + (SlotCount - 1) * gap;
         float x = (Screen.width - total) * 0.5f;

@@ -366,6 +366,7 @@ public class FishAI : MonoBehaviour
         if (state == State.Dead || amount <= 0f) return;
         health = Mathf.Max(0f, health - amount);
         if (health <= 0f) { Die(hitDirection); return; }
+        AnimalVoice.Hurt(this);
         state = State.Flee;
         fleeTimer = calmDownSeconds;
         PickTarget(hitDirection != Vector3.zero ? hitDirection : Random.onUnitSphere);
@@ -397,6 +398,7 @@ public class FishAI : MonoBehaviour
     void Die(Vector3 push)
     {
         if (state == State.Dead) return;
+        AnimalVoice.Died(this);
         state = State.Dead;
         health = 0f;
         deadTime = 0f;

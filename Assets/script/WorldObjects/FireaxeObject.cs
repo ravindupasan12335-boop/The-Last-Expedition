@@ -185,6 +185,8 @@ public class FireaxeObject : WorldObject
             hitDone = false;
             SwingCount++;
             PlaySound(swingSound, transform.position);
+            ToolAudio.Swing(this); // axe / machete whoosh (not hand tools)
+            if (!(this is ToolObject)) PlayerAudio.Effort(); // axes and machetes grunt, hand tools don't
         }
 
         // Bob while moving on the ground (same as the main axe).
@@ -278,6 +280,8 @@ public class FireaxeObject : WorldObject
 
             PlaySound(swingHitSound, h.point);
             SpawnEffect(swingHitEffect, h.point, -h.normal);
+            WoodChopFX.AxeHit(h, ray.origin, ray.direction); // wood chips and sawdust when it's a tree
+            HitFX.MeleeHit(h, ray.origin, ray.direction); // blood, sparks or dust: what it hit
             ItemDurability.Wear(gameObject);   // one use (crafted tools break after their recipe's Durability)
 
             HarvestablePalmTree tree = ChopsPalmTrees ? h.collider.GetComponentInParent<HarvestablePalmTree>() : null;

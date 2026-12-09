@@ -105,9 +105,10 @@ public class GhostBuilding : MonoBehaviour
         }
         done = true;
 
+        GameObject built = null;
         if (finalPrefab != null)
         {
-            GameObject built = Instantiate(finalPrefab, transform.position, transform.rotation);
+            built = Instantiate(finalPrefab, transform.position, transform.rotation);
             built.name = finalPrefab.name;
             ApplyLooks(built);
             if (replacesSnapped && snappedTo != null && snappedTo.transform.parent != null)
@@ -118,6 +119,7 @@ public class GhostBuilding : MonoBehaviour
                 snappedTo = null;
             }
         }
+        BuildFX.Completed(this, built); // dust ring, and remembers what it was built from (for the collapse debris)
         if (snappedTo != null) snappedTo.Occupied = true;
         if (completeEffect != null) Destroy(Instantiate(completeEffect, transform.position, transform.rotation), 5f);
         if (completeSound != null) AudioSource.PlayClipAtPoint(completeSound, transform.position);

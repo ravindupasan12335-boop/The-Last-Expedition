@@ -23,6 +23,8 @@ public class CraftingBookObject : WorldObject, IInteractable
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics() => Unlocked = false;
+    /// <summary>New game / loading a save made before the book was found.</summary>
+    public static void ResetProgress() => Unlocked = false;
 
     /// <summary>
     /// Off = crafting needs the book in every scene (the game rule). On = scenes without a Crafting Book in them keep

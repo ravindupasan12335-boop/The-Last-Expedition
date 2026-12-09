@@ -30,6 +30,11 @@ public class BuildingPlacer : MonoBehaviour
     static string message;
     static float messageUntil;
 
+    // Enter Play Mode Options keep statics between plays: without this, a message from the end of the last play
+    // (e.g. a memory chip pick-up) came back at the start of the next one, because Time.unscaledTime starts at 0 again.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStatics() { instance = null; message = null; messageUntil = 0f; }
+
     BuildRecipe recipe;
     GameObject currentPreview;
     float currentRotationY;
@@ -66,6 +71,7 @@ public class BuildingPlacer : MonoBehaviour
     {
         message = text;
         messageUntil = Time.unscaledTime + seconds;
+        UIAudio.Message(text); // the error sound when the game refuses something
     }
 
     Camera Cam
@@ -163,6 +169,7 @@ public class BuildingPlacer : MonoBehaviour
             if (gb.finalPrefab == null) gb.finalPrefab = recipe.finalPrefab;
         }
         if (snapTarget != null) snapTarget.Occupied = true;
+        BuildFX.Placed(ghost); // dust puff around the footprint
         ShowMessage("Blueprint placed: look at a piece and press F to add the item it needs", 4f);
         CancelPlacing();
     }
@@ -292,6 +299,7 @@ public class BuildingPlacer : MonoBehaviour
 
     void OnGUI()
     {
+        if (MenuHud.CinematicHidden) return;
         if (hintStyle == null)
         {
             hintStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, wordWrap = true };

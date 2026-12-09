@@ -37,7 +37,10 @@ public class TempleLever : MonoBehaviour, IInteractable
     public Transform handlePivot;
 
     [Header("Sound (optional)")]
+    [Tooltip("Pulled down (opens the door).")]
     public AudioClip pullSound;
+    [Tooltip("Pushed back up (closes the door). Empty = Pull Sound.")]
+    public AudioClip pullBackSound;
 
     float angle = -1f;
 
@@ -45,7 +48,8 @@ public class TempleLever : MonoBehaviour, IInteractable
     {
         if (door == null) return;
         door.Toggle();
-        if (pullSound != null) AudioSource.PlayClipAtPoint(pullSound, transform.position);
+        AudioClip clip = door.IsOpen || pullBackSound == null ? pullSound : pullBackSound;
+        if (clip != null) AudioSource.PlayClipAtPoint(clip, transform.position);
     }
 
     bool dirty;

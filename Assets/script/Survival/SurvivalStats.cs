@@ -204,10 +204,13 @@ public class SurvivalStats : MonoBehaviour
         return enough;
     }
 
-    public void Damage(float amount)
+    /// <summary>Takes health. <paramref name="kind"/> picks the hurt sound (fall, fire, poison...).</summary>
+    public void Damage(float amount, DamageKind kind = DamageKind.Normal)
     {
         if (IsDead || amount <= 0f) return;
         health = Mathf.Max(0f, health - amount);
+        DamageFX.Hit(amount, health / maxHealth); // blood drops on the screen
+        PlayerAudio.Hurt(amount, health / maxHealth, kind); // hurt sound
         if (health <= 0f)
         {
             IsDead = true;
@@ -223,7 +226,12 @@ public class SurvivalStats : MonoBehaviour
         water = Mathf.Clamp(water + waterAmount, 0f, maxWater);
         stamina = Mathf.Clamp(stamina + staminaAmount, 0f, maxStamina);
         if (healthAmount < 0f) Damage(-healthAmount);
-        else if (!IsDead) health = Mathf.Min(maxHealth, health + healthAmount);
+        else if (!IsDead)
+        {
+            float before = health;
+            health = Mathf.Min(maxHealth, health + healthAmount);
+            if (health > before) HealFX.Flash(health - before); // white healing flash on the screen
+        }
     }
 
     // ---------------------------------------------------------------- poison, fire, electricity, cold, tiredness

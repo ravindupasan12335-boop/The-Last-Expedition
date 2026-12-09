@@ -59,6 +59,12 @@ public static class RadioQuest
     /// <summary>Every ticked key (for saving).</summary>
     public static IEnumerable<string> DoneKeys => done;
 
+    /// <summary>New game / loading a save: forget every ticked key (the statics outlive scene loads).</summary>
+    public static void ResetProgress() => done.Clear();
+
+    /// <summary>Save games: tick these keys again without the 'objective done' messages.</summary>
+    public static void Restore(IEnumerable<string> keys) { if (keys != null) foreach (string k in keys) if (!string.IsNullOrEmpty(k)) done.Add(k); }
+
     // ------------------------------------------------------------------ the stages
     public enum Kind { Item, Flag }
 
@@ -272,6 +278,8 @@ public class RadioQuestTracker : MonoBehaviour
     public static bool Discovered { get; private set; }
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetDiscovered() => Discovered = false;
+    /// <summary>New game / save games.</summary>
+    public static void SetDiscovered(bool on) => Discovered = on;
     RadioQuestPart[] questParts;
     bool near;
 
@@ -432,9 +440,9 @@ public class RadioQuestTracker : MonoBehaviour
         bool finished = RadioQuest.CurrentStage >= RadioQuest.Stages.Length;
         if (finished && finishedAt < 0f) finishedAt = Time.unscaledTime;
         float fade = finished ? Mathf.Clamp01(1f - (Time.unscaledTime - finishedAt - 6f) / 2f) : 1f;   // fades away 6 s after the end
-        canvas.enabled = !MenuHud.Covering;
+        canvas.enabled = !MenuHud.HideHud;
         bool away = !finished && RadioQuest.Stages[RadioQuest.CurrentStage].quest != RadioQuest.RadioQuestTitle;   // quest 2 is out in the world
-        bool showPanel = (near || away) && !hidden && fade > 0f && !TempleQuest.PanelVisible;   // the temple quest has the corner while it shows
+        bool showPanel = (near || away) && !hidden && fade > 0f && !TempleQuest.PanelVisible && !AreaQuest.PanelVisible;   // the temple / an area quest has the corner while it shows
         if (away && canvas.enabled && Time.unscaledTime >= nextSignal) { nextSignal = Time.unscaledTime + 0.25f; UpdateSignalLine(); }
         if (panel.gameObject.activeSelf != showPanel) panel.gameObject.SetActive(showPanel);
         group.alpha = fade;

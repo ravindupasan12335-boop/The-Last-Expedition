@@ -37,6 +37,8 @@ public class TempleQuest : MonoBehaviour
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics() { Stage = 0; PanelVisible = false; }
+    /// <summary>New game / loading a save: the stage is worked out again from the temple itself.</summary>
+    public static void ResetProgress() => Stage = 0;
 
     struct StageDef { public string title, where; }
     static readonly StageDef[] Stages =
@@ -144,7 +146,7 @@ public class TempleQuest : MonoBehaviour
         bool finished = Stage >= Stages.Length;
         if (finished && finishedAt < 0f) finishedAt = Time.unscaledTime;
         float fade = finished ? Mathf.Clamp01(1f - (Time.unscaledTime - finishedAt - 6f) / 2f) : 1f;
-        canvas.enabled = !MenuHud.Covering;
+        canvas.enabled = !MenuHud.HideHud;
         bool show = discovered && near && !hidden && fade > 0f;
         if (panel.gameObject.activeSelf != show) panel.gameObject.SetActive(show);
         group.alpha = fade;

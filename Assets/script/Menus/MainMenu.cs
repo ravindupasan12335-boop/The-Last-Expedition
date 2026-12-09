@@ -306,7 +306,9 @@ public class MainMenu : MonoBehaviour
         SaveSystem.LoadScene(gameScene);
     }
 
-    static void Quit()
+    static void Quit() => UIAudio.AfterQuitSound(QuitNow);   // the quit sound plays out first
+
+    static void QuitNow()
     {
         PlayerPrefs.Save();
 #if UNITY_EDITOR

@@ -61,6 +61,7 @@ public class InventoryItemObject : WorldObject, IInteractable
         }
 
         collected = true;
+        PickupFX.Pop(gameObject); // little glint + dust puff where it lay
         PlaySound(pickupSound, transform.position);
         SpawnEffect(pickupEffect, transform.position, Vector3.up);
         if (logPickup) Debug.Log($"[Inventory] Picked up {ItemName} x{added} (now {counter.GetCount(ItemName)})", this);

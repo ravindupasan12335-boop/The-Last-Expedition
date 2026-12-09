@@ -436,6 +436,7 @@ public class Cube_Player_Movement : MonoBehaviour
             && SurvivalStats.SpendJump())
         {
             jumpQueued = true;
+            PlayerAudio.Jump();
         }
 
         if (GameInput.GetKeyDown(interactKey))
@@ -910,7 +911,7 @@ public class Cube_Player_Movement : MonoBehaviour
         float totalHeight = Mathf.Max(visualBarHeight, 36f);
 
         hudContainerRect.sizeDelta = new Vector2(totalWidth, totalHeight);
-        hudBaseAnchoredPos = new Vector2(0f, barBottomMargin);
+        hudBaseAnchoredPos = new Vector2(0f, barBottomMargin + HotbarHUD.TopIn(chargeHudRoot.GetComponentInParent<Canvas>()));   // above the hand slots
         hudContainerRect.anchoredPosition = hudBaseAnchoredPos;
 
         barTrackRect.sizeDelta = new Vector2(visualBarLength, visualBarHeight);

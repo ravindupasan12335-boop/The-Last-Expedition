@@ -75,6 +75,7 @@ public class GhostSlot : MonoBehaviour, IInteractable
         }
         if (placeSound != null) AudioSource.PlayClipAtPoint(placeSound, transform.position, placeVolume);
         if (isActiveAndEnabled) StartCoroutine(Pop());
+        BuildFX.PieceFilled(this); // a small puff and bits of what it's made of
         if (parentBuilding != null) parentBuilding.CheckCompletion();
         return true;
     }

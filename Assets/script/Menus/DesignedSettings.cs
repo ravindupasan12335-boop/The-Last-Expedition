@@ -79,14 +79,12 @@ public static class DesignedSettings
             Slider("Render Scale", GameSettingsStore.RenderScale, 50f, 100f, true, "{0:0}", "%"),
             Dropdown("Anti-Aliasing", "graphics.aa", GameSettings.AANames),
             Dropdown("Texture Quality", "graphics.textures", GameSettings.TextureNames),
-            Toggle("Post Processing", GameSettingsStore.PostFx),
             Section("LIGHTING"),
             Dropdown("Shadows", "graphics.shadows", GameSettings.ShadowNames),
             Toggle("Ambient Occlusion", "graphics.ao"),
-            Section("WORLD"),
-            Dropdown("View Distance", GameSettingsStore.ViewDistance, GameSettings.LevelNames),
-            Dropdown("Grass Amount", GameSettingsStore.Grass, GameSettings.GrassNames),
-            Dropdown("Grass Distance", GameSettingsStore.GrassDistance, GameSettings.LevelNames),
+            Section("EFFECTS"),
+            Toggle("Post Processing", GameSettingsStore.PostFx),
+            Toggle("Motion Blur", "graphics.motionBlur"),
         },
         new[]   // DISPLAY
         {
@@ -96,6 +94,10 @@ public static class DesignedSettings
             Toggle("V-Sync", "graphics.vsync"),
             Dropdown("Frame Rate Limit", GameSettingsStore.FpsLimit, GameSettings.FpsLimitNames),
             Slider("Field of View", GameSettingsStore.Fov, 50f, 100f, true, "{0:0}", ""),
+            Section("WORLD DETAIL"),
+            Dropdown("View Distance", GameSettingsStore.ViewDistance, GameSettings.LevelNames),
+            Dropdown("Grass Amount", GameSettingsStore.Grass, GameSettings.GrassNames),
+            Dropdown("Grass Distance", GameSettingsStore.GrassDistance, GameSettings.LevelNames),
             Section("PERFORMANCE"),
             Toggle("Show FPS (F3)", GameSettingsStore.ShowFps),
         },
@@ -172,12 +174,15 @@ public static class DesignedSettings
                     case Kind.Existing:
                         control = Need(byName, e.existing);
                         control.SetParent(pages[p], false);
+                        var existingDropdown = control.GetComponent<TMP_Dropdown>();
+                        if (existingDropdown != null) FitList(existingDropdown, 99);   // resolution list: scrolls
                         break;
                     case Kind.Dropdown:
                         control = Clone(dropdownT, pages[p], "Dropdown_" + e.key);
                         var d = control.GetComponent<SettingsDropdownRow>();
                         d.SetKey(e.key);
                         d.SetOptions(e.options);
+                        FitList(control.GetComponent<TMP_Dropdown>(), e.options.Length);
                         break;
                     case Kind.Toggle:
                         control = Clone(toggleT, pages[p], "Toggle_" + e.key);
@@ -203,6 +208,31 @@ public static class DesignedSettings
             var label = tab != null ? Find(tab, "Label") : null;
             if (label != null) SetText(label, TabNames[i]);
         }
+    }
+
+    /// <summary>
+    /// Makes a dropdown's open list show all its choices (up to 6, then it scrolls).
+    /// TMP_Dropdown sizes the list as (choices x item height) + item.offsetMin.y - item.offsetMax.y. In the
+    /// builder's template the Item is a fixed 40 px inside a 0-height Content, so that sum is one item short and
+    /// the last choice (High / Ultra) was cut off. Stretching the Item over a one-item-high Content makes the
+    /// offsets zero, so the list is exactly choices x item height.
+    /// </summary>
+    static void FitList(TMP_Dropdown dropdown, int count)
+    {
+        if (dropdown == null || dropdown.template == null || dropdown.itemText == null) return;
+        var item = dropdown.itemText.transform.parent as RectTransform;
+        var content = item != null ? item.parent as RectTransform : null;
+        if (item == null || content == null) return;
+
+        float itemHeight = item.sizeDelta.y > 1f ? item.sizeDelta.y : 40f;
+        content.sizeDelta = new Vector2(content.sizeDelta.x, itemHeight);
+        item.anchorMin = new Vector2(item.anchorMin.x, 0f);
+        item.anchorMax = new Vector2(item.anchorMax.x, 1f);
+        item.sizeDelta = new Vector2(item.sizeDelta.x, 0f);
+        item.anchoredPosition = new Vector2(item.anchoredPosition.x, 0f);
+
+        var t = dropdown.template;
+        t.sizeDelta = new Vector2(t.sizeDelta.x, Mathf.Min(count, 6) * itemHeight + 8f);   // + the viewport's 8 px border
     }
 
     static Transform Need(Dictionary<string, Transform> byName, string name) =>
@@ -248,7 +278,7 @@ public sealed class GameSettingsStore : ISettingsStore
 {
     public const string RenderScale = "tle.renderScale", PostFx = "tle.postfx", ViewDistance = "tle.viewDist",
                         Grass = "tle.grass", GrassDistance = "tle.grassDist", FpsLimit = "tle.fpsLimit",
-                        Fov = "tle.fov", ShowFps = "tle.showFps";
+                        Fov = "tle.fov", ShowFps = "tle.showFps", MotionBlur = "graphics.motionBlur";
     const string Resolution = "graphics.resolution";
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -257,7 +287,7 @@ public sealed class GameSettingsStore : ISettingsStore
     static readonly HashSet<string> keys = new HashSet<string>
     {
         "graphics.preset", RenderScale, "graphics.aa", "graphics.textures", PostFx, "graphics.shadows", "graphics.ao",
-        ViewDistance, Grass, GrassDistance, "graphics.displayMode", "graphics.vsync", FpsLimit, Fov, ShowFps,
+        ViewDistance, Grass, GrassDistance, MotionBlur, "graphics.displayMode", "graphics.vsync", FpsLimit, Fov, ShowFps,
         "audio.master", "audio.music", "audio.subtitles", "controls.sensitivity", Resolution,
     };
 
@@ -276,6 +306,7 @@ public sealed class GameSettingsStore : ISettingsStore
             case PostFx: return B(GameSettings.PostProcessing);
             case "graphics.shadows": return GameSettings.Shadows;
             case "graphics.ao": return B(GameSettings.AmbientOcclusion);
+            case MotionBlur: return B(GameSettings.MotionBlurOn);
             case ViewDistance: return GameSettings.ViewDistance;
             case Grass: return GameSettings.GrassAmount;
             case GrassDistance: return GameSettings.GrassDistance;
@@ -313,6 +344,7 @@ public sealed class GameSettingsStore : ISettingsStore
 
             case "graphics.displayMode": GameSettings.DisplayMode = i; GameSettings.ApplyDisplay(); return;
             case "graphics.vsync": GameSettings.VSync = on; GameSettings.Apply(); return;
+            case MotionBlur: GameSettings.MotionBlurOn = on; GameSettings.Apply(); return;
             case FpsLimit: GameSettings.FpsLimit = i; GameSettings.Apply(); return;
             case Fov: GameSettings.FieldOfView = v; GameSettings.Apply(); return;
             case ShowFps: GameSettings.ShowFps = on; GameSettings.Apply(); return;

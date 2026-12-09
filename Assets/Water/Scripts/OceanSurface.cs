@@ -181,6 +181,7 @@ public class OceanSurface : MonoBehaviour
     /// <summary>How deep the body of water goes, in metres (depth x Transform scale Y).</summary>
     public float WorldDepth => depth * Mathf.Max(0.001f, AbsScale.y);
     Vector3 builtScale;
+    int gridNX, gridNZ;   // squares across the built mesh (for GetDrawnWaterHeight)
 
     // ------------------------------------------------------------------ Unity
 
@@ -265,14 +266,73 @@ public class OceanSurface : MonoBehaviour
         return SeaLevel + d.y;
     }
 
+    /// <summary>
+    /// The water height as it is actually DRAWN here. The mesh has a point only every few metres and the GPU draws
+    /// straight lines between them, so the drawn surface can sit a little above or below GetWaterHeight.
+    /// Things that lie on the water (foam) use the higher of the two so the water never covers them.
+    /// </summary>
+    public float GetDrawnWaterHeight(Vector3 worldPosition)
+    {
+        if (gridNX < 1 || gridNZ < 1) return GetWaterHeight(worldPosition);
+        Vector3 local = transform.InverseTransformPoint(worldPosition);
+        float half = size * 0.5f, stepX = size / gridNX, stepZ = size / gridNZ;
+        float fx = (local.x + half) / stepX, fz = (local.z + half) / stepZ;
+        if (fx < 0f || fz < 0f || fx >= gridNX || fz >= gridNZ) return GetWaterHeight(worldPosition);
+        int x = (int)fx, z = (int)fz;
+        float tx = fx - x, tz = fz - z;
+        float h00 = VertexHeight(x, z, half, stepX, stepZ), h10 = VertexHeight(x + 1, z, half, stepX, stepZ);
+        float h01 = VertexHeight(x, z + 1, half, stepX, stepZ);
+        // Each square is two triangles split from (x+1, z) to (x, z+1), the same as the mesh.
+        if (tx + tz <= 1f) return h00 + (h10 - h00) * tx + (h01 - h00) * tz;
+        float h11 = VertexHeight(x + 1, z + 1, half, stepX, stepZ);
+        return h11 + (h01 - h11) * (1f - tx) + (h10 - h11) * (1f - tz);
+    }
+
+    float VertexHeight(int x, int z, float half, float stepX, float stepZ)
+    {
+        Vector3 w = transform.TransformPoint(new Vector3(-half + x * stepX, 0f, -half + z * stepZ));
+        return SeaLevel + Displacement(new Vector2(w.x, w.z)).y;
+    }
+
     /// <summary>How deep the water is here below sea level (from the shore map). Negative on land. Huge if unknown.</summary>
     public float GetSeabedDepth(Vector3 worldPosition) => ShoreDepth(new Vector2(worldPosition.x, worldPosition.z));
+
+    /// <summary>True once the shore map has been baked (GetSeabedDepth gives real depths).</summary>
+    public bool HasShoreMap => ShoreActive;
+
+    /// <summary>Goes up by one every time the shore map is baked again (so other scripts know to refresh).</summary>
+    public int ShoreBakeCount { get; private set; }
+
+    /// <summary>
+    /// Where the beach wash is in its cycle at this spot: -1 = pulled back, +1 = furthest up the beach.
+    /// <paramref name="rising"/> is how fast that value is changing per second (positive = water running up the beach).
+    /// Same maths as the shader, so it matches the water you see.
+    /// </summary>
+    public float GetSwashCycle(Vector3 worldPosition, out float rising)
+    {
+        float w = 2f * Mathf.PI / swashPeriod;
+        float phase = oceanTime * w + ValueNoise(worldPosition.x * 0.025f, worldPosition.z * 0.025f) * 6.2832f;
+        rising = (Mathf.Cos(phase) + 0.6f * Mathf.Cos(2f * phase)) / 1.15f * w * timeScale;
+        return (Mathf.Sin(phase) + 0.3f * Mathf.Sin(2f * phase)) / 1.15f;
+    }
 
     /// <summary>
     /// Scan the ground under the ocean (straight-down raycasts) to find where the water is shallow.
     /// Happens by itself when the scene starts and when the ocean moves or resizes; call it after editing the terrain.
     /// Ignores water, triggers and moving physics objects (only solid ground counts).
     /// </summary>
+    /// <summary>
+    /// Invisible blockers (the map border walls from the Terrain Sketch Brush, "Generated_Map_Borders") are not
+    /// ground: the shore scan skips them, else the sea treats each wall as a strip of beach and draws foam along it.
+    /// </summary>
+    static bool IsInvisibleWall(Collider c)
+    {
+        if (c is TerrainCollider) return false;
+        if (c.name.StartsWith("Border_Wall_")) return true;
+        Transform p = c.transform.parent;
+        return p != null && p.name == "Generated_Map_Borders";
+    }
+
     [ContextMenu("Rebake Shore")]
     public void BakeShore()
     {
@@ -302,12 +362,14 @@ public class OceanSurface : MonoBehaviour
                 if (c == null || c.gameObject.layer == 2) continue;                          // water / Ignore Raycast
                 Rigidbody body = c.attachedRigidbody;
                 if (body != null && !body.isKinematic) continue;                             // crates, the player...
+                if (IsInvisibleWall(c)) continue;                                            // map border walls: not land, no foam
                 if (rayHits[h].distance < best) best = rayHits[h].distance;
             }
             depths[z * resX + x] = best < float.MaxValue ? SeaLevel - (top - best) : worldDepth;
         }
 
         shoreDepths = depths;
+        ShoreBakeCount++;
         shoreResX = resX;
         shoreResZ = resZ;
         shoreOrigin = origin;
@@ -669,6 +731,7 @@ public class OceanSurface : MonoBehaviour
             nx = Mathf.Max(2, Mathf.FloorToInt(nx * shrink));
             nz = Mathf.Max(2, Mathf.FloorToInt(nz * shrink));
         }
+        gridNX = nx; gridNZ = nz;
         int vertsX = nx + 1, vertsZ = nz + 1;
         var vertices = new Vector3[vertsX * vertsZ];
         var normals = new Vector3[vertices.Length];

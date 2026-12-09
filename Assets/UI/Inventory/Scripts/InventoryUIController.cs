@@ -85,6 +85,10 @@ namespace LastExpedition.UI.Inventory
         public event Action SelectionChanged;
 
         public GameObject InventoryRoot => inventoryRoot;
+        public GameObject PocketGridPanel => pocketGridPanel;
+        /// <summary>The pocket whose slots are shown (only meaningful while HasPocketSelected).</summary>
+        public InventoryPocketType SelectedPocket => _selectedPocket;
+        public bool HasPocketSelected => _hasPocketSelected;
         public GameObject DescriptionPanel => descriptionPanel;
         public TMP_Text DescriptionBodyText => descriptionBodyText;
 

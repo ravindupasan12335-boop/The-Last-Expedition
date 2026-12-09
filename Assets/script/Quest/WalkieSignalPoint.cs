@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -7,6 +8,8 @@ using UnityEngine;
 /// walkie-talkie beeps; with it IN HAND the call is answered: the Lines play one after another as
 /// on-screen messages, then the key is ticked and the next stage starts.
 /// Move the object to change the place; edit Place Name (the tracker's "Go to:") and Lines freely.
+/// Voice Clip (optional): a recording of Base Camp for this call. It plays (with a radio sound) when the call
+/// is answered and the Lines become subtitles timed over it; the stage ends when the recording ends.
 /// Placed by Tools > The Last Expedition > Walkie Talkie > Add Signal Point At Scene View.
 /// </summary>
 public class WalkieSignalPoint : MonoBehaviour
@@ -24,6 +27,18 @@ public class WalkieSignalPoint : MonoBehaviour
     [Min(0.5f)] public float secondsPerLine = 4f;
     [Tooltip("Seconds between incoming-call beeps while you haven't answered.")]
     public float ringEvery = 2.5f;
+
+    [Header("Voice (optional)")]
+    [Tooltip("Recording of Base Camp for this call. Empty = the Lines are shown as on-screen messages only.")]
+    public AudioClip voiceClip;
+    [Range(0f, 1f)] public float voiceVolume = 1f;
+    [Tooltip("Makes the recording sound like it comes through a walkie-talkie (thin, crackly).")]
+    public bool radioSound = true;
+    [Tooltip("Name shown above the subtitles.")]
+    public string speaker = "Base Camp";
+    [Tooltip("Second (from the start of the recording) at which each Line appears, in the same order as Lines. " +
+             "Leave empty to spread the Lines evenly over the recording.")]
+    public float[] lineTimes = new float[0];
 
     public bool InCall { get; private set; }
     float nextRing, nextCheck;
@@ -83,6 +98,13 @@ public class WalkieSignalPoint : MonoBehaviour
         InCall = true;
         walkie.Ring();
         yield return new WaitForSeconds(0.8f);
+        if (voiceClip != null)
+        {
+            yield return PlayVoice();
+            InCall = false;
+            RadioQuest.Complete(questKey);
+            yield break;
+        }
         foreach (string line in lines)
         {
             if (string.IsNullOrWhiteSpace(line)) continue;
@@ -91,6 +113,43 @@ public class WalkieSignalPoint : MonoBehaviour
         }
         InCall = false;
         RadioQuest.Complete(questKey);
+    }
+
+    AudioSource voice;
+
+    /// <summary>Plays the recording (2D, so it carries on if the walkie is put away) with the Lines as subtitles.</summary>
+    IEnumerator PlayVoice()
+    {
+        if (voice == null)
+        {
+            var go = new GameObject("Walkie Voice");
+            go.transform.SetParent(transform, false);
+            voice = go.AddComponent<AudioSource>();
+            voice.playOnAwake = false;
+            voice.spatialBlend = 0f;
+            if (radioSound)
+            {
+                go.AddComponent<AudioHighPassFilter>().cutoffFrequency = 500f;
+                go.AddComponent<AudioLowPassFilter>().cutoffFrequency = 3400f;
+                go.AddComponent<AudioDistortionFilter>().distortionLevel = 0.25f;
+            }
+        }
+        voice.clip = voiceClip;
+        voice.volume = voiceVolume;
+        voice.Play();
+
+        var subs = new List<SoundArea.SubtitleLine>();
+        var text = new List<string>();
+        foreach (string l in lines) if (!string.IsNullOrWhiteSpace(l)) text.Add(l);
+        float length = voiceClip.length;
+        for (int i = 0; i < text.Count; i++)
+        {
+            float at = lineTimes != null && i < lineTimes.Length ? lineTimes[i] : length * i / text.Count;
+            subs.Add(new SoundArea.SubtitleLine { speaker = speaker, text = text[i], atSeconds = Mathf.Max(0f, at) });
+        }
+        if (subs.Count > 0 && SoundSettings.SubtitlesOn) Subtitles.Play(subs, length, null);
+
+        yield return new WaitForSeconds(length + 0.3f);   // game time: a pause (which also pauses audio) waits too
     }
 
     void OnDrawGizmos()

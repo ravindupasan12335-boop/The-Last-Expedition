@@ -14,9 +14,13 @@ public class HarvestablePalmTree : MonoBehaviour
     [SerializeField] private GameObject woodPrefab;
     [SerializeField] private GameObject leafPrefab;
 
-    [Header("Drop Amounts")]
-    [SerializeField] private int woodAmount = 10;
-    [SerializeField] private int leafAmount = 5;
+    [Tooltip("The log pickup (1 Wood each). Empty = the Wood item's World Prefab (Resources/Items/Wood), the same log other trees drop.")]
+    [SerializeField] private GameObject logPrefab;
+
+    [Header("Drop Amounts (random between X and Y)")]
+    [SerializeField] private Vector2Int stickAmount = new Vector2Int(4, 6);
+    [SerializeField] private Vector2Int leafAmountRange = new Vector2Int(4, 5);
+    [SerializeField] private Vector2Int logAmount = new Vector2Int(3, 4);
 
     [Header("Spawn Heights & Spread")]
     [SerializeField] private Transform woodSpawnPoint;
@@ -154,6 +158,7 @@ public class HarvestablePalmTree : MonoBehaviour
         if (isFelled || !isInteractable) return;
 
         currentHealth -= damage;
+        NatureAudio.Chop(gameObject, transform.position + Vector3.up * 1.2f); // the palm's own chop sound
         Debug.Log($"{gameObject.name} took {damage} axe damage. Remaining HP: {Mathf.Max(0, currentHealth)}");
 
         if (currentHealth <= 0)
@@ -199,6 +204,7 @@ public class HarvestablePalmTree : MonoBehaviour
         currentFallAngle = 0f;
         currentAngularSpeed = initialFallSpeed;
         currentDropSpeed = 0f;
+        WoodChopFX.TreeFalls(gameObject); // leaves shower off the canopy as it falls
 
         // 4. Spawn stump right on the anchor spot
         GameObject spawnedStump = null;
@@ -210,8 +216,9 @@ public class HarvestablePalmTree : MonoBehaviour
         }
 
         // 5. Spawn wood sticks and palm leaves from their saved heights
-        SpawnDrops(woodPrefab, woodAmount, baseWoodPos, woodScatterRadius);
-        SpawnDrops(leafPrefab, leafAmount, baseLeafPos, leafScatterRadius);
+        SpawnDrops(woodPrefab, Roll(stickAmount), baseWoodPos, woodScatterRadius);
+        SpawnDrops(leafPrefab, Roll(leafAmountRange), baseLeafPos, leafScatterRadius);
+        SpawnLogs(anchorPos, fallDir, size.y);
 
         // 6. Tell the stationary anchor to start the regrowth countdown
         if (regrowAnchor != null)
@@ -289,6 +296,36 @@ public class HarvestablePalmTree : MonoBehaviour
             }
         }
         return false;
+    }
+
+    private static int Roll(Vector2Int r) => Random.Range(Mathf.Min(r.x, r.y), Mathf.Max(r.x, r.y) + 1);
+
+    /// <summary>The logs: laid on the ground along the line the trunk falls, like the other trees' logs.</summary>
+    private void SpawnLogs(Vector3 basePos, Vector3 fallDir, float height)
+    {
+        GameObject log = logPrefab;
+        if (log == null)
+        {
+            InventoryItemData wood = InventoryItemData.Find("Wood");
+            log = wood != null ? wood.worldPrefab : null;
+        }
+        int count = Roll(logAmount);
+        if (log == null || count <= 0) return;
+
+        Vector3 across = Vector3.Cross(Vector3.up, fallDir).normalized;
+        Quaternion lie = Quaternion.LookRotation(fallDir, Vector3.up);
+        for (int i = 0; i < count; i++)
+        {
+            float d = Mathf.Lerp(1.2f, 4.5f * Mathf.Max(0.6f, height), (i + 0.5f) / count);
+            Vector3 p = basePos + fallDir * d + across * Random.Range(-0.4f, 0.4f);
+            // sit on the ground under that spot (terrain or rocks), not inside a slope
+            if (Physics.Raycast(p + Vector3.up * 6f, Vector3.down, out RaycastHit hit, 15f, ~0, QueryTriggerInteraction.Ignore)
+                && !hit.transform.IsChildOf(transform))
+                p.y = hit.point.y;
+            GameObject piece = Instantiate(log, p + Vector3.up * 0.4f, lie * Quaternion.Euler(0f, Random.Range(-25f, 25f), 0f));
+            piece.name = log.name;
+            RegisterStickOrLeafDrop(piece);
+        }
     }
 
     private void SpawnDrops(GameObject prefab, int count, Vector3 centerPos, float radius)

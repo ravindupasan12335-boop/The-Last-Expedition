@@ -9,8 +9,19 @@ namespace LastExpedition.UI.Inventory
     /// <summary>
     /// Single slot cell inside the 9-slot pocket grid window.
     /// </summary>
-    public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+    public class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler,
+        IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
+        // Backpack shortcuts (BackpackInventoryBridge): right click / shift + click / dragging a slot.
+        // The left click itself still selects the slot through the Button, as before.
+        public static event Action<InventorySlotUI, PointerEventData> Clicked;
+        public static event Action<InventorySlotUI, PointerEventData> DragStarted, Dragging, DragEnded;
+
+        /// <summary>Which slot of the shown pocket this cell is.</summary>
+        public int SlotIndex => _slotIndex;
+        public bool HasItem => _hasItem;
+        public Sprite Icon => iconImage != null && iconImage.enabled ? iconImage.sprite : null;
+
         [SerializeField] private Button button;
         [SerializeField] private Image backgroundImage;
         [SerializeField] private Image borderImage;
@@ -152,6 +163,23 @@ namespace LastExpedition.UI.Inventory
             {
                 borderImage.color = activeSelection ? SelectedBorderColor : (hovered ? HoverBorderColor : NormalBorderColor);
             }
+        }
+
+        public void OnPointerClick(PointerEventData eventData) => Clicked?.Invoke(this, eventData);
+
+        public void OnBeginDrag(PointerEventData eventData)
+        {
+            if (eventData.button == PointerEventData.InputButton.Left && _hasItem) DragStarted?.Invoke(this, eventData);
+        }
+
+        public void OnDrag(PointerEventData eventData)
+        {
+            if (eventData.button == PointerEventData.InputButton.Left) Dragging?.Invoke(this, eventData);
+        }
+
+        public void OnEndDrag(PointerEventData eventData)
+        {
+            if (eventData.button == PointerEventData.InputButton.Left) DragEnded?.Invoke(this, eventData);
         }
 
         private void HandleClick()
