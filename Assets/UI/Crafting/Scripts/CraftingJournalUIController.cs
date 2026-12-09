@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using LastExpedition.UI.Inventory;
@@ -9,22 +10,40 @@ using UnityEngine.UI;
 namespace LastExpedition.UI.Crafting
 {
     /// <summary>
-    /// Opens an illustrated open journal. Every page shows one recipe: name, short
-    /// description, required materials with amounts and a craft button.
+    /// Opens an illustrated open journal. In its default mode every page shows one recipe:
+    /// name, short description, required materials with amounts and a craft button.
+    ///
+    /// The same component can turn the journal into a guidebook: objects named "GuideBook"
+    /// (or with <see cref="useGuidebookPages"/> ticked) show the 8 handwritten pages from
+    /// <see cref="guidePages"/> instead of recipes, laid out two pages per spread.
+    ///
+    /// Because the book only has one left and one right page view, the content for all
+    /// 8 pages lives here; each spread simply binds the matching pair of entries.
     ///
     /// Controls:
     ///   C            open / close the crafting journal
+    ///   G            open / close the guidebook
     ///   Left/Right   turn to the previous / next spread
     ///   ESC          close
     /// </summary>
     public class CraftingJournalUIController : MonoBehaviour
     {
+        public const int GuidePageCount = 8;
+
         [Header("Root")]
         [SerializeField] private GameObject journalRoot;
         [SerializeField] private CanvasGroup journalCanvasGroup;
 
         [Header("Data")]
         [SerializeField] private CraftingRecipeDatabase recipeDatabase;
+
+        [Header("Guidebook")]
+        [Tooltip("Show the 8 guide pages below instead of recipes. Auto-enabled when this object is named GuideBook.")]
+        [SerializeField] private bool useGuidebookPages;
+        [Tooltip("Key that opens/closes the guidebook. The crafting journal always uses C.")]
+        [SerializeField] private Key guidebookToggleKey = Key.G;
+        [Tooltip("The 8 pages of the guidebook. Each entry is written individually.")]
+        [SerializeField] private GuidePageContent[] guidePages = new GuidePageContent[GuidePageCount];
 
         [Header("Pages")]
         [SerializeField] private CraftingPageUI leftPage;
@@ -67,13 +86,59 @@ namespace LastExpedition.UI.Crafting
 
         public bool IsOpen => _isOpen;
 
+        /// <summary>True when this controller shows guidebook pages instead of recipes.</summary>
+        public bool IsGuidebook => UsesGuidebook;
+
+        /// <summary>Number of pages in the guidebook (two pages are visible per spread).</summary>
+        public int GuidebookPageCount => GuidePageCount;
+
+        /// <summary>Returns the content authored for one guide page (0-based).</summary>
+        public GuidePageContent GetGuidePage(int pageIndex)
+        {
+            EnsureGuidePageArray();
+            return pageIndex >= 0 && pageIndex < guidePages.Length ? guidePages[pageIndex] : default;
+        }
+
+        /// <summary>Replaces the content of one guide page (0-based) at runtime.</summary>
+        public void SetGuidePage(int pageIndex, GuidePageContent content)
+        {
+            EnsureGuidePageArray();
+            if (pageIndex < 0 || pageIndex >= guidePages.Length) return;
+
+            guidePages[pageIndex] = content;
+            if (_isOpen && UsesGuidebook)
+            {
+                RefreshSpread(animate: false);
+            }
+        }
+
+        /// <summary>Replaces the content of one guide page (0-based) at runtime.</summary>
+        public void SetGuidePage(int pageIndex, string title, string body)
+        {
+            SetGuidePage(pageIndex, new GuidePageContent(title, body));
+        }
+
+        private bool UsesGuidebook =>
+            useGuidebookPages ||
+            (!string.IsNullOrEmpty(gameObject.name) &&
+             gameObject.name.IndexOf("guide", StringComparison.OrdinalIgnoreCase) >= 0);
+
         private int RecipeCount =>
             recipeDatabase != null && recipeDatabase.Recipes != null ? recipeDatabase.Recipes.Count : 0;
 
-        private int SpreadCount => Mathf.Max(1, Mathf.CeilToInt(RecipeCount / 2f));
+        private int PageCount => UsesGuidebook ? GuidePageCount : RecipeCount;
+
+        private int SpreadCount => Mathf.Max(1, Mathf.CeilToInt(PageCount / 2f));
+
+        private void OnValidate()
+        {
+            EnsureGuidePageArray();
+        }
 
         private void Awake()
         {
+            EnsureGuidePageArray();
+
             _inventoryController = FindAnyObjectByType<InventoryUIController>();
 
             if (journalCanvasGroup == null && journalRoot != null)
@@ -81,11 +146,53 @@ namespace LastExpedition.UI.Crafting
                 journalCanvasGroup = journalRoot.GetComponent<CanvasGroup>();
             }
 
+            if (UsesGuidebook && journalRoot != null)
+            {
+                if (leftPage == null)
+                {
+                    var left = journalRoot.transform.Find("Book/LeftPage");
+                    if (left != null) leftPage = left.GetComponent<CraftingPageUI>();
+                }
+
+                if (rightPage == null)
+                {
+                    var right = journalRoot.transform.Find("Book/RightPage");
+                    if (right != null) rightPage = right.GetComponent<CraftingPageUI>();
+                }
+            }
+
             WireButton(previousButton, () => TurnPage(-1));
             WireButton(nextButton, () => TurnPage(1));
             WireButton(backdropButton, CloseJournal);
 
             EnsureBlurLayerSetup();
+            UpdateGuidebookHint();
+        }
+
+        private void EnsureGuidePageArray()
+        {
+            if (guidePages == null)
+            {
+                guidePages = new GuidePageContent[GuidePageCount];
+                return;
+            }
+
+            if (guidePages.Length != GuidePageCount)
+            {
+                Array.Resize(ref guidePages, GuidePageCount);
+            }
+        }
+
+        private void UpdateGuidebookHint()
+        {
+            if (!UsesGuidebook || journalRoot == null) return;
+
+            var hint = journalRoot.transform.Find("ControlHint");
+            if (hint != null && hint.TryGetComponent<TMP_Text>(out var label))
+            {
+                string key = guidebookToggleKey.ToString().ToUpperInvariant();
+                label.text = $"<color=#D79A4E>[{key}]</color> CLOSE      <color=#D79A4E>[Q] [E]</color> TURN PAGE";
+            }
         }
 
         private void EnsureBlurLayerSetup()
@@ -161,7 +268,8 @@ namespace LastExpedition.UI.Crafting
             var keyboard = Keyboard.current;
             if (keyboard == null) return;
 
-            if (keyboard.cKey.wasPressedThisFrame)
+            var toggleKey = UsesGuidebook ? keyboard[guidebookToggleKey] : keyboard.cKey;
+            if (toggleKey != null && toggleKey.wasPressedThisFrame)
             {
                 if (_isOpen) CloseJournal();
                 else OpenJournal();
@@ -320,6 +428,16 @@ namespace LastExpedition.UI.Crafting
 
         private void RefreshSpread(bool animate)
         {
+            if (UsesGuidebook)
+            {
+                RefreshGuideSpread();
+                if (!animate)
+                {
+                    SetPageInteractable(true);
+                }
+                return;
+            }
+
             int recipeCount = RecipeCount;
             int leftIndex = _spreadIndex * 2;
             int rightIndex = leftIndex + 1;
@@ -364,6 +482,40 @@ namespace LastExpedition.UI.Crafting
             {
                 SetPageInteractable(true);
             }
+        }
+
+        private void RefreshGuideSpread()
+        {
+            int leftIndex = _spreadIndex * 2;
+            int rightIndex = leftIndex + 1;
+
+            BindGuidePage(leftPage, leftIndex);
+            BindGuidePage(rightPage, rightIndex);
+
+            if (pageRangeText != null)
+            {
+                int first = leftIndex + 1;
+                int last = Mathf.Min(rightIndex + 1, GuidePageCount);
+                pageRangeText.text = first == last
+                    ? $"PAGE {first} OF {GuidePageCount}"
+                    : $"PAGES {first}-{last} OF {GuidePageCount}";
+            }
+
+            if (previousButton != null) previousButton.interactable = _spreadIndex > 0;
+            if (nextButton != null) nextButton.interactable = _spreadIndex < SpreadCount - 1;
+        }
+
+        private void BindGuidePage(CraftingPageUI page, int index)
+        {
+            if (page == null) return;
+
+            GuidePageContent content = guidePages != null && index >= 0 && index < guidePages.Length
+                ? guidePages[index]
+                : default;
+
+            page.BindGuide(content, index + 1);
+            page.SetAlpha(1f);
+            SetPageVisuals(page, 1f, 0f);
         }
 
         private void HandleCraftRequested(CraftingRecipeData recipe)

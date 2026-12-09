@@ -37,6 +37,24 @@ namespace LastExpedition.UI.Crafting
         private CraftingRecipeData _recipe;
         private Action<CraftingRecipeData> _craftRequested;
 
+        private bool _layoutCaptured;
+        private bool _guideLayoutActive;
+        private Vector2 _recipeNamePosition;
+        private Vector2 _recipeNameSize;
+        private TextAlignmentOptions _recipeNameAlignment;
+        private bool _recipeNameAutoSizing;
+        private float _recipeNameFontSizeMin;
+        private float _recipeNameFontSizeMax;
+        private Vector2 _recipeDescriptionPosition;
+        private Vector2 _recipeDescriptionSize;
+        private TextOverflowModes _recipeOverflowMode;
+        private TextWrappingModes _recipeWrappingMode;
+        private TextAlignmentOptions _recipeDescriptionAlignment;
+        private bool _recipeDescriptionAutoSizing;
+        private float _recipeDescriptionFontSizeMin;
+        private float _recipeDescriptionFontSizeMax;
+        private float _recipeDescriptionLineSpacing;
+
         public CanvasGroup ContentGroup => contentGroup;
         public RectTransform ContentRect => contentRect;
 
@@ -103,10 +121,14 @@ namespace LastExpedition.UI.Crafting
             if (contentRoot != null) contentRoot.SetActive(true);
             if (emptyStateRoot != null) emptyStateRoot.SetActive(false);
 
+            RestoreRecipeLayout();
+            SetRecipeElementsActive(true);
+
             bool enoughForAll = true;
 
             if (itemIcon != null)
             {
+                itemIcon.enabled = false;
                 itemIcon.sprite = recipe.PageIcon;
                 itemIcon.enabled = itemIcon.sprite != null;
                 itemIcon.preserveAspect = true;
@@ -152,6 +174,191 @@ namespace LastExpedition.UI.Crafting
             if (craftButtonLabel != null)
             {
                 craftButtonLabel.text = enoughForAll ? "CRAFT" : "MISSING MATERIALS";
+            }
+        }
+
+        /// <summary>
+        /// Displays one hand-written guidebook page: the title sits in the header and the
+        /// body fills the page. All recipe-only elements (icon frame, materials, craft
+        /// button) are hidden for the lifetime of the page.
+        /// </summary>
+        public void BindGuide(GuidePageContent content, int pageNumber)
+        {
+            BindGuide(content.title, content.body, pageNumber);
+        }
+
+        /// <summary>
+        /// Displays one hand-written guidebook page: the title sits in the header and the
+        /// body fills the page. All recipe-only elements (icon frame, materials, craft
+        /// button) are hidden for the lifetime of the page.
+        /// </summary>
+        public void BindGuide(string title, string body, int pageNumber)
+        {
+            _recipe = null;
+            _craftRequested = null;
+
+            if (pageNumberText != null)
+            {
+                pageNumberText.text = pageNumber > 0 ? pageNumber.ToString() : string.Empty;
+            }
+
+            if (contentRoot != null) contentRoot.SetActive(true);
+            if (emptyStateRoot != null) emptyStateRoot.SetActive(false);
+
+            ApplyGuideLayout();
+            SetRecipeElementsActive(false);
+
+            if (itemIcon != null)
+            {
+                itemIcon.sprite = null;
+                itemIcon.enabled = false;
+            }
+
+            if (itemNameText != null)
+            {
+                itemNameText.text = string.IsNullOrWhiteSpace(title) ? string.Empty : title.ToUpperInvariant();
+            }
+
+            if (descriptionText != null)
+            {
+                descriptionText.text = body ?? string.Empty;
+            }
+
+            if (resultAmountText != null)
+            {
+                resultAmountText.text = string.Empty;
+            }
+
+            if (craftButton != null)
+            {
+                craftButton.gameObject.SetActive(false);
+            }
+
+            if (ingredientRows != null)
+            {
+                foreach (var row in ingredientRows)
+                {
+                    if (row != null) row.Hide();
+                }
+            }
+        }
+
+        private void CaptureRecipeLayout()
+        {
+            if (_layoutCaptured) return;
+            _layoutCaptured = true;
+
+            if (itemNameText != null)
+            {
+                _recipeNamePosition = itemNameText.rectTransform.anchoredPosition;
+                _recipeNameSize = itemNameText.rectTransform.sizeDelta;
+                _recipeNameAlignment = itemNameText.alignment;
+                _recipeNameAutoSizing = itemNameText.enableAutoSizing;
+                _recipeNameFontSizeMin = itemNameText.fontSizeMin;
+                _recipeNameFontSizeMax = itemNameText.fontSizeMax;
+            }
+
+            if (descriptionText != null)
+            {
+                _recipeDescriptionPosition = descriptionText.rectTransform.anchoredPosition;
+                _recipeDescriptionSize = descriptionText.rectTransform.sizeDelta;
+                _recipeOverflowMode = descriptionText.overflowMode;
+                _recipeWrappingMode = descriptionText.textWrappingMode;
+                _recipeDescriptionAlignment = descriptionText.alignment;
+                _recipeDescriptionAutoSizing = descriptionText.enableAutoSizing;
+                _recipeDescriptionFontSizeMin = descriptionText.fontSizeMin;
+                _recipeDescriptionFontSizeMax = descriptionText.fontSizeMax;
+                _recipeDescriptionLineSpacing = descriptionText.lineSpacing;
+            }
+        }
+
+        private void ApplyGuideLayout()
+        {
+            if (contentRect == null) return;
+
+            CaptureRecipeLayout();
+            _guideLayoutActive = true;
+
+            if (itemNameText != null)
+            {
+                var rect = itemNameText.rectTransform;
+                rect.anchorMin = new Vector2(0f, 1f);
+                rect.anchorMax = new Vector2(0f, 1f);
+                rect.pivot = new Vector2(0f, 1f);
+                rect.anchoredPosition = new Vector2(0f, -4f);
+                rect.sizeDelta = new Vector2(636f, 56f);
+                itemNameText.alignment = TextAlignmentOptions.Left;
+                itemNameText.enableAutoSizing = true;
+                itemNameText.fontSizeMin = 20f;
+                itemNameText.fontSizeMax = 33f;
+            }
+
+            if (descriptionText != null)
+            {
+                var rect = descriptionText.rectTransform;
+                rect.anchorMin = new Vector2(0f, 1f);
+                rect.anchorMax = new Vector2(0f, 1f);
+                rect.pivot = new Vector2(0f, 1f);
+                rect.anchoredPosition = new Vector2(0f, -76f);
+                rect.sizeDelta = new Vector2(636f, 606f);
+                descriptionText.alignment = TextAlignmentOptions.TopLeft;
+                descriptionText.overflowMode = TextOverflowModes.Overflow;
+                descriptionText.textWrappingMode = TextWrappingModes.Normal;
+                descriptionText.enableAutoSizing = true;
+                descriptionText.fontSizeMin = 14f;
+                descriptionText.fontSizeMax = 22f;
+                descriptionText.lineSpacing = 4f;
+            }
+        }
+
+        private void RestoreRecipeLayout()
+        {
+            if (!_guideLayoutActive) return;
+            _guideLayoutActive = false;
+
+            if (itemNameText != null)
+            {
+                itemNameText.rectTransform.anchoredPosition = _recipeNamePosition;
+                itemNameText.rectTransform.sizeDelta = _recipeNameSize;
+                itemNameText.alignment = _recipeNameAlignment;
+                itemNameText.enableAutoSizing = _recipeNameAutoSizing;
+                itemNameText.fontSizeMin = _recipeNameFontSizeMin;
+                itemNameText.fontSizeMax = _recipeNameFontSizeMax;
+            }
+
+            if (descriptionText != null)
+            {
+                descriptionText.rectTransform.anchoredPosition = _recipeDescriptionPosition;
+                descriptionText.rectTransform.sizeDelta = _recipeDescriptionSize;
+                descriptionText.overflowMode = _recipeOverflowMode;
+                descriptionText.textWrappingMode = _recipeWrappingMode;
+                descriptionText.alignment = _recipeDescriptionAlignment;
+                descriptionText.enableAutoSizing = _recipeDescriptionAutoSizing;
+                descriptionText.fontSizeMin = _recipeDescriptionFontSizeMin;
+                descriptionText.fontSizeMax = _recipeDescriptionFontSizeMax;
+                descriptionText.lineSpacing = _recipeDescriptionLineSpacing;
+            }
+        }
+
+        private void SetRecipeElementsActive(bool active)
+        {
+            if (contentRect == null) return;
+
+            SetChildActive("IconFrame", active);
+            SetChildActive("ResultAmount", active);
+            SetChildActive("Divider", active);
+            SetChildActive("DividerDiamond", active);
+            SetChildActive("MaterialsLabel", active);
+            SetChildActive("IngredientRows", active);
+            SetChildActive("CraftButton", active);
+        }
+
+        private void SetChildActive(string childName, bool active)
+        {
+            var child = contentRect.Find(childName);
+            if (child != null)
+            {
+                child.gameObject.SetActive(active);
             }
         }
 
