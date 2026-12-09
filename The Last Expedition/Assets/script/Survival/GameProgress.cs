@@ -22,6 +22,7 @@ public static class GameProgress
         MemoryChipObject.Carried.Clear();
         VideoCameraObject.Library.Clear();
         StoryAutoSave.ResetMilestones();
+        StoryVoice.ResetProgress();
         MenuHud.CinematicHidden = false;
     }
 }

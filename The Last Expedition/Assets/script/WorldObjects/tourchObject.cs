@@ -208,18 +208,23 @@ public class tourchObject : WorldObject
             if (Time.time >= nextFlickerAt && Time.time >= flickerEndsAt)
             {
                 flickerEndsAt = Time.time + RandomRange(flickerDuration);
-                ToolAudio.Flicker(this, flickerEndsAt - Time.time); // electric buzz while it flickers
                 ScheduleNextFlicker();
             }
+            bool dark = false;
             if (Time.time < flickerEndsAt)
             {
                 // Uneven blinking: noise above a threshold = dark.
                 float n = Mathf.PerlinNoise(noiseSeed + 10f, Time.time * flickerSpeed);
-                if (n > 0.45f) k *= 1f - flickerStrength;
+                dark = n > 0.45f;
+                if (dark) k *= 1f - flickerStrength;
             }
+            if (dark && !flickerDark) ToolAudio.FlickerBlink(this); // one flicker click per blink, on the blink
+            flickerDark = dark;
         }
         ApplyLightSettings(k);
     }
+
+    bool flickerDark;
 
     void ScheduleNextFlicker()
     {

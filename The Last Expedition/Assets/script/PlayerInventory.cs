@@ -228,7 +228,7 @@ public class PlayerInventory : MonoBehaviour
         if (HasBackpack && (IndexOfName(obj.objectName) >= 0 || target < 0))
         {
             if (!PutInBag(obj)) { Log($"Can't pick up {obj.objectName}"); return false; }
-            Log($"Picked up {obj.objectName} -> bag (you have {CountByName(obj.objectName)})"); PlayerAudio.Pickup();
+            Log($"Picked up {obj.objectName} -> bag (you have {CountByName(obj.objectName)})"); PlayerAudio.Pickup(obj.objectName);
             BuildingPlacer.ShowMessage($"{obj.objectName} -> inventory", 1.5f);
             return true;
         }
@@ -240,7 +240,7 @@ public class PlayerInventory : MonoBehaviour
         slots[target].item = obj;
         activeSlot = target;
         activeOut = true;
-        Log($"Picked up {obj.objectName} -> slot {target + 1}"); PlayerAudio.Pickup();
+        Log($"Picked up {obj.objectName} -> slot {target + 1}"); PlayerAudio.Pickup(obj.objectName);
         NotifyChanged();
         return true;
     }
@@ -269,7 +269,7 @@ public class PlayerInventory : MonoBehaviour
         slots[target].isAxe = true;
         activeSlot = target;
         activeOut = true;
-        Log($"Picked up Axe -> slot {target + 1}"); PlayerAudio.Pickup();
+        Log($"Picked up Axe -> slot {target + 1}"); PlayerAudio.Pickup("Axe");
         NotifyChanged();
         return true;
     }

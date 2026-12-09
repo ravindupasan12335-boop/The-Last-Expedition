@@ -117,6 +117,12 @@ public class PlayerAudio : MonoBehaviour
     }
 
     /// <summary>Picking up an item / loot (the "+1 item" pop-up and hand-slot pick-ups call this).</summary>
+    public static void Pickup(string item)
+    {
+        StoryVoice.PickedUp(item);   // "An axe... that might come in handy." etc.
+        Pickup();
+    }
+
     public static void Pickup()
     {
         if (!Ok() || Talking || Time.unscaledTime - instance.lastPickup < 0.15f) return;   // one sound when two systems report the same pick-up

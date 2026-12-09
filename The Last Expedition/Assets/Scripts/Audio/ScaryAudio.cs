@@ -97,7 +97,8 @@ public class ScaryAudio : MonoBehaviour
     /// <summary>A far-away scream from some direction.</summary>
     public static void Scream(Vector3 ear)
     {
-        Sfx.Play(F + "Screams", Around(ear, 28f, 34f, 2f), Volume * ScreamVolume, 1f, 0.04f, 40f, 140f, 0.7f);
+        if (Sfx.Play(F + "Screams", Around(ear, 28f, 34f, 2f), Volume * ScreamVolume, 1f, 0.04f, 40f, 140f, 0.7f) != null)
+            StoryVoice.HeardCreepy(true);   // Ethan reacts
     }
 
     /// <summary>Sticks snapping under someone's feet, somewhere behind the player.</summary>
@@ -109,7 +110,7 @@ public class ScaryAudio : MonoBehaviour
         if (back.sqrMagnitude < 1e-4f) back = Vector3.back;
         Vector3 dir = Quaternion.Euler(0f, Random.Range(-70f, 70f), 0f) * back.normalized;
         Vector3 at = ear + dir * Random.Range(6f, 12f) + Vector3.down * 1.4f;
-        Sfx.Play(F + "Sticks", at, Volume * SticksVolume, 1f, 0.06f, 3f, 35f);
+        if (Sfx.Play(F + "Sticks", at, Volume * SticksVolume, 1f, 0.06f, 3f, 35f) != null) StoryVoice.HeardCreepy(false);
         if (Random.value < 0.5f && instance != null) instance.StartCoroutine(SecondStep(at + dir * 0.7f));
     }
 

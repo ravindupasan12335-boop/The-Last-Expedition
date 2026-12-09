@@ -98,6 +98,13 @@ public class WalkieSignalPoint : MonoBehaviour
         InCall = true;
         walkie.Ring();
         yield return new WaitForSeconds(0.8f);
+        if (StoryVoice.HasCall(questKey))   // the recorded conversation (Voice Cuts scenes 9 / 11), with walkie squelches
+        {
+            yield return StoryVoice.Call(questKey);
+            InCall = false;
+            RadioQuest.Complete(questKey);
+            yield break;
+        }
         if (voiceClip != null)
         {
             yield return PlayVoice();
