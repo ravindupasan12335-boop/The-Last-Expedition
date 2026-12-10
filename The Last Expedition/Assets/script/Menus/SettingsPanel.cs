@@ -186,6 +186,8 @@ public class SettingsPanel : MonoBehaviour
         MenuUI.Slider(c, "Music Volume", 0f, 1f, SoundMusic.MusicVolume, v => Mathf.RoundToInt(v * 100) + "%",
                       v => { SoundMusic.MusicVolume = v; });
         MenuUI.Toggle(c, "Subtitles", SoundSettings.SubtitlesOn, v => SoundSettings.SubtitlesOn = v);
+        MenuUI.Slider(c, "Subtitle Size", 0f, 2f, SoundSettings.SubtitleSize, v => SoundSettings.SubtitleSizeNames[Mathf.RoundToInt(v)],
+                      v => SoundSettings.SubtitleSize = Mathf.RoundToInt(v));
     }
 
     void BuildControls()
@@ -193,5 +195,9 @@ public class SettingsPanel : MonoBehaviour
         Transform c = content;
         MenuUI.Slider(c, "Mouse Sensitivity", 0.2f, 3f, GameSettings.MouseSensitivity, v => v.ToString("0.00") + "x",
                       v => { GameSettings.MouseSensitivity = v; GameSettings.Apply(); });
+        MenuUI.Slider(c, "Journal Text", TextSizeSettings.Min, TextSizeSettings.Max, TextSizeSettings.Journal,
+                      v => Mathf.RoundToInt(v * 100) + "%", v => TextSizeSettings.Journal = v);
+        MenuUI.Slider(c, "Guidebook Text", TextSizeSettings.Min, TextSizeSettings.Max, TextSizeSettings.GuideBook,
+                      v => Mathf.RoundToInt(v * 100) + "%", v => TextSizeSettings.GuideBook = v);
     }
 }

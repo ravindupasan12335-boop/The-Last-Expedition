@@ -4,7 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>Sound settings the player can change (saved): subtitles on / off.</summary>
+/// <summary>Sound settings the player can change (saved): subtitles on / off and their size.</summary>
 public static class SoundSettings
 {
     public static bool SubtitlesOn
@@ -12,6 +12,17 @@ public static class SoundSettings
         get => PlayerPrefs.GetInt("TLE.Subtitles", 1) == 1;
         set => PlayerPrefs.SetInt("TLE.Subtitles", value ? 1 : 0);
     }
+
+    public static readonly string[] SubtitleSizeNames = { "Small", "Medium", "Large" };
+
+    /// <summary>0 = small, 1 = medium (the normal size), 2 = large.</summary>
+    public static int SubtitleSize
+    {
+        get => Mathf.Clamp(PlayerPrefs.GetInt("TLE.SubtitleSize", 1), 0, 2);
+        set => PlayerPrefs.SetInt("TLE.SubtitleSize", Mathf.Clamp(value, 0, 2));
+    }
+
+    public static float SubtitleScale => SubtitleSize == 0 ? 0.75f : SubtitleSize == 2 ? 1.35f : 1f;
 }
 
 /// <summary>
@@ -160,7 +171,7 @@ public class Subtitles : MonoBehaviour
         if (group == null) return;
         alpha = Mathf.MoveTowards(alpha, target, speed * Time.unscaledDeltaTime);
         float eased = alpha * alpha * (3f - 2f * alpha);   // smoothstep: soft start and end
-        group.alpha = eased * (MenuHud.CinematicHidden ? 0f : 1f);
+        group.alpha = eased * (MenuHud.CinematicHidden || !SoundSettings.SubtitlesOn ? 0f : 1f);   // turned off: hidden at once
     }
 
     IEnumerator FadeTo(float to, float seconds)
@@ -175,6 +186,9 @@ public class Subtitles : MonoBehaviour
         speakerText.gameObject.SetActive(hasSpeaker);
         speakerText.text = hasSpeaker ? l.speaker : "";
         lineText.text = l.text;
+        float s = SoundSettings.SubtitleScale;   // Settings > Audio > Subtitle Size
+        speakerText.fontSize = SpeakerSize * s;
+        lineText.fontSize = LineSize * s;
     }
 
     IEnumerator Run(List<SoundArea.SubtitleLine> lines, float clipLength)

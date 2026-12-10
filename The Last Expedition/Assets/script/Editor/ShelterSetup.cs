@@ -36,11 +36,11 @@ public static class ShelterSetup
     static readonly Tier[] Tiers =
     {
         new Tier { model = 7, id = "Shelter_Rain", name = "Rain Shelter", sticks = 6, leaves = 4, sleep = false, save = false, days = 3f, rainWear = 2f,
-                   description = "A simple roof on four poles: keeps the rain off. Step 1: build the frame from 6 wood or bamboo. Step 2: cover it with a Palm Leaf Roof or a Banana Leaf Roof (4 leaves)." },
+                   description = "A simple roof on four poles: keeps the rain off. Step 1: build the frame from 6 wood or bamboo and 1 rope (used when you place it). Step 2: cover it with a Palm Leaf Roof or a Banana Leaf Roof (4 leaves)." },
         new Tier { model = 8, id = "Shelter_LeanTo", name = "Lean-to Shelter", sticks = 10, leaves = 6, sleep = true, save = true, days = 1.5f, rainWear = 2.5f,
-                   description = "A quick lean-to: keeps the rain off, sleep and save here, wears out fast. Step 1: build the frame from 10 wood or bamboo. Step 2: cover it with a Palm Leaf Roof or a Banana Leaf Roof (6 leaves)." },
+                   description = "A quick lean-to: keeps the rain off, sleep and save here, wears out fast. Step 1: build the frame from 10 wood or bamboo and 2 ropes (used when you place it). Step 2: cover it with a Palm Leaf Roof or a Banana Leaf Roof (6 leaves)." },
         new Tier { model = 9, id = "Shelter_AFrame", name = "A-Frame Shelter", sticks = 16, leaves = 12, sleep = true, save = true, days = 10f, rainWear = 1.5f,
-                   description = "A strong A-frame hut: keeps the rain off, sleep and save here, lasts a long time. Step 1: build the frame from 16 wood or bamboo. Step 2: cover it with a Palm Leaf Roof or a Banana Leaf Roof (12 leaves)." },
+                   description = "A strong A-frame hut: keeps the rain off, sleep and save here, lasts a long time. Step 1: build the frame from 16 wood or bamboo and 3 ropes (used when you place it). Step 2: cover it with a Palm Leaf Roof or a Banana Leaf Roof (12 leaves)." },
     };
 
     const float Scale = 0.6f;            // the pack's viking tents are huge: this makes them survival-hut sized
@@ -233,7 +233,7 @@ public static class ShelterSetup
         r.previewPrefab = previewPrefab; r.ghostPrefab = ghostPrefab; r.finalPrefab = framePrefab;
         r.snapType = SnapType.None; r.maxSlope = 20f; r.maxPlaceDistance = 10f;
         r.clearanceHalfSize = new Vector3(size.x * 0.4f, 0.4f, size.z * 0.4f);
-        r.requirements = new[] { new BuildRecipe.Requirement { itemName = PoleItems, amount = stickMeshes.Count } };
+        r.requirements = new[] { new BuildRecipe.Requirement { itemName = PoleItems, amount = stickMeshes.Count }, BuildRecipe.RopeNeed(t.id) };
         EditorUtility.SetDirty(r);
         return $"{t.name}: {size.x:0.0} x {size.y:0.0} x {size.z:0.0} m, {pieces.Count} parts -> {stickMeshes.Count} pole pieces, roof {roof.cells.Count} cells -> {leafMeshes.Count} leaf pieces, cover {roof.coverHalf * 2f}";
     }
@@ -272,9 +272,10 @@ public static class ShelterSetup
             r.recipeName = k.name;
             r.kind = BuildRecipe.Kind.Structure; r.category = "Shelter";
             r.description = $"Covers a finished shelter frame with {k.item.ToLower()}s: aim at the frame, left click, then add the leaves (F). " +
-                            $"Keeps the rain off. Repaired with {k.item.ToLower()}s. Leaves: {string.Join(", ", k.counts)}.";
+                            $"Keeps the rain off. Repaired with {k.item.ToLower()}s. Leaves: {string.Join(", ", k.counts)}. " +
+                            $"Needs {BuildRecipe.RopesFor("Shelter_" + k.id)} rope to tie the leaves on (used when you place it).";
             r.snapType = SnapType.Roof; r.maxPlaceDistance = 10f; r.maxSlope = 90f;
-            r.requirements = new[] { new BuildRecipe.Requirement { itemName = k.item, amount = k.min == int.MaxValue ? 1 : k.min } };
+            r.requirements = new[] { new BuildRecipe.Requirement { itemName = k.item, amount = k.min == int.MaxValue ? 1 : k.min }, BuildRecipe.RopeNeed("Shelter_" + k.id) };
             EditorUtility.SetDirty(r);
         }
     }

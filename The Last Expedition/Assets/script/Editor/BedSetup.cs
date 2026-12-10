@@ -43,9 +43,9 @@ public static class BedSetup
     static readonly Kind[] Kinds =
     {
         new Kind { id = "Bed_Palm", name = "Palm Leaf Bed", leafItem = "Palm Leaf", art = "Bed_Palm", raised = false, days = 5f,
-                   description = "A low stick frame filled with woven palm fronds. Sleep and save here. Needs 6 sticks or bamboo and 6 palm leaves. Repaired with palm leaves." },
+                   description = "A low stick frame filled with woven palm fronds. Sleep and save here. Needs 6 sticks or bamboo, 6 palm leaves and 1 rope (used when you place it). Repaired with palm leaves." },
         new Kind { id = "Bed_Banana", name = "Banana Leaf Bed", leafItem = "Banana Leaf", art = "Bed_Banana", raised = true, days = 8f,
-                   description = "A raised bed on four legs, padded with wide banana leaves. Keeps you off the wet ground: sleep and save here. Needs 9 sticks or bamboo and 6 banana leaves. Repaired with banana leaves." },
+                   description = "A raised bed on four legs, padded with wide banana leaves. Keeps you off the wet ground: sleep and save here. Needs 9 sticks or bamboo, 6 banana leaves and 2 ropes (used when you place it). Repaired with banana leaves." },
     };
 
     const string PoleItems = "Stick / Bamboo";
@@ -161,6 +161,7 @@ public static class BedSetup
         {
             new BuildRecipe.Requirement { itemName = PoleItems, amount = sticks.Count },
             new BuildRecipe.Requirement { itemName = k.leafItem, amount = leafMeshes.Count },
+            BuildRecipe.RopeNeed(k.id),
         };
         Texture2D icon = ArtSketch(k);
         if (icon != null) r.icon = icon;

@@ -155,7 +155,7 @@ public class MainMenu : MonoBehaviour
         Wire("NewGame", AskNewGame, true);
         Wire("Settings", OpenSettings, true);
         Wire("Quit", AskQuit, true);
-        BurntPaperHover.ApplyTo(designedMenu.transform);   // burnt paper behind the words instead of the white frame
+        BurntPaperHover.ApplyTo(designedMenu.transform);   // a soft white glow behind the words instead of the white frame
         return true;
     }
 

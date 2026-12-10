@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildRecipe
   kind: 0
   recipeName: Banana Leaf Bed
-  description: 'A raised bed on four legs, padded with wide banana leaves. Keeps you off the wet ground: sleep and save here. Needs 9 sticks or bamboo and 6 banana leaves. Repaired with banana leaves.'
+  description: 'A raised bed on four legs, padded with wide banana leaves. Keeps you off the wet ground: sleep and save here. Needs 9 sticks or bamboo, 6 banana leaves and 2 ropes (used when you place it). Repaired with banana leaves.'
   category: Shelter
   icon: {fileID: 2800000, guid: d355700b003c3bc4fba75324c42e9bfd, type: 3}
   resultPrefab: {fileID: 0}
@@ -33,3 +33,8 @@ MonoBehaviour:
     amount: 9
   - itemName: Banana Leaf
     amount: 6
+  - itemName: Rope
+    amount: 2
+    orItemName: 
+    orAmount: 0
+    paidWhenPlaced: 1

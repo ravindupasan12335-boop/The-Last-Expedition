@@ -103,7 +103,7 @@ public class PauseMenu : MonoBehaviour
         Wire(go.transform, "quitsid", AskQuit);
         var anyText = go.GetComponentInChildren<TMP_Text>(true);
         if (anyText != null) menuFont = anyText.font;
-        BurntPaperHover.ApplyTo(go.transform);   // burnt paper behind the words instead of the white frame
+        BurntPaperHover.ApplyTo(go.transform);   // a soft white glow behind the words instead of the white frame
 
         // Background blur (as in Nandun's PauseBlurVolume). Needs Post Processing on.
         var volumeGo = new GameObject("Pause Blur");

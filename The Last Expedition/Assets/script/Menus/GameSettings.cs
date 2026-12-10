@@ -92,6 +92,8 @@ public static class GameSettings
             PlayerPrefs.DeleteKey("TLE.Gfx." + k);
         SoundMusic.MusicVolume = 1f;
         SoundSettings.SubtitlesOn = true;
+        SoundSettings.SubtitleSize = 1;
+        TextSizeSettings.ResetAll();
         ApplyPreset(2);
     }
 

@@ -25,6 +25,14 @@ public class GuideBookController : MonoBehaviour
     [Tooltip("Opens / closes the guide book. G is taken (put down / throw), so it is T.")]
     public KeyCode toggleKey = KeyCode.T;
 
+    /// <summary>Area quest key ticked the first time the book is opened ("Check the Guidebook by Pressing T").</summary>
+    public const string OpenedKey = "GuideBookOpened";
+
+    [Header("Page Text (the pages are written in live text, see GuideBookPages)")]
+    public TMP_FontAsset headingFont;
+    public TMP_FontAsset bodyFont;
+    public TMP_FontAsset italicFont;
+
     private int currentSpreadIndex = 0;
     private GameObject activeLeftPage;
     private GameObject activeRightPage;
@@ -39,7 +47,12 @@ public class GuideBookController : MonoBehaviour
         nextButton.onClick.AddListener(NextSpread);
         bookRootPanel.SetActive(false);   // closed when the game starts
         RefreshBookUI();
+        TextSizeSettings.Changed += OnTextSizeChanged;
     }
+
+    private void OnDestroy() => TextSizeSettings.Changed -= OnTextSizeChanged;
+
+    private void OnTextSizeChanged() { if (isOpen) RefreshBookUI(); }
 
     private void Update()
     {
@@ -80,6 +93,8 @@ public class GuideBookController : MonoBehaviour
         cursorBefore = Cursor.lockState;
         cursorVisibleBefore = Cursor.visible;
         RefreshBookUI();
+        AreaQuest.Complete(OpenedKey);
+        UIAudio.Play("Journal/Open", 0.9f, 0.02f);   // the same sounds as the crafting journal
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
     }
@@ -89,6 +104,7 @@ public class GuideBookController : MonoBehaviour
         if (!isOpen) return;
         isOpen = false;
         bookRootPanel.SetActive(false);
+        UIAudio.Play("Journal/Close", 0.9f, 0.02f);
         InventoryUI.OtherMenuOpen = false;
         MenuHud.Closed(this);
         Cursor.lockState = cursorBefore == CursorLockMode.None ? CursorLockMode.Locked : cursorBefore;
@@ -107,6 +123,7 @@ public class GuideBookController : MonoBehaviour
         {
             currentSpreadIndex++;
             RefreshBookUI();
+            UIAudio.PageFlip();
         }
     }
 
@@ -116,6 +133,7 @@ public class GuideBookController : MonoBehaviour
         {
             currentSpreadIndex--;
             RefreshBookUI();
+            UIAudio.PageFlip();
         }
     }
 
@@ -132,12 +150,14 @@ public class GuideBookController : MonoBehaviour
         if (leftIndex < pagePrefabs.Count && pagePrefabs[leftIndex] != null)
         {
             activeLeftPage = Instantiate(pagePrefabs[leftIndex], leftPageContainer);
+            WritePage(activeLeftPage, pagePrefabs[leftIndex].name);
         }
 
         // 3. Instantiate new Right Page prefab
         if (rightIndex < pagePrefabs.Count && pagePrefabs[rightIndex] != null)
         {
             activeRightPage = Instantiate(pagePrefabs[rightIndex], rightPageContainer);
+            WritePage(activeRightPage, pagePrefabs[rightIndex].name);
         }
 
         // 4. Update Counter & Buttons
@@ -148,5 +168,17 @@ public class GuideBookController : MonoBehaviour
         int maxSpread = Mathf.CeilToInt(pagePrefabs.Count / 2f) - 1;
         prevButton.interactable = currentSpreadIndex > 0;
         nextButton.interactable = currentSpreadIndex < maxSpread;
+    }
+
+    /// <summary>Writes the page's words in live text at the Guidebook Text Size setting.</summary>
+    private void WritePage(GameObject page, string prefabName)
+    {
+        if (!GuideBookPages.Has(prefabName)) return;
+        TMP_FontAsset fallback = pageCounterText != null ? pageCounterText.font : null;
+        Canvas.ForceUpdateCanvases();   // the page's size is known before laying out the words
+        GuideBookPages.Build(page, prefabName, TextSizeSettings.GuideBook,
+            headingFont != null ? headingFont : fallback,
+            bodyFont != null ? bodyFont : fallback,
+            italicFont);
     }
 }

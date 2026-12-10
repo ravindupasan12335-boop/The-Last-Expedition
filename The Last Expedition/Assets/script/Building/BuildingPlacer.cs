@@ -163,6 +163,7 @@ public class BuildingPlacer : MonoBehaviour
 
     void Place()
     {
+        if (!PayWhenPlaced(recipe)) return;   // the ropes are tied on now (they have no blueprint piece)
         SnapPoint.Option option = snapTarget != null ? snapTarget.For(recipe) : null;
         GameObject ghostPrefab = option != null && option.ghostPrefab != null ? option.ghostPrefab : recipe.ghostPrefab;
         GameObject ghost = Instantiate(ghostPrefab, currentPreview.transform.position, currentPreview.transform.rotation);
@@ -176,6 +177,25 @@ public class BuildingPlacer : MonoBehaviour
         BuildFX.Placed(ghost); // dust puff around the footprint
         ShowMessage("Blueprint placed: look at a piece and press F to add the item it needs", 4f);
         CancelPlacing();
+    }
+
+    /// <summary>Takes the needs marked Paid When Placed (ropes). False, with a message, if the player is short.</summary>
+    static bool PayWhenPlaced(BuildRecipe r)
+    {
+        if (r == null || r.requirements == null) return true;
+        foreach (BuildRecipe.Requirement q in r.requirements)
+            if (q != null && q.paidWhenPlaced && !q.Affordable)
+            {
+                ShowMessage($"You need {q.Label} to tie the {r.recipeName} together", 3f);
+                return false;
+            }
+        foreach (BuildRecipe.Requirement q in r.requirements)
+            if (q != null && q.paidWhenPlaced)
+            {
+                q.Pick(out string use, out int count);
+                for (int i = 0; i < count; i++) GhostSlot.TakeOne(use);
+            }
+        return true;
     }
 
     void UpdatePreviewPosition()

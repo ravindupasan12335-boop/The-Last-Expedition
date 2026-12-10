@@ -468,9 +468,13 @@ public class PlayerAudio : MonoBehaviour
             vol *= Mathf.Lerp(0.45f, 1f, pace);
             pitch = Mathf.Lerp(0.97f, 1.04f, pace);
         }
-        Sfx.Play(F + "Footsteps/" + kind, at, Mathf.Min(1f, vol * Volume * FootstepVolume), pitch, 0.07f, 1.5f, 25f, 0.4f);
+        // The Sand clips are only a breathy hiss with no foot in them: on their own they sound like the
+        // player sniffing his nose. Sand uses the dirt steps instead, deeper and softer (a soft, sinking step).
+        string folder = kind.ToString();
+        if (kind == SurfaceSound.Sand) { folder = "Dirt"; pitch *= 0.88f; vol *= 0.85f; }
+        Sfx.Play(F + "Footsteps/" + folder, at, Mathf.Min(1f, vol * Volume * FootstepVolume), pitch, 0.07f, 1.5f, 25f, 0.4f);
         if (landing && fallHeight > 1.2f)                                  // both feet hit the ground
-            Sfx.Play(F + "Footsteps/" + kind, at, Mathf.Min(1f, vol * 0.6f * Volume * FootstepVolume), pitch * 0.95f, 0.07f, 1.5f, 25f, 0.4f);
+            Sfx.Play(F + "Footsteps/" + folder, at, Mathf.Min(1f, vol * 0.6f * Volume * FootstepVolume), pitch * 0.95f, 0.07f, 1.5f, 25f, 0.4f);
     }
 
     SurfaceSound Resolve(Collider ground, SurfaceType type)
