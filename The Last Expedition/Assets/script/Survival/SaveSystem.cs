@@ -13,7 +13,12 @@ using UnityEngine.SceneManagement;
 /// Also the story: radio / walkie-talkie quest keys (and the repaired radio parts), area quest keys, whether the
 /// facility was found, voice lines already heard, and the autosave milestones (StoryAutoSave).
 /// Not saved (yet): items lying in the world, unfinished blueprints, temple keys placed in their slots.
-/// File: Application.persistentDataPath/save_[scene].json
+/// Files (Application.persistentDataPath; in a built game on Windows: %USERPROFILE%/AppData/LocalLow/[company]/[product]):
+///   save_[scene].json          the AUTOSAVE: the timed auto-save (every AutoSaveMinutes) and the story auto-saves
+///                              (StoryAutoSave milestones) both write here, each time over the last one.
+///   save_[scene]_slot1..5.json the 5 SAVE SLOTS: only manual saves, made in a shelter (F > Save game > pick a slot).
+/// Continue / "Load last save" / F9 / the death screen load whichever of these is newest. The main menu's
+/// LOAD GAME lists the 5 slots. Works the same in the editor and in the built game (they share that folder on one PC).
 /// Auto-save: every AutoSaveMinutes of play (set on the MainMenu component; 0 = off). Not while dead, paused or in the New Game intro.
 /// </summary>
 public static class SaveSystem
@@ -47,19 +52,72 @@ public static class SaveSystem
 
     static Data pending;
 
-    static string PathFor(string scene) => Path.Combine(Application.persistentDataPath, "save_" + scene + ".json");
-    public static bool HasSave() => File.Exists(PathFor(SceneManager.GetActiveScene().name));
-    public static bool HasSave(string scene) => File.Exists(PathFor(scene));
+    /// <summary>Manual save slots (shelter saves). Slot 0 is the autosave.</summary>
+    public const int SlotCount = 5;
+
+    static string PathFor(string scene, int slot = 0) =>
+        Path.Combine(Application.persistentDataPath, "save_" + scene + (slot > 0 ? "_slot" + slot : "") + ".json");
+
+    /// <summary>Is there any save of the open scene (autosave or a slot)?</summary>
+    public static bool HasSave() => HasSave(SceneManager.GetActiveScene().name);
+    /// <summary>Is there any save of that scene (autosave or a slot)?</summary>
+    public static bool HasSave(string scene) => LatestSlot(scene) >= 0;
+    /// <summary>Is there something in this slot (0 = autosave, 1..5 = save slots)?</summary>
+    public static bool HasSlot(string scene, int slot) => File.Exists(PathFor(scene, slot));
+    /// <summary>Is at least one of the 5 manual save slots used?</summary>
+    public static bool HasSlotSaves(string scene)
+    {
+        for (int i = 1; i <= SlotCount; i++) if (HasSlot(scene, i)) return true;
+        return false;
+    }
+
+    /// <summary>The newest save of that scene: 0 = autosave, 1..5 = a slot, -1 = none.</summary>
+    public static int LatestSlot(string scene)
+    {
+        int best = -1; DateTime bestTime = DateTime.MinValue;
+        for (int i = 0; i <= SlotCount; i++)
+        {
+            string p = PathFor(scene, i);
+            if (!File.Exists(p)) continue;
+            DateTime w = File.GetLastWriteTimeUtc(p);
+            if (best < 0 || w > bestTime) { best = i; bestTime = w; }
+        }
+        return best;
+    }
+
+    /// <summary>When that slot was saved ("2026-12-10 14:22"), its health share; false if the slot is empty.</summary>
+    public static bool SlotInfo(string scene, int slot, out string savedAt, out float health)
+    {
+        savedAt = ""; health = 0f;
+        string p = PathFor(scene, slot);
+        if (!File.Exists(p)) return false;
+        try
+        {
+            Data d = JsonUtility.FromJson<Data>(File.ReadAllText(p));
+            savedAt = !string.IsNullOrEmpty(d.savedAt) ? d.savedAt : File.GetLastWriteTime(p).ToString("yyyy-MM-dd HH:mm");
+            health = d.health;
+        }
+        catch { savedAt = File.GetLastWriteTime(p).ToString("yyyy-MM-dd HH:mm"); }
+        return true;
+    }
 
     /// <summary>Minutes of play between auto-saves (0 = off). Set from MainMenu's "Auto Save Minutes".</summary>
     public static float AutoSaveMinutes = 5f;
 
-    public static bool Save() => Save("Game saved");
+    /// <summary>Saves into the autosave (slot 0).</summary>
+    public static bool Save() => Save("Game saved", 0);
 
-    /// <summary>Saves with this message instead of "Game saved" (StoryAutoSave).</summary>
-    public static bool AutoSave(string message) => Save(message);
+    /// <summary>Saves with this message instead of "Game saved" (StoryAutoSave). Goes in the autosave, never in a slot.</summary>
+    public static bool AutoSave(string message) => Save(message, 0);
 
-    static bool Save(string message)
+    /// <summary>A manual save (shelter) into save slot 1..5.</summary>
+    public static bool SaveToSlot(int slot)
+    {
+        slot = Mathf.Clamp(slot, 1, SlotCount);
+        return Save($"Game saved in slot {slot}", slot);
+    }
+
+    static bool Save(string message, int slot)
     {
         var player = UnityEngine.Object.FindAnyObjectByType<Cube_Player_Movement>();
         if (player == null) { BuildingPlacer.ShowMessage("Can't save: no player"); return false; }
@@ -103,7 +161,7 @@ public static class SaveSystem
         d.voicesHeard.AddRange(StoryVoice.SaidKeys);   // story voice lines already spoken
         try
         {
-            File.WriteAllText(PathFor(d.scene), JsonUtility.ToJson(d, true));
+            File.WriteAllText(PathFor(d.scene, slot), JsonUtility.ToJson(d, true));
             BuildingPlacer.ShowMessage(message);
             AutoSaver.ResetTimer();
             return true;
@@ -119,10 +177,14 @@ public static class SaveSystem
     /// <summary>Reloads the scene and puts everything back the way it was saved.</summary>
     public static void Load() => LoadScene(SceneManager.GetActiveScene().name);
 
-    /// <summary>Loads that scene and puts back its saved game (used by the main menu's Continue).</summary>
-    public static void LoadScene(string scene)
+    /// <summary>Loads that scene and puts back its newest save (autosave or slot): Continue, F9, the death screen.</summary>
+    public static void LoadScene(string scene) => LoadSlot(scene, LatestSlot(scene));
+
+    /// <summary>Loads that scene and puts back the save in this slot (0 = autosave, 1..5 = save slots).</summary>
+    public static void LoadSlot(string scene, int slot)
     {
-        string path = PathFor(scene);
+        if (slot < 0) { BuildingPlacer.ShowMessage("No saved game yet: save in a shelter"); return; }
+        string path = PathFor(scene, slot);
         if (!File.Exists(path)) { BuildingPlacer.ShowMessage("No saved game yet: save in a shelter"); return; }
         try { pending = JsonUtility.FromJson<Data>(File.ReadAllText(path)); }
         catch (Exception e) { Debug.LogError("SaveSystem: bad save file: " + e.Message); return; }
@@ -360,7 +422,7 @@ public static class SaveSystem
             var s = SurvivalStats.Instance;
             if (s != null && s.IsDead) return;
             timer += Time.unscaledDeltaTime;
-            if (timer >= AutoSaveMinutes * 60f) Save("Game auto-saved");
+            if (timer >= AutoSaveMinutes * 60f) Save("Game auto-saved", 0);
         }
     }
 

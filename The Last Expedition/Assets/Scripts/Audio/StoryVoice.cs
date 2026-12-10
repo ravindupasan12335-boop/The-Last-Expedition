@@ -46,6 +46,8 @@ public class StoryVoice : MonoBehaviour
 
     static readonly Dictionary<string, string[]> Text = new Dictionary<string, string[]>
     {
+        ["S02_B1"] = new[] { "Wait... that's my backpack!" },
+        ["S02_B2"] = new[] { "I need to find something useful before it gets dark." },
         ["S02_C1"] = new[] { "An axe... that might come in handy." },
         ["S02_C2"] = new[] { "A flashlight. Good. I'll need this in the dark." },
         ["S02_C3"] = new[] { "Some medical supplies. Better keep these safe." },
@@ -119,7 +121,7 @@ public class StoryVoice : MonoBehaviour
     float nextCheck, inSwamp, bridgeTime, lastBridgeStep = -10f, lastGeneric = -10f;
     float jungleWalk, nextJungle = 120f, leopardPlaceAt = -1f, lastLeopardSeen = -999f, lastSnakeSeen = -999f, nextCreatureScan;
     int genericPickups, leopardSightings, snakeSightings, notesKnown = -1;
-    bool wasUnder, underInSwamp, leopardSeenNow, snakeSeenNow;
+    bool wasUnder, underInSwamp, leopardSeenNow, snakeSeenNow, hadBackpack;
     Vector3 lastPos;
     readonly List<Transform> traps = new List<Transform>(), backpacks = new List<Transform>();
     LeopardAI[] leopards = new LeopardAI[0];
@@ -239,6 +241,8 @@ public class StoryVoice : MonoBehaviour
         player = FindAnyObjectByType<Cube_Player_Movement>();
         if (player != null) lastPos = player.transform.position;
         notesKnown = Count(NoteObject.FoundIds);
+        hadBackpack = BackpackObject.Unlocked;
+        WakeUpSubtitles();
         FindThings();
         while (true)
         {
@@ -538,6 +542,12 @@ public class StoryVoice : MonoBehaviour
         if (!said.Contains("S10_C2") && TempleQuestArea.AnyContains(p, 0f) && NearAny(traps, p, 4f)) Say("S10_C2", 0.8f, 15f);
 
         // ---- notes (scenes 3 and 8)
+        // ---- the backpack (scene 2): "Wait... that's my backpack!"
+        bool backpack = BackpackObject.Unlocked;
+        if (Time.timeSinceLevelLoad < 3f) hadBackpack = backpack;   // a save being loaded: found before
+        if (backpack && !hadBackpack) { Say("S02_B1", 0.4f); Say("S02_B2", 0.5f); }
+        hadBackpack = backpack;
+
         int notes = Count(NoteObject.FoundIds);
         if (Time.timeSinceLevelLoad < 3f) notesKnown = notes;   // a save being loaded: those notes were read before
         if (notes > notesKnown)
@@ -630,6 +640,44 @@ public class StoryVoice : MonoBehaviour
         foreach (RaycastHit h in Physics.RaycastAll(p + Vector3.up * 1.7f, Vector3.up, 12f, ~0, QueryTriggerInteraction.Ignore))
             if (!(h.collider is TerrainCollider) && h.collider.GetComponentInParent<Cube_Player_Movement>() == null) return true;
         return false;
+    }
+
+    // ------------------------------------------------------------------ scene 1 (the wake-up voice area's subtitles)
+
+    // The three wake-up recordings (voice over/story sounds, recognised from the Voice Lines notes) and their line.
+    static readonly string[,] WakeUp =
+    {
+        { "17_51_22", "Ugh... What happened?" },
+        { "17_52_16", "Ryan? Sophia? Can anyone hear me?" },
+        { "17_53_33", "I need to find them. They might have made it." },
+    };
+
+    /// <summary>The wake-up Sound Area has no subtitle text: fill it in, timed to its clips (in order, with its pauses).</summary>
+    static void WakeUpSubtitles()
+    {
+        foreach (SoundArea a in FindObjectsByType<SoundArea>(FindObjectsSortMode.None))
+        {
+            if (a.kind != SoundArea.Kind.Voice || a.clips == null) continue;
+            bool blank = true;
+            foreach (var s in a.subtitles) if (s != null && !string.IsNullOrWhiteSpace(s.text)) blank = false;
+            if (!blank) continue;
+            var subs = new List<SoundArea.SubtitleLine>();
+            float at = 0f;
+            for (int i = 0; i < a.clips.Length; i++)
+            {
+                AudioClip c = a.clips[i];
+                if (c == null) continue;
+                float before = a.clipDelays != null && i < a.clipDelays.Length ? a.clipDelays[i] : i == 0 ? 0f : a.gapBetweenClips.x;
+                if (!a.playInOrder) before = 0f;
+                at += Mathf.Max(0f, before);
+                for (int k = 0; k < WakeUp.GetLength(0); k++)
+                    if (c.name.Contains(WakeUp[k, 0]))
+                        subs.Add(new SoundArea.SubtitleLine { speaker = Ethan, text = WakeUp[k, 1], atSeconds = at, seconds = Mathf.Max(0.8f, c.length - 0.1f) });
+                at += c.length;
+                if (!a.playInOrder) break;
+            }
+            if (subs.Count > 0) { a.subtitles = subs; a.showSubtitles = true; }
+        }
     }
 
     void FindThings()

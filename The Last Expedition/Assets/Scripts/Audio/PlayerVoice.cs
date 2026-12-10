@@ -24,7 +24,6 @@ public class PlayerVoice : MonoBehaviour
     static PlayerVoice instance;
     static bool hooked;
     AudioSource src;
-    int subtitleId = -1;
 
     /// <summary>True while a voice line is playing: the character's other sounds stay quiet.</summary>
     public static bool Speaking => instance != null && instance.src != null && instance.src.isPlaying;
@@ -74,9 +73,7 @@ public class PlayerVoice : MonoBehaviour
         s.volume = Volume * Sfx.MasterVolume;
         s.pitch = 1f;
         s.Play();
-        if (instance.subtitleId >= 0) StoryMessageUI.Hide(instance.subtitleId);
-        instance.subtitleId = string.IsNullOrEmpty(subtitle) ? -1
-            : StoryMessageUI.Show("", subtitle, Resources.Load<StoryMessageStyle>("StoryMessageStyles/Subtitles"), clip.length + 0.5f);
+        if (!string.IsNullOrEmpty(subtitle) && SoundSettings.SubtitlesOn) Subtitles.Show("Ethan", subtitle, clip.length + 0.3f);
         return s;
     }
 
@@ -85,8 +82,7 @@ public class PlayerVoice : MonoBehaviour
     {
         if (instance == null) return;
         if (instance.src != null) instance.src.Stop();
-        if (instance.subtitleId >= 0) StoryMessageUI.Hide(instance.subtitleId);
-        instance.subtitleId = -1;
+        Subtitles.Stop();
     }
 
     void Update()

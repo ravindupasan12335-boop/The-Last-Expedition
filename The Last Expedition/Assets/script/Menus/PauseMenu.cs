@@ -99,8 +99,11 @@ public class PauseMenu : MonoBehaviour
         Wire(go.transform, "LoadSave", LoadLastSave);
         var mainMenu = FindButton(go.transform, "MainMenusid");
         if (mainMenu != null && !Application.CanStreamedLevelBeLoaded(MainMenuScene)) mainMenu.gameObject.SetActive(false);
-        else Wire(go.transform, "MainMenusid", GoToMainMenu);
-        Wire(go.transform, "quitsid", Quit);
+        else Wire(go.transform, "MainMenusid", AskMainMenu);
+        Wire(go.transform, "quitsid", AskQuit);
+        var anyText = go.GetComponentInChildren<TMP_Text>(true);
+        if (anyText != null) menuFont = anyText.font;
+        BurntPaperHover.ApplyTo(go.transform);   // burnt paper behind the words instead of the white frame
 
         // Background blur (as in Nandun's PauseBlurVolume). Needs Post Processing on.
         var volumeGo = new GameObject("Pause Blur");
@@ -152,6 +155,20 @@ public class PauseMenu : MonoBehaviour
         SaveSystem.Load();
     }
 
+    TMP_FontAsset menuFont;
+
+    void AskMainMenu()
+    {
+        if (ConfirmDialog.IsOpen) return;
+        ConfirmDialog.Show(canvas.transform, "GO BACK TO THE MAIN MENU?", "Anything since your last save will be lost.", "MAIN MENU", GoToMainMenu, null, menuFont);
+    }
+
+    void AskQuit()
+    {
+        if (ConfirmDialog.IsOpen) return;
+        ConfirmDialog.Show(canvas.transform, "QUIT THE GAME?", "Anything since your last save will be lost.", "QUIT", Quit, null, menuFont);
+    }
+
     void GoToMainMenu()
     {
         Resume();
@@ -193,8 +210,8 @@ public class PauseMenu : MonoBehaviour
         MenuUI.MenuButton(list, "SETTINGS", OpenSettings);
         MenuUI.MenuButton(list, "LOAD LAST SAVE", LoadLastSave);
         if (Application.CanStreamedLevelBeLoaded(MainMenuScene))
-            MenuUI.MenuButton(list, "MAIN MENU", GoToMainMenu);
-        MenuUI.MenuButton(list, "QUIT GAME", Quit);
+            MenuUI.MenuButton(list, "MAIN MENU", AskMainMenu);
+        MenuUI.MenuButton(list, "QUIT GAME", AskQuit);
 
         var help = MenuUI.Text(mainPanel, "Esc  resume       F3  FPS", 18, th.dimTextColor, TMPro.TextAlignmentOptions.BottomLeft);
         var hr = help.rectTransform;
@@ -216,7 +233,7 @@ public class PauseMenu : MonoBehaviour
 
     void Update()
     {
-        if (GameInput.GetKeyDown(KeyCode.Escape))
+        if (GameInput.GetKeyDown(KeyCode.Escape) && !ConfirmDialog.IsOpen && !ConfirmDialog.JustClosed)   // Esc closes the "Are you sure?" first
         {
             if (IsPaused)
             {

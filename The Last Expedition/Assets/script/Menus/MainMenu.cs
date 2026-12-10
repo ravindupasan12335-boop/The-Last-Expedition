@@ -6,7 +6,8 @@ using UnityEngine.UI;
 using UnityEngine.Video;
 
 /// <summary>
-/// The game's main menu: Continue / New Game / Settings / Quit over a slowly moving picture of the island.
+/// The game's main menu: Continue / Load Game / New Game / Settings / Quit over a slowly moving picture of the island.
+/// LOAD GAME shows once a save slot is used (shelter saves); it lists the 5 slots. New Game and Quit ask first.
 /// Lives in the MainMenu scene (Tools > The Last Expedition > Menus > Create Main Menu Scene).
 /// Look (title, fonts, colours, background, music) comes from Resources/MenuTheme.
 /// </summary>
@@ -40,6 +41,8 @@ public class MainMenu : MonoBehaviour
     float t, intro;
     bool loading;
     GameObject designedMenu;   // Resources/UI/MainMenuCanvas (Nandun's menu); null = the built-in one
+    GameObject loadPanel;      // the LOAD GAME slot list while open
+    TMP_FontAsset menuFont;    // the menu buttons' font (for the windows made in code)
 
     MenuTheme Th => theme != null ? theme : MenuTheme.Current;
 
@@ -125,9 +128,11 @@ public class MainMenu : MonoBehaviour
 
         if (SaveSystem.HasSave(gameScene))
             MenuUI.MenuButton(menuPanel, "CONTINUE", () => Play(true), 44);
-        MenuUI.MenuButton(menuPanel, "NEW GAME", () => Play(false), 44);
+        if (SaveSystem.HasSlotSaves(gameScene))
+            MenuUI.MenuButton(menuPanel, "LOAD GAME", OpenLoadGame, 44);
+        MenuUI.MenuButton(menuPanel, "NEW GAME", AskNewGame, 44);
         MenuUI.MenuButton(menuPanel, "SETTINGS", OpenSettings, 44);
-        MenuUI.MenuButton(menuPanel, "QUIT", Quit, 44);
+        MenuUI.MenuButton(menuPanel, "QUIT", AskQuit, 44);
 
         var ver = MenuUI.Text(root, "v" + Application.version, 18, th.dimTextColor, TextAlignmentOptions.BottomRight);
         ver.rectTransform.anchorMin = ver.rectTransform.anchorMax = ver.rectTransform.pivot = new Vector2(1, 0);
@@ -142,12 +147,137 @@ public class MainMenu : MonoBehaviour
         designedMenu = Instantiate(prefab, transform);
         designedMenu.name = "MainMenuCanvas";
         bool hasSave = SaveSystem.HasSave(gameScene);
-        Wire("Resume", () => Play(true), hasSave);    // = Continue (last save)
+        foreach (var b in designedMenu.GetComponentsInChildren<Button>(true))
+            if (b.name == "NewGame") { var tx = b.GetComponentInChildren<TMP_Text>(true); if (tx != null) menuFont = tx.font; }
+        if (SaveSystem.HasSlotSaves(gameScene)) AddLoadGameButton();   // under Resume
+        Wire("Resume", () => Play(true), hasSave);    // = Continue (newest save: autosave or slot)
         if (!hasSave) HideResume();                    // no save yet: no Resume button at all
-        Wire("NewGame", () => Play(false), true);
+        Wire("NewGame", AskNewGame, true);
         Wire("Settings", OpenSettings, true);
-        Wire("Quit", Quit, true);
+        Wire("Quit", AskQuit, true);
+        BurntPaperHover.ApplyTo(designedMenu.transform);   // burnt paper behind the words instead of the white frame
         return true;
+    }
+
+    /// <summary>A LOAD GAME button (a copy of New Game) right under Resume; the buttons below move down to make room.</summary>
+    void AddLoadGameButton()
+    {
+        Button resume = null, newGame = null;
+        foreach (var b in designedMenu.GetComponentsInChildren<Button>(true))
+        {
+            if (b.name == "Resume") resume = b;
+            if (b.name == "NewGame") newGame = b;
+        }
+        if (resume == null || newGame == null) return;
+        var load = Instantiate(newGame.gameObject, newGame.transform.parent);
+        load.name = "LoadGame";
+        load.transform.SetSiblingIndex(newGame.transform.GetSiblingIndex());
+        var text = load.GetComponentInChildren<TMP_Text>(true);
+        if (text != null) text.text = "LOAD GAME";
+
+        // Resume, Load Game, New Game, Settings, Quit: evenly, a bit closer together so five fit where four were
+        var rr = (RectTransform)resume.transform;
+        float top = rr.anchoredPosition.y;
+        float step = (top - ((RectTransform)newGame.transform).anchoredPosition.y) * 0.8f;
+        var order = new System.Collections.Generic.List<RectTransform> { rr, (RectTransform)load.transform };
+        foreach (string n in new[] { "NewGame", "Settings", "Quit" })
+            foreach (var b in designedMenu.GetComponentsInChildren<Button>(true))
+                if (b.name == n && b.gameObject != load) order.Add((RectTransform)b.transform);
+        for (int i = 0; i < order.Count; i++)
+            order[i].anchoredPosition = new Vector2(order[i].anchoredPosition.x, top - step * i);
+        Wire("LoadGame", OpenLoadGame, true);
+    }
+
+    // ---------------------------------------------------------------- "Are you sure?"
+
+    void AskNewGame()
+    {
+        if (loading || ConfirmDialog.IsOpen) return;
+        bool saves = SaveSystem.HasSave(gameScene);
+        ConfirmDialog.Show(canvas.transform, "START A NEW GAME?",
+            saves ? "Your save slots are kept: LOAD GAME still finds them." : null, "START", () => Play(false), null, menuFont);
+    }
+
+    void AskQuit()
+    {
+        if (loading || ConfirmDialog.IsOpen) return;
+        ConfirmDialog.Show(canvas.transform, "QUIT THE GAME?", null, "QUIT", Quit, null, menuFont);
+    }
+
+    // ---------------------------------------------------------------- LOAD GAME: the 5 save slots
+
+    void OpenLoadGame()
+    {
+        if (loadPanel != null || loading) return;
+        ShowMenu(false);
+        var th = Th;
+        TMP_FontAsset font = menuFont != null ? menuFont : th.Font;
+
+        var root = MenuUI.Rect("Load Game", canvas.transform);
+        MenuUI.Stretch(root);
+        loadPanel = root.gameObject;
+        var shade = MenuUI.Image("Shade", root, new Color(0f, 0f, 0f, 0.45f), true);
+        MenuUI.Stretch(shade.rectTransform);
+
+        var col = MenuUI.Rect("Slots", root);
+        col.anchorMin = col.anchorMax = col.pivot = new Vector2(0f, 0.5f);
+        col.anchoredPosition = new Vector2(140f, -40f);
+        col.sizeDelta = new Vector2(900f, 700f);
+
+        var title = MenuUI.Text(col, "LOAD GAME", 58f, th.textColor, TextAlignmentOptions.Left, font);
+        title.characterSpacing = 8f;
+        title.rectTransform.anchorMin = title.rectTransform.anchorMax = title.rectTransform.pivot = new Vector2(0f, 1f);
+        title.rectTransform.anchoredPosition = new Vector2(10f, 0f);
+        title.rectTransform.sizeDelta = new Vector2(800f, 80f);
+        var line = MenuUI.Image("Line", col, th.accentColor);
+        line.rectTransform.anchorMin = line.rectTransform.anchorMax = line.rectTransform.pivot = new Vector2(0f, 1f);
+        line.rectTransform.anchoredPosition = new Vector2(14f, -84f);
+        line.rectTransform.sizeDelta = new Vector2(120f, 3f);
+
+        float y = -120f;
+        for (int i = 1; i <= SaveSystem.SlotCount; i++)
+        {
+            int slot = i;
+            bool used = SaveSystem.SlotInfo(gameScene, i, out string at, out float health);
+            string label = used ? $"SLOT {i}      <size=70%><color=#B9B2A6>{at}</color></size>" : $"SLOT {i}      <size=70%>EMPTY</size>";
+            SlotRow(col, label, font, y, used, () => LoadSlot(slot));
+            y -= 92f;
+        }
+        SlotRow(col, "BACK", font, y - 30f, true, CloseLoadGame);
+    }
+
+    void SlotRow(RectTransform parent, string label, TMP_FontAsset font, float y, bool active, UnityEngine.Events.UnityAction click)
+    {
+        var r = MenuUI.Rect("Row", parent);
+        r.anchorMin = r.anchorMax = r.pivot = new Vector2(0f, 1f);
+        r.anchoredPosition = new Vector2(0f, y);
+        r.sizeDelta = new Vector2(820f, 80f);
+        var hit = r.gameObject.AddComponent<Image>();
+        hit.color = new Color(1f, 1f, 1f, 0f);
+        var b = r.gameObject.AddComponent<Button>();
+        b.transition = Selectable.Transition.None;
+        b.interactable = active;
+        if (active) b.onClick.AddListener(click);
+        var t = MenuUI.Text(r, label, 40f, active ? Th.textColor : new Color(1f, 1f, 1f, 0.3f), TextAlignmentOptions.Left, font);
+        t.characterSpacing = 5f;
+        t.richText = true;
+        MenuUI.Stretch(t.rectTransform, 30f, 0f, 0f, 0f);
+        if (active) BurntPaperHover.Add(r.gameObject, t);
+    }
+
+    void LoadSlot(int slot)
+    {
+        if (loading) return;
+        loading = true;
+        StartCoroutine(Load(slot));
+    }
+
+    void CloseLoadGame()
+    {
+        if (loadPanel == null) return;
+        Destroy(loadPanel);
+        loadPanel = null;
+        ShowMenu(true);
     }
 
     void Wire(string name, UnityEngine.Events.UnityAction action, bool enabled)
@@ -226,7 +356,11 @@ public class MainMenu : MonoBehaviour
         if (titleBlock != null) titleBlock.anchoredPosition = new Vector2(130 - 40 * (1 - e), -150);
         if (music != null && !loading) music.volume = Mathf.MoveTowards(music.volume, Th.menuMusicVolume * GameSettings.MasterVolume, dt * 0.3f);
 
-        if (settings != null && GameInput.GetKeyDown(KeyCode.Escape)) CloseSettings();
+        if (GameInput.GetKeyDown(KeyCode.Escape) && !ConfirmDialog.IsOpen && !ConfirmDialog.JustClosed)
+        {
+            if (settings != null) CloseSettings();
+            else if (loadPanel != null) CloseLoadGame();
+        }
     }
 
     void OpenSettings()
@@ -264,11 +398,11 @@ public class MainMenu : MonoBehaviour
             return;
         }
         loading = true;
-        if (continueSave) StartCoroutine(Load(true));
+        if (continueSave) StartCoroutine(Load(-1));
         else GameLoader.NewGame(gameScene, newGameCutscene, cutsceneSkippable, cutsceneVolume, cutsceneHoldToSkip);   // loading screen -> map -> cutscene
     }
 
-    IEnumerator Load(bool continueSave)   // Continue only; New Game uses GameLoader
+    IEnumerator Load(int slot)   // Continue (-1 = newest save) or a LOAD GAME slot; New Game uses GameLoader
     {
         // Loading screen: plain black, small white "LOADING  42%" and a thin white bar, bottom-right.
         const float barWidth = 180f;
@@ -303,7 +437,8 @@ public class MainMenu : MonoBehaviour
         ShowLoading(1f);
 
         yield return null;   // let the loading screen draw before the (blocking) save load
-        SaveSystem.LoadScene(gameScene);
+        if (slot < 0) SaveSystem.LoadScene(gameScene);
+        else SaveSystem.LoadSlot(gameScene, slot);
     }
 
     static void Quit() => UIAudio.AfterQuitSound(QuitNow);   // the quit sound plays out first

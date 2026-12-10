@@ -26,7 +26,7 @@ public class InteractHighlighter : MonoBehaviour
     [Tooltip("Shows the name of what you look at (with the outline).")]
     public bool showName = true;
     public Color nameColor = Color.white;
-    [Min(8f)] public float nameSize = 24f;
+    [Min(8f)] public float nameSize = 16f;
     [Tooltip("Pixels below the crosshair (at 1080p).")]
     public float nameOffset = 38f;
 
