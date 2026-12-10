@@ -836,6 +836,27 @@ public class OceanSurface : MonoBehaviour
     }
 
     /// <summary>Almost still: let it fall asleep instead of pushing it every physics step.</summary>
+    /// <summary>
+    /// A living animal (kinematic body moved by its AI: snakes, alligators, frogs, fish, birds...). Its water pairs do
+    /// nothing (no physics velocity: no splash, no wake, no drag) but cost a script call every physics step for every
+    /// collider (2026-12-10: ~300 pairs in MAP_Udula), so water ignores them for good (Physics.IgnoreCollision).
+    /// A ragdoll's bones get new colliders, so dead animals still splash.
+    /// </summary>
+    internal static bool IsLivingAnimal(Collider other)
+    {
+        Rigidbody rb = other.attachedRigidbody;
+        if (rb == null || !rb.isKinematic) return false;
+        return other.GetComponentInParent<CreatureRagdoll>() != null || other.GetComponentInParent<SnakeAI>() != null
+            || other.GetComponentInParent<FishAI>() != null;
+    }
+
+    internal static void IgnorePair(Collider[] triggers, Collider other)
+    {
+        foreach (Collider t in triggers) if (t != null && t.isTrigger) Physics.IgnoreCollision(t, other, true);
+    }
+
+    Collider[] ownTriggers;
+
     internal static bool IsResting(Rigidbody rb) =>
         rb.linearVelocity.sqrMagnitude < 0.0225f && rb.angularVelocity.sqrMagnitude < 0.0225f;
 
@@ -845,6 +866,12 @@ public class OceanSurface : MonoBehaviour
         // A resting (sleeping) body already in the water needs nothing: skip the wave maths (hundreds of stones and sticks).
         Rigidbody sleeper = other.attachedRigidbody;
         if (sleeper != null && sleeper.IsSleeping() && touchingWater.ContainsKey(other)) return;
+        if (!touchingWater.ContainsKey(other) && IsLivingAnimal(other))
+        {
+            if (ownTriggers == null) ownTriggers = GetComponents<Collider>();
+            IgnorePair(ownTriggers, other);
+            return;
+        }
 
         Bounds b = other.bounds;
         float waterHeight = GetWaterHeight(b.center);

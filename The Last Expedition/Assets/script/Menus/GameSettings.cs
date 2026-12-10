@@ -72,7 +72,7 @@ public static class GameSettings
         Preset = p;
         RenderScale = new[] { 0.7f, 0.85f, 1f, 1f }[p];
         Shadows = new[] { 1, 2, 2, 3 }[p];
-        AntiAliasing = new[] { 0, 0, 1, 2 }[p];
+        AntiAliasing = new[] { 0, 0, 2, 2 }[p];   // High 4x MSAA: the GPU has plenty of room (the game is CPU-bound)
         PostProcessing = p > 0;
         AmbientOcclusion = p >= 2;
         Textures = new[] { 1, 0, 0, 0 }[p];
@@ -301,7 +301,8 @@ public static class GameSettings
         if (!Mathf.Approximately(a.shadowDistance, dist)) a.shadowDistance = dist;
         if (sh > 0)
         {
-            int cascades = new[] { 2, 2, 2, 4 }[sh], res = new[] { 1024, 1024, 2048, 4096 }[sh];
+            // High: 4096 shadow map (sharper, GPU only - no extra CPU work, unlike more cascades or distance)
+            int cascades = new[] { 2, 2, 2, 4 }[sh], res = new[] { 1024, 1024, 4096, 4096 }[sh];
             if (a.shadowCascadeCount != cascades) a.shadowCascadeCount = cascades;
             if (a.mainLightShadowmapResolution != res) a.mainLightShadowmapResolution = res;
         }

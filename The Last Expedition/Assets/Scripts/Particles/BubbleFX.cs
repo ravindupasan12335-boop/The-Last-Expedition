@@ -206,7 +206,7 @@ public class BubbleFX : MonoBehaviour
         float now = Time.time;
         if (now >= nextScan)
         {
-            nextScan = now + 1f;
+            nextScan = now + 2f;
             tracked.RemoveAll(t => t.rb == null);
             known.RemoveWhere(r => r == null);
             foreach (var rb in FindObjectsByType<Rigidbody>(FindObjectsSortMode.None))
@@ -228,6 +228,9 @@ public class BubbleFX : MonoBehaviour
             Tracked t = tracked[i];
             if (!check && !t.inWater) continue;   // (~1000 rigidbodies: only the ones in the water need work every frame)
             if (t.rb == null || !t.rb.gameObject.activeInHierarchy) continue;
+            // Out of the water and asleep or kinematic (resting stones, animals, held items): it can't have just
+            // entered the water, so skip the water test (most of the ~1800 bodies in MAP_Udula).
+            if (!t.inWater && t.seen && (t.rb.isKinematic || t.rb.IsSleeping())) continue;
             Vector3 c = t.rb.worldCenterOfMass;
             if (check)
             {

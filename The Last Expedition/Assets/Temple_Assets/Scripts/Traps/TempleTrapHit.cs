@@ -38,8 +38,19 @@ public class TempleTrapHit : MonoBehaviour
     void OnTriggerEnter(Collider other) => Touch(other);
     void OnTriggerStay(Collider other) => Touch(other);
 
+    /// <summary>
+    /// The player (camera) is far from this trap: moving traps pause (nobody can see or hear them) so their kinematic
+    /// bodies sleep and stop sending trigger events against the temple walls every physics step.
+    /// </summary>
+    public static bool FarFromPlayer(Vector3 p, float range = 80f)
+    {
+        Camera cam = Camera.main;
+        return cam != null && (cam.transform.position - p).sqrMagnitude > range * range;
+    }
+
     void Touch(Collider other)
     {
+        if (other.attachedRigidbody == null) return;   // walls / floors (the player always has a Rigidbody)
         var player = other.GetComponentInParent<Cube_Player_Movement>();
         if (player == null) return;
         SurvivalStats stats = StatsOf(player);

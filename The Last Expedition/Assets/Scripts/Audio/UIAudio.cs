@@ -162,7 +162,7 @@ public class UIAudio : MonoBehaviour
     {
         if (Time.unscaledTime >= nextScan)
         {
-            nextScan = Time.unscaledTime + 0.5f;
+            nextScan = Time.unscaledTime + 2f;   // a scene-wide search (inactive objects too): ~130k objects in MAP_Udula
             Scan();
         }
         Crafting();
