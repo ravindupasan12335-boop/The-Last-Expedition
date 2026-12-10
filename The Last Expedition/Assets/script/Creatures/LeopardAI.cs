@@ -124,6 +124,7 @@ public class LeopardAI : MonoBehaviour
 
     void Awake()
     {
+        Balance.RollHealth(ref maxHealth, ref health);   // balance spec: +/-12% per animal
         animator = GetComponentInChildren<Animator>();
         if (animator != null && animator.runtimeAnimatorController == null && animatorController != null)
             animator.runtimeAnimatorController = animatorController;
@@ -372,7 +373,7 @@ public class LeopardAI : MonoBehaviour
         if (stats == null || stats.IsDead) return;
         float damage = Current == Strike.Pounce ? pounceDamage : Current == Strike.Slam ? slamDamage
                      : Current == Strike.Lunge ? lungeDamage : swipeDamage;
-        stats.Damage(damage);
+        stats.Damage(Balance.Vary(damage));
         bool heavy = Current == Strike.Pounce || Current == Strike.Slam;
         Rigidbody rb = heavy && knockback > 0f ? player.GetComponentInParent<Rigidbody>() : null;
         if (rb == null || rb.isKinematic) return;

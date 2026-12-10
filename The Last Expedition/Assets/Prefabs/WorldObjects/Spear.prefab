@@ -155,6 +155,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LiftableObject
   objectName: spear
+  attackPower: 25
+  maxDurability: 45
+  durability: -1
   weight: 0.5
   maxRayLiftWeight: 12
   baseFollowSpeed: 14
@@ -213,6 +216,7 @@ MonoBehaviour:
   description: 
   breakable: 1
   hitsToBreak: 1
+  damagedBy: 15
   spawnOnBreak: []
   spawnCount: {x: 2, y: 4}
   spawnScatter: 0.3

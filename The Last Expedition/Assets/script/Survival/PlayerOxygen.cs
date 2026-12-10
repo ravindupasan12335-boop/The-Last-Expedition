@@ -13,11 +13,11 @@ using UnityEngine;
 public class PlayerOxygen : MonoBehaviour
 {
     [Tooltip("Seconds you can stay under water on a full breath.")]
-    [Min(1f)] public float secondsOfAir = 25f;
+    [Min(1f)] public float secondsOfAir = 45f;   // balance spec: -2.2 / sec underwater
     [Tooltip("Seconds for an empty bar to refill once your head is out of the water.")]
-    [Min(0.1f)] public float refillSeconds = 4f;
+    [Min(0.1f)] public float refillSeconds = 6.7f;   // spec: +15 / sec on surfacing
     [Tooltip("Health lost per second while the bar is empty and you are still under water.")]
-    [Min(0f)] public float drownDamagePerSecond = 8f;
+    [Min(0f)] public float drownDamagePerSecond = 10f;   // spec: -10 HP / sec
     [Tooltip("Warn when this much air is left (0-1).")]
     [Range(0f, 1f)] public float warnAt = 0.3f;
     [Tooltip("Style name in Resources/PlayerVignetteSettings.")]

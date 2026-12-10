@@ -34,24 +34,26 @@ public static class ItemDurability
     public static bool CanChopNow => chopFrame == Time.frameCount && chops;
 
     /// <summary>Damage of the current swing / stab (the weapon's Attack Power, or fallback when it has none).</summary>
-    public static float Damage(float fallback) => attackFrame == Time.frameCount && attack > 0f ? attack : fallback;
+    public static float Damage(float fallback) => Balance.Vary(attackFrame == Time.frameCount && attack > 0f ? attack : fallback);
 
     /// <summary>Damage of a thrown item that hit (its Attack Power, or fallback).</summary>
     public static float Thrown(Collision c, float fallback)
     {
         LiftableObject l = c != null && c.collider != null ? c.collider.GetComponentInParent<LiftableObject>() : null;
-        return l != null && l.attackPower > 0f ? l.attackPower : fallback;
+        return Balance.Vary(l != null && l.attackPower > 0f ? l.attackPower * Balance.ThrownMultiplier : fallback);   // spec: thrown x1.5
     }
 
     /// <summary>One use of this item (does nothing if it has no durability).</summary>
-    public static void Wear(GameObject tool)
+    public static void Wear(GameObject tool, int uses = 1)
     {
         LiftableObject d = tool != null ? tool.GetComponentInParent<LiftableObject>() : null;
         if (d == null || !d.HasDurability || d.durability <= 0) return;
-        d.durability--;
+        int before = d.durability;
+        d.durability = Mathf.Max(0, d.durability - Mathf.Max(1, uses));
         string label = Label(d);
         if (d.durability <= 0) { Break(d, label); return; }
-        if (d.durability == Mathf.CeilToInt(d.maxDurability * 0.1f)) BuildingPlacer.ShowMessage($"Your {label} is about to break", 2f);
+        int warnAt = Mathf.CeilToInt(d.maxDurability * 0.1f);
+        if (before > warnAt && d.durability <= warnAt) BuildingPlacer.ShowMessage($"Your {label} is about to break", 2f);
     }
 
     static string Label(LiftableObject l)

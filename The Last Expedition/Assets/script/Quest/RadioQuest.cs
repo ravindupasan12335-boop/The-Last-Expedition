@@ -221,9 +221,25 @@ public static class RadioQuest
     {
         int n = 1;
         if (o == null || o.items == null) return n;
-        foreach (RadioRepairStep s in Object.FindObjectsByType<RadioRepairStep>(FindObjectsSortMode.None))
-            foreach (string w in o.items) n = Mathf.Max(n, s.AmountNeeded(w));
+        foreach (RadioRepairStep s in RepairSteps())
+            if (s != null) foreach (string w in o.items) n = Mathf.Max(n, s.AmountNeeded(w));
         return n;
+    }
+
+    // The repair steps, cached: a scene-wide search per objective every 0.4 s cost ~2 ms a frame in MAP_Udula.
+    static RadioRepairStep[] repairSteps;
+    static float repairStepsTime = -100f;
+    static UnityEngine.SceneManagement.Scene repairStepsScene;
+    static RadioRepairStep[] RepairSteps()
+    {
+        var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+        if (repairSteps == null || scene != repairStepsScene || Time.unscaledTime - repairStepsTime > 10f || Time.unscaledTime < repairStepsTime)
+        {
+            repairSteps = Object.FindObjectsByType<RadioRepairStep>(FindObjectsSortMode.None);
+            repairStepsTime = Time.unscaledTime;
+            repairStepsScene = scene;
+        }
+        return repairSteps;
     }
 
     /// <summary>The objective's line in the tracker: "Find gasoline (1/4)" while more than one is needed.</summary>
@@ -240,10 +256,16 @@ public static class RadioQuest
     /// <summary>The player's inventory counter (where pickups go).</summary>
     public static InventoryItemCounter Counter()
     {
+        // Cached: a scene search every call was expensive (MAP_Udula has ~130k objects).
+        if (cachedCounter != null) return cachedCounter;
         PlayerInventory inv = Object.FindAnyObjectByType<PlayerInventory>();
         InventoryItemCounter c = inv != null ? inv.GetComponent<InventoryItemCounter>() : null;
-        return c != null ? c : Object.FindAnyObjectByType<InventoryItemCounter>();
+        cachedCounter = c != null ? c : Object.FindAnyObjectByType<InventoryItemCounter>();
+        return cachedCounter;
     }
+    static InventoryItemCounter cachedCounter;
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetCounterCache() { cachedCounter = null; repairSteps = null; repairStepsTime = -100f; }
 
     static string Squash(string s)
     {
@@ -421,8 +443,9 @@ public class RadioQuestTracker : MonoBehaviour
         if (Time.unscaledTime >= nextRefresh)
         {
             nextRefresh = Time.unscaledTime + 0.4f;
-            if (counter == null)
+            if (counter == null && Time.unscaledTime >= nextLookup)
             {
+                nextLookup = Time.unscaledTime + 5f;   // scene-wide searches are expensive: retry slowly
                 PlayerInventory inv = FindAnyObjectByType<PlayerInventory>();
                 counter = inv != null ? inv.GetComponent<InventoryItemCounter>() : null;
                 if (counter == null) counter = FindAnyObjectByType<InventoryItemCounter>();
@@ -444,21 +467,27 @@ public class RadioQuestTracker : MonoBehaviour
         bool finished = RadioQuest.CurrentStage >= RadioQuest.Stages.Length;
         if (finished && finishedAt < 0f) finishedAt = Time.unscaledTime;
         float fade = finished ? Mathf.Clamp01(1f - (Time.unscaledTime - finishedAt - 6f) / 2f) : 1f;   // fades away 6 s after the end
-        canvas.enabled = !MenuHud.HideHud;
+        bool show = !MenuHud.HideHud;
+        if (canvas.enabled != show) canvas.enabled = show;   // (only on a change: re-setting UI values can rebuild the canvas)
         bool away = !finished && RadioQuest.Stages[RadioQuest.CurrentStage].quest != RadioQuest.RadioQuestTitle;   // quest 2 is out in the world
         bool showPanel = (near || away) && !hidden && fade > 0f && !TempleQuest.PanelVisible && !AreaQuest.PanelVisible;   // the temple / an area quest has the corner while it shows
         if (away && canvas.enabled && Time.unscaledTime >= nextSignal) { nextSignal = Time.unscaledTime + 0.25f; UpdateSignalLine(); }
         if (panel.gameObject.activeSelf != showPanel) panel.gameObject.SetActive(showPanel);
-        group.alpha = fade;
+        if (!Mathf.Approximately(group.alpha, fade)) group.alpha = fade;
         if (canvas.enabled) UpdateHint();
     }
 
+    float nextLookup, nextPlayerLookup, nextPartsLookup;
     void CheckNear()
     {
-        if (player == null) player = FindAnyObjectByType<Cube_Player_Movement>();
+        if (player == null && Time.unscaledTime >= nextPlayerLookup) { nextPlayerLookup = Time.unscaledTime + 2f; player = FindAnyObjectByType<Cube_Player_Movement>(); }
         if (player == null) return;
-        if (questParts == null || questParts.Length == 0)
+        if ((questParts == null || questParts.Length == 0) && Time.unscaledTime >= nextPartsLookup)
+        {
+            nextPartsLookup = Time.unscaledTime + 10f;   // (none in this scene: don't search 130k objects every 0.4 s)
             questParts = FindObjectsByType<RadioQuestPart>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        }
+        if (questParts == null) questParts = new RadioQuestPart[0];
         Vector3 p = player.transform.position;
         float range = near ? discoverDistance + hideMargin : discoverDistance;
         float range2 = range * range;

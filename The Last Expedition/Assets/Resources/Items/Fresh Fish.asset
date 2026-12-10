@@ -18,12 +18,14 @@ MonoBehaviour:
   description: A raw fish. Put it on a stick and cook it over a campfire - eaten raw it may make you sick.
   consumable: 1
   useVerb: Eat
-  hungerRestore: 12
-  waterRestore: 2
+  hungerRestore: 11
+  waterRestore: -5
   healthRestore: 0
   staminaRestore: 0
-  sicknessChance: 0.6
-  sicknessSeconds: 90
+  sicknessChance: 0.85
+  sicknessSeconds: 240
+  sicknessWaterPerMinute: 3
+  sicknessHealthPerMinute: 1.5
   curesSickness: 0
   useSound: {fileID: 0}
   worldPrefab: {fileID: 8541363873821710197, guid: 1bb3b29ad59a1f74a94a7ecc03b3ff55, type: 3}

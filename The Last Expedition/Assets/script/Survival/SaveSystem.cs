@@ -18,7 +18,10 @@ using UnityEngine.SceneManagement;
 ///                              (StoryAutoSave milestones) both write here, each time over the last one.
 ///   save_[scene]_slot1..5.json the 5 SAVE SLOTS: only manual saves, made in a shelter (F > Save game > pick a slot).
 /// Continue / "Load last save" / F9 / the death screen load whichever of these is newest. The main menu's
-/// LOAD GAME lists the 5 slots. Works the same in the editor and in the built game (they share that folder on one PC).
+/// LOAD GAME lists the 5 slots.
+/// In the Editor every file name starts with "editor_" (editor_save_[scene].json, editor_save_[scene]_slot1..5.json),
+/// so Play-mode testing never leaves a save behind that makes a built game show RESUME on its first launch
+/// (the editor and the built game share that folder on one PC).
 /// Auto-save: every AutoSaveMinutes of play (set on the MainMenu component; 0 = off). Not while dead, paused or in the New Game intro.
 /// </summary>
 public static class SaveSystem
@@ -56,7 +59,8 @@ public static class SaveSystem
     public const int SlotCount = 5;
 
     static string PathFor(string scene, int slot = 0) =>
-        Path.Combine(Application.persistentDataPath, "save_" + scene + (slot > 0 ? "_slot" + slot : "") + ".json");
+        Path.Combine(Application.persistentDataPath,
+            (Application.isEditor ? "editor_save_" : "save_") + scene + (slot > 0 ? "_slot" + slot : "") + ".json");
 
     /// <summary>Is there any save of the open scene (autosave or a slot)?</summary>
     public static bool HasSave() => HasSave(SceneManager.GetActiveScene().name);
@@ -414,11 +418,19 @@ public static class SaveSystem
             go.AddComponent<AutoSaver>();
         }
 
+        Cube_Player_Movement player;
+        float nextPlayerLook;
+
         void Update()
         {
             if (AutoSaveMinutes <= 0f || Time.timeScale <= 0f) return;            // off, or paused
             if (GameLoader.Busy || CutscenePlayer.IsPlaying) return;               // New Game intro
-            if (UnityEngine.Object.FindAnyObjectByType<Cube_Player_Movement>() == null) { timer = 0f; return; }   // main menu
+            if (player == null && Time.unscaledTime >= nextPlayerLook)   // (a scene search: not every frame)
+            {
+                nextPlayerLook = Time.unscaledTime + 1f;
+                player = UnityEngine.Object.FindAnyObjectByType<Cube_Player_Movement>();
+            }
+            if (player == null) { timer = 0f; return; }   // main menu
             var s = SurvivalStats.Instance;
             if (s != null && s.IsDead) return;
             timer += Time.unscaledDeltaTime;

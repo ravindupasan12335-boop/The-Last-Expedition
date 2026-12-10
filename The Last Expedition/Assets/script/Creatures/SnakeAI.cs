@@ -60,9 +60,13 @@ public class SnakeAI : MonoBehaviour
     [Tooltip("Only strikes when facing the player within this angle (degrees).")]
     [Range(5f, 180f)] public float strikeFacingAngle = 35f;
     [Tooltip("Health taken from the player per strike.")]
-    [Min(0f)] public float attackDamage = 12f;
+    [Min(0f)] public float attackDamage = 12f;   // spec: 10-14
     [Tooltip("Seconds of poison each bite adds (health keeps dropping, HUD poison icon).")]
-    [Min(0f)] public float venomSeconds = 10f;
+    [Min(0f)] public float venomSeconds = 300f;   // balance spec: poison tier 2, 5 minutes
+    [Tooltip("Health lost per minute from the venom (spec tier 2: 4).")]
+    [Min(0f)] public float venomHealthPerMinute = 4f;
+    [Tooltip("Water lost per minute from the venom (spec tier 2: 5).")]
+    [Min(0f)] public float venomWaterPerMinute = 5f;
     [Tooltip("Point in the Strike clip (0..1) where the bite lands.")]
     [Range(0f, 1f)] public float strikeHitMoment = 0.42f;
     [Tooltip("Push on the player per strike (0 = none).")]
@@ -181,6 +185,7 @@ public class SnakeAI : MonoBehaviour
 
     void Awake()
     {
+        Balance.RollHealth(ref maxHealth, ref health);   // balance spec: +/-12% per animal
         var rb = GetComponent<Rigidbody>();
         rb.isKinematic = true;
         rb.useGravity = false;
@@ -473,9 +478,9 @@ public class SnakeAI : MonoBehaviour
         SurvivalStats stats = SurvivalStats.Instance != null ? SurvivalStats.Instance
                               : player != null ? player.GetComponentInParent<SurvivalStats>() : null;
         if (stats == null || stats.IsDead) return;
-        stats.Damage(attackDamage, DamageKind.Poison);
-        stats.Poison(venomSeconds);
-        PoisonFX.Poison(venomSeconds); // venom haze while the poison lasts
+        stats.Damage(Balance.Vary(attackDamage), DamageKind.Poison);
+        stats.Poison(venomSeconds, true, venomHealthPerMinute, venomWaterPerMinute);
+        PoisonFX.Poison(Mathf.Min(venomSeconds, 15f)); // venom haze at the start of the poison
 
         if (knockback > 0f && player != null)
         {

@@ -206,7 +206,7 @@ public class BubbleFX : MonoBehaviour
         float now = Time.time;
         if (now >= nextScan)
         {
-            nextScan = now + 0.5f;
+            nextScan = now + 1f;
             tracked.RemoveAll(t => t.rb == null);
             known.RemoveWhere(r => r == null);
             foreach (var rb in FindObjectsByType<Rigidbody>(FindObjectsSortMode.None))
@@ -226,6 +226,7 @@ public class BubbleFX : MonoBehaviour
         for (int i = 0; i < tracked.Count; i++)
         {
             Tracked t = tracked[i];
+            if (!check && !t.inWater) continue;   // (~1000 rigidbodies: only the ones in the water need work every frame)
             if (t.rb == null || !t.rb.gameObject.activeInHierarchy) continue;
             Vector3 c = t.rb.worldCenterOfMass;
             if (check)

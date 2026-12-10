@@ -106,9 +106,24 @@ public class ShorelineFoam : MonoBehaviour
     const float TiltDepth = 0.3f;   // water shallower than this: foam tilts to match the sand under it
     const int MaxShorePoints = 60000;
     const int MaxEmitsPerFrame = 120;
+    // Performance: every particle is laid on the surface again only every RideSlices frames (round-robin; its velocity keeps
+    // it moving in between), a shore point's water edge is reused for EdgeCacheSeconds, and at most this many new edge
+    // searches run per frame. Each ocean height query costs several wave evaluations, so this was ~50 ms/frame before.
+    const int RideSlices = 4;
+    const int ShoreIterations = 2;   // wave search steps for water heights at the shore (exact = 4; waves are small here)
+    const float EdgeCacheSeconds = 0.2f;
+    const int MaxEdgeSearchesPerFrame = 40;
+
+    /// <summary>How much foam the graphics preset allows: Low 40%, Medium 60%, High 75%, Ultra / Custom all of it.</summary>
+    static float Detail => GameSettings.Preset == 0 ? 0.4f : GameSettings.Preset == 1 ? 0.6f : GameSettings.Preset == 2 ? 0.75f : 1f;
 
     readonly List<ShorePoint> shore = new List<ShorePoint>();
     readonly List<int> nearby = new List<int>();
+    Vector3[] edgeCache = new Vector3[0];
+    float[] edgeCacheTime = new float[0];   // when the edge was found (negative = never / not found)
+    bool[] edgeCacheFound = new bool[0];
+    int edgeSearchesThisFrame;
+    int rideFrame;
     int scannedBake = -1;
     float scannedSpacing;
     Vector3 scannedCentre = new Vector3(float.MaxValue, 0f, 0f);
@@ -151,10 +166,12 @@ public class ShorelineFoam : MonoBehaviour
         lines.system = MakeFoamSystem("Shore Foam Line", foamMat, 1);
         spraySystem = MakeSpraySystem("Shore Spray", sprayMat);
         ApplySettings();
+        GameSettings.Changed += ApplySettings;
     }
 
     void OnDisable()
     {
+        GameSettings.Changed -= ApplySettings;
         if (patches.system != null) Destroy(patches.system.gameObject);
         if (lines.system != null) Destroy(lines.system.gameObject);
         if (spraySystem != null) Destroy(spraySystem.gameObject);
@@ -198,6 +215,7 @@ public class ShorelineFoam : MonoBehaviour
         if (nearby.Count == 0) return;
 
         float dt = Time.deltaTime;
+        edgeSearchesThisFrame = 0;
         if (foamLine && lines.system != null) EmitLines(dt);
         if (foam && patches.system != null) EmitPatches(dt);
         if (spray && spraySystem != null) EmitSpray(dt);
@@ -207,6 +225,7 @@ public class ShorelineFoam : MonoBehaviour
     {
         if (ocean == null || !ocean.HasShoreMap) return;
         float dt = Time.deltaTime;
+        rideFrame++;
         RideTheWater(patches, dt);
         RideTheWater(lines, dt);
     }
@@ -253,6 +272,7 @@ public class ShorelineFoam : MonoBehaviour
         if (!FindOcean()) return;
         scannedBake = ocean.ShoreBakeCount;
         scannedSpacing = scanSpacing;
+        edgeCacheTime = new float[0];
 
         // Only the square around the player (the whole ocean is far too much shoreline: tracing it used to stop at the
         // point limit part way across the map, and shore beyond that line never got any foam).
@@ -287,6 +307,32 @@ public class ShorelineFoam : MonoBehaviour
             if (z + 1 < nz) TryAddCrossing(depth[i], depth[i + nx], p, p + new Vector3(0f, 0f, step));
         }
         scanHitLimit = shore.Count >= MaxShorePoints;
+        ResetEdgeCache();
+    }
+
+    void ResetEdgeCache()
+    {
+        int n = shore.Count;
+        edgeCache = new Vector3[n];
+        edgeCacheFound = new bool[n];
+        edgeCacheTime = new float[n];
+        for (int i = 0; i < n; i++) edgeCacheTime[i] = -1f;
+    }
+
+    /// <summary>FindWaterEdge for shore point <paramref name="index"/>, reused for EdgeCacheSeconds and capped per frame.</summary>
+    bool FindWaterEdgeCached(int index, out Vector3 edge)
+    {
+        if (edgeCacheTime.Length != shore.Count) ResetEdgeCache();
+        float now = Time.time;
+        float t = edgeCacheTime[index];
+        if (t >= 0f && now - t < EdgeCacheSeconds) { edge = edgeCache[index]; return edgeCacheFound[index]; }
+        if (edgeSearchesThisFrame >= Mathf.CeilToInt(MaxEdgeSearchesPerFrame * Detail)) { edge = shore[index].position; return false; }
+        edgeSearchesThisFrame++;
+        bool found = FindWaterEdge(shore[index], out edge);
+        edgeCache[index] = edge;
+        edgeCacheFound[index] = found;
+        edgeCacheTime[index] = now;
+        return found;
     }
 
     void TryAddCrossing(float a, float b, Vector3 pa, Vector3 pb)
@@ -335,7 +381,7 @@ public class ShorelineFoam : MonoBehaviour
     float GroundY(Vector3 p) => ocean.SeaLevel - ocean.GetSeabedDepth(p);
 
     // How far the water surface is above the ground here (negative = dry sand).
-    float WaterAboveGround(Vector3 p) => ocean.GetWaterHeight(p) - GroundY(p);
+    float WaterAboveGround(Vector3 p) => ocean.GetWaterHeight(p, ShoreIterations) - GroundY(p);
 
     // Water above the ground at a point on this shore point's line, or null where the shore map has no data
     // (past the end of the ocean: there is no water there at all).
@@ -358,7 +404,7 @@ public class ShorelineFoam : MonoBehaviour
         if (start == null) return false;
         bool wet = start.Value > 0f;
         float dir = wet ? -1f : 1f;                          // wet: walk up the beach; dry: walk out to sea
-        float step = Mathf.Clamp(s.search / 24f, 0.25f, 1.5f);
+        float step = Mathf.Clamp(s.search / 12f, 0.25f, 3f);   // coarse walk, then one more halving below (same precision)
         float a = 0f, b = 0f;
         bool found = false;
         for (float d = step; d <= s.search + 0.001f; d += step)
@@ -369,7 +415,7 @@ public class ShorelineFoam : MonoBehaviour
         }
         if (!found) return false;
         // a is on the starting side, b on the other: narrow it down
-        for (int i = 0; i < 6; i++)
+        for (int i = 0; i < 7; i++)
         {
             float mid = (a + b) * 0.5f;
             float? w = WetnessAt(s, mid);
@@ -395,16 +441,21 @@ public class ShorelineFoam : MonoBehaviour
     // flat on the water, tilted to the slope of the sand where the water is very thin or gone.
     // The long side of the foam runs along the shoreline (with a little random twist).
     void PlaceOnSurface(Vector3 p, float twistDegrees, out float y, out Vector3 rotation, out bool wet)
+        => PlaceOnSurface(p, twistDegrees, out y, out rotation, out wet, out _, out _, out _);
+
+    void PlaceOnSurface(Vector3 p, float twistDegrees, out float y, out Vector3 rotation, out bool wet,
+                        out bool hasSlope, out Vector3 seaward, out float slope)
     {
         float ground = GroundY(p);
-        float water = ocean.GetWaterHeight(p);
+        float water = ocean.GetWaterHeight(p, ShoreIterations);
         wet = water > ground;
         // Sit on whichever is higher: the true water or the water as the coarse mesh draws it (else the water hides it).
         y = Mathf.Max(Mathf.Max(water, ocean.GetDrawnWaterHeight(p)), ground) + Lift;
 
         Vector3 normal = Vector3.up;
         Vector3 along = Vector3.right;
-        if (DepthSlope(p, out Vector3 seaward, out float slope))
+        hasSlope = DepthSlope(p, out seaward, out slope);
+        if (hasSlope)
         {
             along = Vector3.Cross(Vector3.up, seaward);
             Vector3 groundNormal = (seaward * slope + Vector3.up).normalized; // the sand drops away towards the sea
@@ -426,16 +477,17 @@ public class ShorelineFoam : MonoBehaviour
     void EmitLines(float dt)
     {
         // Streaks are born on the leading edge of a wave running up the sand.
-        float best = linePerMetre * scanSpacing;
+        float best = linePerMetre * scanSpacing * Detail;
         lines.budget = Mathf.Min(lines.budget + best * nearby.Count * dt, MaxEmitsPerFrame);
         var ep = new ParticleSystem.EmitParams();
         while (lines.budget >= 1f)
         {
             lines.budget -= 1f;
-            ShorePoint s = shore[nearby[Random.Range(0, nearby.Count)]];
+            int si = nearby[Random.Range(0, nearby.Count)];
+            ShorePoint s = shore[si];
             float runUp = RunUp(s.position);
             if (Random.value > 0.15f + 0.85f * runUp) continue;
-            if (!FindWaterEdge(s, out Vector3 edge)) continue;
+            if (!FindWaterEdgeCached(si, out Vector3 edge)) continue;
 
             Vector3 along = Vector3.Cross(Vector3.up, s.seaward);
             Vector3 p = edge + along * Random.Range(-0.6f, 0.6f) * scanSpacing + s.seaward * Random.Range(0.05f, 0.35f);
@@ -456,16 +508,17 @@ public class ShorelineFoam : MonoBehaviour
     void EmitPatches(float dt)
     {
         // Pick random nearby shore points at the busiest possible rate, keep each with the chance it really has.
-        float best = foamPerMetre * scanSpacing * (1f + foamOnRunUp);
+        float best = foamPerMetre * scanSpacing * (1f + foamOnRunUp) * Detail;
         patches.budget = Mathf.Min(patches.budget + best * nearby.Count * dt, MaxEmitsPerFrame);
         var ep = new ParticleSystem.EmitParams();
         while (patches.budget >= 1f)
         {
             patches.budget -= 1f;
-            ShorePoint s = shore[nearby[Random.Range(0, nearby.Count)]];
+            int si = nearby[Random.Range(0, nearby.Count)];
+            ShorePoint s = shore[si];
             float chance = (1f + foamOnRunUp * RunUp(s.position)) / (1f + foamOnRunUp);
             if (Random.value > chance) continue;
-            if (!FindWaterEdge(s, out Vector3 edge)) continue;
+            if (!FindWaterEdgeCached(si, out Vector3 edge)) continue;
 
             Vector3 along = Vector3.Cross(Vector3.up, s.seaward);
             Vector3 p = edge + along * Random.Range(-0.6f, 0.6f) * scanSpacing
@@ -486,16 +539,17 @@ public class ShorelineFoam : MonoBehaviour
 
     void EmitSpray(float dt)
     {
-        float best = sprayPerMetre * scanSpacing;
+        float best = sprayPerMetre * scanSpacing * Detail;
         sprayBudget = Mathf.Min(sprayBudget + best * nearby.Count * dt, MaxEmitsPerFrame);
         var ep = new ParticleSystem.EmitParams();
         while (sprayBudget >= 1f)
         {
             sprayBudget -= 1f;
-            ShorePoint s = shore[nearby[Random.Range(0, nearby.Count)]];
+            int si = nearby[Random.Range(0, nearby.Count)];
+            ShorePoint s = shore[si];
             float runUp = RunUp(s.position);
             if (Random.value > runUp * runUp) continue; // only the strong push of a wave throws spray
-            if (!FindWaterEdge(s, out Vector3 edge)) continue;
+            if (!FindWaterEdgeCached(si, out Vector3 edge)) continue;
 
             Vector3 along = Vector3.Cross(Vector3.up, s.seaward);
             Vector3 p = edge + along * Random.Range(-0.6f, 0.6f) * scanSpacing + s.seaward * Random.Range(0.2f, 1.5f);
@@ -524,15 +578,19 @@ public class ShorelineFoam : MonoBehaviour
         if (count == 0) return;
 
         float twistRange = layer == lines ? 12f : 40f;
-        float blend = 1f - Mathf.Exp(-5f * dt);
+        // Round-robin: this frame only every RideSlices-th particle is placed again (time steps scaled to match).
+        float sliceDt = dt * RideSlices;
+        float blend = 1f - Mathf.Exp(-5f * sliceDt);
+        int slice = (rideFrame + (layer == lines ? 1 : 0)) % RideSlices;
         var buf = layer.buffer;
-        for (int i = 0; i < count; i++)
+        for (int i = slice; i < count; i += RideSlices)
         {
             Vector3 p = buf[i].position;
-            PlaceOnSurface(p, Twist(buf[i].randomSeed, twistRange), out float y, out Vector3 rot, out bool wet);
+            PlaceOnSurface(p, Twist(buf[i].randomSeed, twistRange), out float y, out Vector3 rot, out bool wet,
+                           out bool hasSlope, out Vector3 seaward, out float slope);
 
             Vector3 target = Vector3.zero; // on dry sand: stays put
-            if (wet && followWater > 0f && DepthSlope(p, out Vector3 seaward, out float slope))
+            if (wet && followWater > 0f && hasSlope)
             {
                 // The edge moves up the beach at (how fast the water rises) / (how steep the sand is).
                 ocean.GetSwashCycle(p, out float rising);
@@ -543,7 +601,7 @@ public class ShorelineFoam : MonoBehaviour
             }
             else if (!wet && dryFadeSpeed > 0f)
             {
-                buf[i].remainingLifetime -= dryFadeSpeed * dt;
+                buf[i].remainingLifetime -= dryFadeSpeed * sliceDt;
                 if (buf[i].remainingLifetime < 0f) buf[i].remainingLifetime = 0f;
             }
 
@@ -647,13 +705,13 @@ public class ShorelineFoam : MonoBehaviour
         {
             if (layer.system == null) continue;
             var m = layer.system.main;
-            m.maxParticles = maxFoam;
+            m.maxParticles = Mathf.Max(50, Mathf.RoundToInt(maxFoam * Detail));
             if (foamMaterial != null) layer.system.GetComponent<ParticleSystemRenderer>().sharedMaterial = foamMaterial;
         }
         if (spraySystem != null)
         {
             var sm = spraySystem.main;
-            sm.maxParticles = maxSpray;
+            sm.maxParticles = Mathf.Max(50, Mathf.RoundToInt(maxSpray * Detail));
             sm.gravityModifier = 1f;
             if (sprayMaterial != null) spraySystem.GetComponent<ParticleSystemRenderer>().sharedMaterial = sprayMaterial;
         }

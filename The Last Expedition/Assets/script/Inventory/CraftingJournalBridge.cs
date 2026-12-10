@@ -322,7 +322,12 @@ public class CraftingJournalBridge : MonoBehaviour
         var ingredients = new List<JournalIngredient>();
         if (r.requirements != null)
             foreach (BuildRecipe.Requirement q in r.requirements)
-                if (q != null && !string.IsNullOrWhiteSpace(q.itemName)) ingredients.Add(new JournalIngredient(Material(q.itemName), q.amount));
+                if (q != null && !string.IsNullOrWhiteSpace(q.itemName))
+                {
+                    q.Pick(out string use, out int need);   // shows the way you can pay now (5 Stick or 1 Wood)
+                    ingredients.Add(new JournalIngredient(Material(use), need));
+                    if (q.HasAlternative) text += $"\n<i>{q.Label}</i>";
+                }
 
         page.Configure(r.name, result, item ? r.resultAmount : 1, text, icon, ingredients);
         page.SetAction(item ? "CRAFT" : "BUILD", !item);   // structures: the blueprint can be placed before you have everything

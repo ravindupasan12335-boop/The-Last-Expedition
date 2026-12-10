@@ -37,34 +37,40 @@ public class SurvivalStats : MonoBehaviour
 
     [Header("Hunger & Water drain")]
     [Tooltip("Minutes for a full hunger bar to drain to zero.")]
-    [Min(0.1f)] public float hungerDrainMinutes = 20f;
+    [Min(0.1f)] public float hungerDrainMinutes = 35.7f;    // balance spec: -2.8 / min idle
     [Tooltip("Minutes for a full water bar to drain to zero.")]
-    [Min(0.1f)] public float waterDrainMinutes = 12f;
-    [Tooltip("Hunger and water drain this many times faster while sprinting.")]
-    [Min(1f)] public float sprintDrainMultiplier = 1.5f;
+    [Min(0.1f)] public float waterDrainMinutes = 25f;       // balance spec: -4.0 / min idle
+    [Tooltip("Hunger drains this many times faster while sprinting (spec: -4.0 / min = x1.43).")]
+    [Min(1f)] public float sprintDrainMultiplier = 1.43f;
+    [Tooltip("Water drains this many times faster while sprinting (spec: -6.0 / min = x1.5).")]
+    [Min(1f)] public float waterSprintDrainMultiplier = 1.5f;
 
     [Header("Health")]
     [Tooltip("Health lost per second while the hunger bar is empty.")]
-    [Min(0f)] public float starvingDamagePerSecond = 1f;
+    [Min(0f)] public float starvingDamagePerSecond = 2f / 60f;     // spec: -2.0 HP / min
     [Tooltip("Health lost per second while the water bar is empty.")]
-    [Min(0f)] public float thirstDamagePerSecond = 1.5f;
+    [Min(0f)] public float thirstDamagePerSecond = 3.5f / 60f;     // spec: -3.5 HP / min
     [Tooltip("Health gained per second while hunger and water are both above Regen Above.")]
-    [Min(0f)] public float healthRegenPerSecond = 0.2f;
-    [Range(0f, 1f)] public float regenAbove = 0.6f;
+    [Min(0f)] public float healthRegenPerSecond = 0.5f / 60f;      // spec: +0.5 HP / min
+    [Range(0f, 1f)] public float regenAbove = 0.75f;
 
     [Header("Stamina")]
     [Tooltip("Stamina used per second while sprinting.")]
-    [Min(0f)] public float sprintCostPerSecond = 12f;
+    [Min(0f)] public float sprintCostPerSecond = 8f;    // spec: -8 SP / sec
     [Min(0f)] public float jumpCost = 8f;
-    [Tooltip("Swinging an axe / tool, stabbing (fighting).")]
-    [Min(0f)] public float attackCost = 7f;
+    [Tooltip("Light attack: spear thrust, axe / machete swing (spec: -10 SP).")]
+    [Min(0f)] public float attackCost = 10f;
+    [Tooltip("Heavy attack: Fire Axe swing (spec: -22 SP).")]
+    [Min(0f)] public float heavyAttackCost = 22f;
     [Min(0f)] public float throwCost = 10f;
     [Tooltip("Filling a blueprint piece, crafting (work).")]
     [Min(0f)] public float workCost = 4f;
     [Tooltip("Stamina refilled per second while resting.")]
-    [Min(0f)] public float staminaRegenPerSecond = 15f;
+    [Min(0f)] public float staminaRegenPerSecond = 12f;  // spec: +12 SP / sec
     [Tooltip("Seconds without using stamina before it refills.")]
     [Min(0f)] public float staminaRegenDelay = 1.2f;
+    [Tooltip("Ran out completely: seconds before it starts refilling (spec: 2.5 s exhaustion lockout).")]
+    [Min(0f)] public float exhaustedLockout = 2.5f;
     [Tooltip("Stamina regen is slower when hungry / thirsty (x this at empty bars).")]
     [Range(0f, 1f)] public float regenWhenStarving = 0.4f;
     [Tooltip("After running out, stamina must refill to this much before you can sprint again.")]
@@ -74,34 +80,50 @@ public class SurvivalStats : MonoBehaviour
     [Tooltip("Seconds of sickness left (0 = well). Change live to test.")]
     [Min(0f)] public float sickTimeLeft;
     [Tooltip("Health lost per second while sick.")]
-    [Min(0f)] public float sickDamagePerSecond = 0.35f;
+    [Min(0f)] public float sickDamagePerSecond = 4f / 60f;   // spec poison tier 2 (raw meat): -4 HP / min; food items can set their own
     [Tooltip("Sickness alone never takes health below this (it makes you weak, it doesn't kill you).")]
     [Min(0f)] public float sickMinHealth = 10f;
-    [Tooltip("Hunger and water drain this many times faster while sick.")]
-    [Min(1f)] public float sickDrainMultiplier = 2f;
+    [Tooltip("Hunger and water drain this many times faster while sick (the spec uses Sick Water Per Minute instead).")]
+    [Min(1f)] public float sickDrainMultiplier = 1f;
+    [Tooltip("Extra water lost per minute while sick (spec tier 2: -5 / min); food items can set their own.")]
+    [Min(0f)] public float sickWaterPerMinute = 5f;
     [Tooltip("Stamina refills this much slower while sick (x this).")]
     [Range(0f, 1f)] public float sickStaminaRegen = 0.5f;
     [Tooltip("Sickness can't pile up past this many seconds.")]
-    [Min(1f)] public float maxSickSeconds = 240f;
+    [Min(1f)] public float maxSickSeconds = 600f;
     [Tooltip("Reminder message every this many seconds while sick.")]
     [Min(1f)] public float sickReminderEvery = 25f;
 
     [Header("Poison (snake bites, venom)")]
     [Min(0f)] public float poisonTimeLeft;
-    [Min(0f)] public float poisonDamagePerSecond = 1.2f;
-    [Min(1f)] public float maxPoisonSeconds = 30f;
+    [Tooltip("Spec poison tier 2 (snake bite): -4 HP / min.")]
+    [Min(0f)] public float poisonDamagePerSecond = 4f / 60f;
+    [Tooltip("Water lost per minute while poisoned (spec: -5 / min).")]
+    [Min(0f)] public float poisonWaterPerMinute = 5f;
+    [Min(1f)] public float maxPoisonSeconds = 600f;
 
     [Header("Burning (fire)")]
     [Min(0f)] public float burnTimeLeft;
-    [Min(0f)] public float burnDamagePerSecond = 5f;
-    [Min(1f)] public float maxBurnSeconds = 6f;
-    [Tooltip("Standing in a lit campfire's flames sets you burning for this long (kept topped up while you stay in).")]
-    [Min(0f)] public float campfireBurnSeconds = 2f;
+    [Tooltip("Lingering burn after leaving the fire (spec: 3 DMG / sec for 5 s).")]
+    [Min(0f)] public float burnDamagePerSecond = 3f;
+    [Min(1f)] public float maxBurnSeconds = 5f;
+    [Tooltip("Standing in a lit campfire's flames: damage per second while touching them (spec: 12-16).")]
+    public Vector2 fireContactDamagePerSecond = new Vector2(12f, 16f);
+    [Tooltip("Seconds in the flames before the lingering burn starts (spec: 1.5 s).")]
+    [Min(0f)] public float fireContactBeforeBurn = 1.5f;
+    [Tooltip("Lingering burn after that (seconds, spec: 5). 0 = campfires don't burn you.")]
+    [Min(0f)] public float campfireBurnSeconds = 5f;
 
     [Header("Electrocuted")]
     [Min(0f)] public float shockTimeLeft;
-    [Min(0f)] public float shockDamagePerSecond = 6f;
-    [Min(1f)] public float maxShockSeconds = 5f;
+    [Tooltip("Damage over time while shocked (the spec uses the burst below instead).")]
+    [Min(0f)] public float shockDamagePerSecond = 0f;
+    [Tooltip("Electricity hit: one burst of damage (spec: 22-30).")]
+    public Vector2 shockBurstDamage = new Vector2(22f, 30f);
+    [Tooltip("Stamina lost at once by a shock (spec: 40).")]
+    [Min(0f)] public float shockStaminaDrain = 40f;
+    [Tooltip("Shocked status length (spec: 1.5 s stun).")]
+    [Min(0.1f)] public float maxShockSeconds = 1.5f;
 
     [Header("Cold & tiredness (stamina only, never health)")]
     [Tooltip("While cold (soaked by the rain) stamina can't go above this part of its max; above it, it drains.")]
@@ -111,7 +133,7 @@ public class SurvivalStats : MonoBehaviour
     [Tooltip("Seconds awake so far. Change live to test.")]
     [Min(0f)] public float awakeSeconds;
     [Tooltip("While tired, stamina can't go above this part of its max.")]
-    [Range(0.1f, 1f)] public float tiredStaminaCap = 0.5f;
+    [Range(0.1f, 1f)] public float tiredStaminaCap = 0.6f;   // spec "Exhausted" (30 min awake): 60 SP
     [Tooltip("Stamina lost per second while it is above the cold / tired cap.")]
     [Min(0f)] public float capDrainPerSecond = 3f;
 
@@ -137,7 +159,10 @@ public class SurvivalStats : MonoBehaviour
     PlayerStatusHUD hud;
     RainExposure rain;
     float lastStaminaUse = -10f;
-    bool exhausted;
+    bool exhausted, exhaustedLockoutActive;
+    float sickRate = -1f, sickWater;   // this sickness' damage / min and extra water / min (from the food)
+    float inFireFor;
+    float poisonRate = -1f, poisonWater = -1f;   // this poison's damage / sec and water / min
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void CreateIfMissing()
@@ -168,21 +193,22 @@ public class SurvivalStats : MonoBehaviour
 
         bool sprinting = player != null && player.IsSprinting && player.IsMovingInput && player.IsGrounded;
         bool sick = IsSick;
-        float drainK = (sprinting ? sprintDrainMultiplier : 1f) * (sick ? sickDrainMultiplier : 1f);
-        hunger = Mathf.Max(0f, hunger - maxHunger / (hungerDrainMinutes * 60f) * drainK * dt);
-        water = Mathf.Max(0f, water - maxWater / (waterDrainMinutes * 60f) * drainK * dt);
+        float sickK = sick ? sickDrainMultiplier : 1f;
+        hunger = Mathf.Max(0f, hunger - maxHunger / (hungerDrainMinutes * 60f) * (sprinting ? sprintDrainMultiplier : 1f) * sickK * dt);
+        float extraWater = (sick ? sickWater : 0f) + (IsPoisoned ? (poisonWater >= 0f ? poisonWater : poisonWaterPerMinute) : 0f);   // per minute
+        water = Mathf.Max(0f, water - (maxWater / (waterDrainMinutes * 60f) * (sprinting ? waterSprintDrainMultiplier : 1f) * sickK + extraWater / 60f) * dt);
 
         // Health: hurt while starving / thirsty, heal slowly while well fed (not while sick).
         float hurt = (hunger <= 0f ? starvingDamagePerSecond : 0f) + (water <= 0f ? thirstDamagePerSecond : 0f);
         if (hurt > 0f) Damage(hurt * dt);
-        else if (!sick && hunger >= maxHunger * regenAbove && water >= maxWater * regenAbove)
+        else if (!sick && !IsPoisoned && !IsBurning && hunger >= maxHunger * regenAbove && water >= maxWater * regenAbove)
             health = Mathf.Min(maxHealth, health + healthRegenPerSecond * dt);
         if (sick) UpdateSickness(dt);
         UpdateEffects(dt);
 
         // Stamina: sprinting uses it, resting refills it.
         if (sprinting) UseStamina(sprintCostPerSecond * dt);
-        else if (Time.time - lastStaminaUse >= staminaRegenDelay)
+        else if (Time.time - lastStaminaUse >= (stamina <= 0f || exhaustedLockoutActive ? Mathf.Max(staminaRegenDelay, exhaustedLockout) : staminaRegenDelay))
         {
             float fed = Mathf.Min(hunger / maxHunger, water / maxWater);
             float k = Mathf.Lerp(regenWhenStarving, 1f, Mathf.Clamp01(fed * 2f)) * (sick ? sickStaminaRegen : 1f);
@@ -190,6 +216,7 @@ public class SurvivalStats : MonoBehaviour
         }
         if (stamina > StaminaCap) stamina = Mathf.Max(StaminaCap, stamina - capDrainPerSecond * dt);   // cold / tired: drains down to the cap
         if (exhausted && stamina >= sprintAgainAt) exhausted = false;
+        if (stamina > 0.5f) exhaustedLockoutActive = false;
 
         PushToHud();
     }
@@ -201,7 +228,7 @@ public class SurvivalStats : MonoBehaviour
         lastStaminaUse = Time.time;
         bool enough = stamina >= amount;
         stamina = Mathf.Max(0f, stamina - amount);
-        if (stamina <= 0f) exhausted = true;
+        if (stamina <= 0f) { exhausted = true; exhaustedLockoutActive = true; }
         return enough;
     }
 
@@ -241,11 +268,27 @@ public class SurvivalStats : MonoBehaviour
     public float StaminaCap => maxStamina * (IsCold ? coldStaminaCap : 1f) * (IsTired ? tiredStaminaCap : 1f);
 
     /// <summary>Snake bite / venom: poisoned for this many more seconds (stack = add, else at least this long).</summary>
-    public void Poison(float seconds, bool stack = true)
+    public void Poison(float seconds, bool stack = true) => Poison(seconds, stack, -1f, -1f);
+
+    /// <summary>Poisoned with a strength: health and water lost per minute (below 0 = the defaults above).
+    /// Spec tiers: 1 = 1.5 HP + 3 water / min, 2 = 4 + 5, 3 = 8 + 5. A stronger poison on top takes over.</summary>
+    public void Poison(float seconds, bool stack, float hpPerMinute, float waterPerMinute)
     {
         if (IsDead || seconds <= 0f) return;
-        if (!IsPoisoned) BuildingPlacer.ShowMessage("You've been poisoned!", 2.5f);
+        float rate = hpPerMinute >= 0f ? hpPerMinute / 60f : poisonDamagePerSecond;
+        float w = waterPerMinute >= 0f ? waterPerMinute : poisonWaterPerMinute;
+        if (!IsPoisoned) { BuildingPlacer.ShowMessage("You've been poisoned!", 2.5f); poisonRate = rate; poisonWater = w; }
+        else { poisonRate = Mathf.Max(poisonRate, rate); poisonWater = Mathf.Max(poisonWater, w); }
         poisonTimeLeft = Mathf.Min(maxPoisonSeconds, stack ? poisonTimeLeft + seconds : Mathf.Max(poisonTimeLeft, seconds));
+    }
+
+    /// <summary>Ends the poison (Antibiotics, Painkillers).</summary>
+    public void CurePoison()
+    {
+        if (!IsPoisoned) return;
+        poisonTimeLeft = 0f;
+        poisonRate = poisonWater = -1f;
+        PoisonFX.Cure();
     }
 
     /// <summary>Fire: burning for at least this many seconds.</summary>
@@ -260,7 +303,16 @@ public class SurvivalStats : MonoBehaviour
     public void Shock(float seconds)
     {
         if (IsDead || seconds <= 0f) return;
-        if (!IsShocked) BuildingPlacer.ShowMessage("You got electrocuted!", 2f);
+        if (!IsShocked)
+        {
+            BuildingPlacer.ShowMessage("You got electrocuted!", 2f);
+            float burst = Random.Range(Mathf.Min(shockBurstDamage.x, shockBurstDamage.y), Mathf.Max(shockBurstDamage.x, shockBurstDamage.y));
+            stamina = Mathf.Max(0f, stamina - shockStaminaDrain);
+            lastStaminaUse = Time.time;
+            shockTimeLeft = Mathf.Min(maxShockSeconds, Mathf.Max(shockTimeLeft, seconds));
+            Damage(burst);
+            return;
+        }
         shockTimeLeft = Mathf.Min(maxShockSeconds, Mathf.Max(shockTimeLeft, seconds));
     }
 
@@ -280,10 +332,17 @@ public class SurvivalStats : MonoBehaviour
         if (player != null && campfireBurnSeconds > 0f)
         {
             Vector3 p = player.transform.position;
-            if (CampfireObject.LitFireNear(p + Vector3.up * 0.2f, 0.45f) != null || CampfireObject.LitFireNear(p + Vector3.up * 0.8f, 0.45f) != null)
-                Burn(campfireBurnSeconds);
+            bool inFire = CampfireObject.LitFireNear(p + Vector3.up * 0.2f, 0.45f) != null || CampfireObject.LitFireNear(p + Vector3.up * 0.8f, 0.45f) != null;
+            if (inFire)
+            {
+                if (inFireFor <= 0f) BuildingPlacer.ShowMessage("You're in the fire!", 1.5f);
+                inFireFor += dt;
+                Damage(Random.Range(Mathf.Min(fireContactDamagePerSecond.x, fireContactDamagePerSecond.y), Mathf.Max(fireContactDamagePerSecond.x, fireContactDamagePerSecond.y)) * dt, DamageKind.Fire);
+                if (inFireFor >= fireContactBeforeBurn) Burn(campfireBurnSeconds);
+            }
+            else inFireFor = 0f;
         }
-        if (IsPoisoned) { Damage(poisonDamagePerSecond * dt); poisonTimeLeft = Mathf.Max(0f, poisonTimeLeft - dt); }
+        if (IsPoisoned) { Damage((poisonRate >= 0f ? poisonRate : poisonDamagePerSecond) * dt, DamageKind.Poison); poisonTimeLeft = Mathf.Max(0f, poisonTimeLeft - dt); }
         if (IsBurning) { Damage(burnDamagePerSecond * dt); burnTimeLeft = Mathf.Max(0f, burnTimeLeft - dt); }
         if (IsShocked) { Damage(shockDamagePerSecond * dt); shockTimeLeft = Mathf.Max(0f, shockTimeLeft - dt); }
 
@@ -299,10 +358,17 @@ public class SurvivalStats : MonoBehaviour
     float nextSickReminder;
 
     /// <summary>Makes the player sick (raw / bad food) for this many more seconds.</summary>
-    public void MakeSick(float seconds)
+    public void MakeSick(float seconds) => MakeSick(seconds, -1f, -1f);
+
+    /// <summary>Sick for this many more seconds, losing hpPerMinute health and waterPerMinute water (below 0 = the defaults above).</summary>
+    public void MakeSick(float seconds, float hpPerMinute, float waterPerMinute)
     {
         if (IsDead || seconds <= 0f) return;
         bool was = IsSick;
+        float rate = hpPerMinute >= 0f ? hpPerMinute / 60f : sickDamagePerSecond;
+        float w = waterPerMinute >= 0f ? waterPerMinute : sickWaterPerMinute;
+        sickRate = was ? Mathf.Max(sickRate, rate) : rate;   // a worse food on top makes it worse, never milder
+        sickWater = was ? Mathf.Max(sickWater, w) : w;
         sickTimeLeft = Mathf.Min(maxSickSeconds, sickTimeLeft + seconds);
         nextSickReminder = Time.time + sickReminderEvery;
         BuildingPlacer.ShowMessage(was ? "You feel even sicker..." : "You feel sick... that food was bad", 3f);
@@ -319,7 +385,8 @@ public class SurvivalStats : MonoBehaviour
 
     void UpdateSickness(float dt)
     {
-        if (health > sickMinHealth) Damage(Mathf.Min(sickDamagePerSecond * dt, health - sickMinHealth));
+        float rate = sickRate >= 0f ? sickRate : sickDamagePerSecond;
+        if (health > sickMinHealth) Damage(Mathf.Min(rate * dt, health - sickMinHealth), DamageKind.Poison);
         sickTimeLeft = Mathf.Max(0f, sickTimeLeft - dt);
         if (sickTimeLeft <= 0f)
         {
@@ -336,6 +403,8 @@ public class SurvivalStats : MonoBehaviour
     // Called by the game's actions. Each returns false (and shows "Too tired") when there isn't enough stamina.
     public static bool SpendJump() => Spend(s => s.jumpCost, true);
     public static bool SpendAttack() => Spend(s => s.attackCost, true);
+    /// <summary>Heavy swing (Fire Axe).</summary>
+    public static bool SpendHeavyAttack() => Spend(s => s.heavyAttackCost, true);
     /// <summary>Throws and work always happen; they just use stamina.</summary>
     public static void SpendThrow() => Spend(s => s.throwCost, false);
     public static void SpendWork() => Spend(s => s.workCost, false);

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildRecipe
   kind: 1
   recipeName: Bandage
-  description: Fibre wrapped with a healing herb. Use it from the inventory to heal.
+  description: Banana leaves bound with fibre. Use it to heal a little.
   category: Medical
   icon: {fileID: 0}
   resultPrefab: {fileID: 7096375702839091374, guid: 3a3ec650de68b0b4b92ece686192654e, type: 3}
@@ -29,7 +29,11 @@ MonoBehaviour:
   maxSlope: 30
   maxPlaceDistance: 6
   requirements:
+  - itemName: Banana Leaf
+    amount: 4
+    orItemName: 
+    orAmount: 0
   - itemName: Fiber
     amount: 2
-  - itemName: Herb
-    amount: 1
+    orItemName: 
+    orAmount: 0

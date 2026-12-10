@@ -58,6 +58,10 @@ This is a first-person jungle survival game made in Unity 6.6 (6000.6.0f1) with 
   - Status effects: Poison, Burn and Shock timers drain health. Food sickness comes from `MakeSick`/`CureSickness`.
   - Cold and tiredness only lower the stamina cap, never health (user rule): cold caps it at 60%, and tiredness caps it at 50% after 30 real minutes awake.
   - `Damage()` sets `IsDead` and fires `onDied`.
+  - **Balance spec** (the user's "Complete Balance & Mechanics Specification" PDF) is applied: hunger -2.8/min (sprint x1.43), water -4/min (sprint x1.5), regen +0.5 HP/min above 75 hunger and water, starving -2 HP/min, thirst -3.5 HP/min, sprint -8 SP/s, light attack -10, Fire Axe swing -22, regen +12/s after 1.2 s, 2.5 s lockout at 0. Poison tiers via `Poison(seconds, stack, hpPerMin, waterPerMin)` and food `sicknessHealthPerMinute/WaterPerMinute`. Shock = 22-30 burst and -40 SP. Oxygen 45 s.
+  - `Balance.cs` holds the +/-12% variance (weapon and animal damage, food restore) and the +/-7% animal health roll. Thrown hits deal x1.5.
+  - Menu **Balance > Apply Balance Spec** writes animal health and damage, spear and fire axe Attack Power and durability, battery times and recipe durability onto prefabs and the open scene's animals (the Animal Brush gives painted animals their own health). Safe to rerun.
+  - Not applied (user chose numbers only): Energy and Coldness meters, bleed, painkillers, medikits, micro-sleeps, hallucinations, headshots, torch burn time (there is no way to refuel a torch yet).
 - **PlayerHUDBridge** feeds Nandun's HUD (`Resources/UI/PlayerHUD.prefab`): status icons, the held tool, "+N item" pick-up pop-ups and the oxygen pop-up.
 - **Water:** `WaterSource` is the helper. Fresh water is a clean WaterBody, swamp is a dirty one (poisonous), and sea is OceanSurface.
   - Drinking and filling need `WaterSource.OpenWater()`, so you can't drink by looking at land inside a water box.
@@ -77,6 +81,8 @@ This is a first-person jungle survival game made in Unity 6.6 (6000.6.0f1) with 
   - Pockets: Bag 4x3, Food 3x2, Story 2x2, Hand 4x1.
   - B opens the journal.
 - **Items** are `InventoryItemData` assets in `Resources/Items`. Icons come from the ItemIconsSetup map, which uses Blender renders plus a sketch filter.
+- **Medicine:** only **Antibiotics** (crafted: 1 Herb + 4 Fiber) and **Painkillers** (found: 9 placed beside the Medical Supplies, root "Painkillers (loot)") cure poison and food sickness (`curesSickness` now cures both). Herb, Medical Supplies and Bandage only heal (Bandage +10, made from 4 Banana Leaf + 2 Fiber). Menu: Crafting > Setup Medicine + Recipes (it also sets the Axe and Spear recipes; rerunning replaces only its own painkillers).
+- **Recipe "or" ingredients:** a `BuildRecipe.Requirement` can have `orItemName`/`orAmount` (Axe: 3 Stone + 5 Stick or 1 Wood; Spear: 3 Stone + 10 Stick or 5 Wood). `Pick()` chooses the way the player can pay.
 - **Recipes** are `BuildRecipe` assets in `Resources/Building/Recipes` (Bandage, Rope, Meat Stick, Fish Stick and others). The building system is `BuildingPlacer`, ghost slots and snap points, and `ShelterObject` (sleep).
 - **Tool durability** is on LiftableObject (`attackPower`, `maxDurability`). Helpers are `ItemDurability` and `WeaponAim`.
   - Trees and animal carcasses can only be chopped with a stone axe, fire axe or machete.
@@ -150,7 +156,7 @@ This is a first-person jungle survival game made in Unity 6.6 (6000.6.0f1) with 
 ---
 
 ## 5. Environment and audio
-- **Weather and sky:** the Sky & Weather object uses WeatherController and DynamicSkyController and writes the distance fog. DayNightManager is inactive in MAP_Udula.
+- **Weather and sky:** the Sky & Weather object uses WeatherController and DynamicSkyController and writes the distance fog. In MAP_Udula the DayNightManager is on (10 min day + 5 min night) and a WeatherDirector sits on Sky & Weather (daily storms, rain, fog). Menu: Sky > Enable Day-Night Cycle + Weather.
 - **Fog areas:** `FogArea` boxes blend fog and add mist particles. Menu: Fog.
 - **Grass:** low-poly wind grass uses the `TLE/Grass Wind` shader and the `GrassWind` script. Menus: Grass > Add Low-Poly Grass / Grass Colors and Shading.
 - **Nature scans:** Poly Haven trees and rocks become LOD prefabs. Menu: Nature > Set Up Nature Scans. They aren't painted into the map yet.

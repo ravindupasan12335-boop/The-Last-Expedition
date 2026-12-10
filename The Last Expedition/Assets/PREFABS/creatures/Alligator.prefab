@@ -1251,11 +1251,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8cab8b3f581347349b192c89c6f27f7e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AlligatorAI
-  maxHealth: 120
-  health: 120
-  swingDamage: 15
-  stabDamage: 20
-  thrownDamage: 10
+  maxHealth: 195
+  health: 195
+  swingDamage: 27
+  stabDamage: 25
+  thrownDamage: 38
   minThrownSpeed: 4
   wanderRadius: 5
   idleTime: {x: 5, y: 12}
@@ -1272,10 +1272,10 @@ MonoBehaviour:
   lungeDistance: 0.7
   lungeCooldown: 7
   stopDistance: 1.75
-  biteDamage: 18
-  snapDamage: 12
-  tailDamage: 14
-  lungeDamage: 22
+  biteDamage: 40
+  snapDamage: 32
+  tailDamage: 35
+  lungeDamage: 42
   comboPause: {x: 1.2, y: 2.2}
   knockback: 4
   turnSpeed: 110

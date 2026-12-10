@@ -188,8 +188,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LiftableObject
   objectName: sm_fire_axe
-  attackPower: 0
-  maxDurability: 0
+  attackPower: 42
+  maxDurability: 85
   durability: -1
   weight: 2.5
   maxRayLiftWeight: 12
@@ -249,6 +249,7 @@ MonoBehaviour:
   description: 
   breakable: 0
   hitsToBreak: 3
+  damagedBy: 15
   spawnOnBreak: []
   spawnCount: {x: 2, y: 4}
   spawnScatter: 0.3

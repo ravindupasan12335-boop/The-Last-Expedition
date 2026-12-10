@@ -131,6 +131,7 @@ public class AlligatorAI : MonoBehaviour
 
     void Awake()
     {
+        Balance.RollHealth(ref maxHealth, ref health);   // balance spec: +/-12% per animal
         animator = GetComponentInChildren<Animator>();
         if (animator != null && animator.runtimeAnimatorController == null && animatorController != null)
             animator.runtimeAnimatorController = animatorController;
@@ -419,7 +420,7 @@ public class AlligatorAI : MonoBehaviour
         if (stats == null || stats.IsDead) return;
         float damage = IsTail ? tailDamage : Current == Strike.Lunge ? lungeDamage
                      : Current == Strike.Bite ? biteDamage : snapDamage;
-        stats.Damage(damage);
+        stats.Damage(Balance.Vary(damage));
         bool heavy = Current == Strike.Lunge || IsTail;
         Rigidbody rb = heavy && knockback > 0f ? player.GetComponentInParent<Rigidbody>() : null;
         if (rb == null || rb.isKinematic) return;

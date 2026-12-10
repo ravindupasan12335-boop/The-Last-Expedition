@@ -82,6 +82,7 @@ public class PreyAI : MonoBehaviour
 
     void Awake()
     {
+        Balance.RollHealth(ref maxHealth, ref health);   // balance spec: +/-12% per animal
         animator = GetComponentInChildren<Animator>();
         if (animator != null && animator.runtimeAnimatorController == null && animatorController != null)
             animator.runtimeAnimatorController = animatorController;

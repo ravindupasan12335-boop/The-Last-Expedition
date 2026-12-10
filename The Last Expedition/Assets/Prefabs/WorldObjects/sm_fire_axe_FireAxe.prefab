@@ -75,6 +75,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LiftableObject
   objectName: sm_fire_axe
+  attackPower: 42
+  maxDurability: 85
+  durability: -1
   weight: 2.5
   maxRayLiftWeight: 12
   baseFollowSpeed: 14
@@ -91,9 +94,14 @@ MonoBehaviour:
   handEuler: {x: 30, y: -10, z: -35}
   maxSizeInHand: 0
   handScale: 1
-  useOwnGrip: 0
+  useOwnGrip: 1
   gripPositionOffset: {x: 0.03, y: -0.07, z: -0.08}
   gripRotationOffset: {x: 0, y: 0, z: 90}
+  useOwnArmPose: 1
+  ownElbowHint: {x: 0.45, y: -0.45, z: 0.05}
+  ownFingerCurl: {x: 60, y: 80, z: 55}
+  ownThumbCurl: {x: 15, y: 30, z: 35}
+  ownArmIKWeight: 1
   chargePullBack: {x: 0.06, y: 0.08, z: -0.18}
   chargePullBackEuler: {x: -25, y: 0, z: 0}
   swayRotation: 0.03
@@ -110,6 +118,8 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   ignorePlayerAfterThrow: 0.4
+  rescueIfFallen: 1
+  fallRescueDistance: 15
 --- !u!114 &8416885714027917770
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -126,6 +136,7 @@ MonoBehaviour:
   description: 
   breakable: 0
   hitsToBreak: 3
+  damagedBy: 15
   spawnOnBreak: []
   spawnCount: {x: 2, y: 4}
   spawnScatter: 0.3
@@ -150,7 +161,21 @@ MonoBehaviour:
   onBreak:
     m_PersistentCalls:
       m_Calls: []
+  holdPosition: {x: 0.2, y: -0.17, z: 0.55}
+  holdEuler: {x: 30, y: -10, z: -35}
+  handScale: 1
+  maxSizeInHand: 0
+  chargePullBack: {x: 0.06, y: 0.08, z: -0.18}
+  chargePullBackEuler: {x: -25, y: 0, z: 0}
+  gripPosition: {x: 0.03, y: -0.07, z: -0.08}
+  gripRotation: {x: 0, y: 0, z: 90}
+  elbowHint: {x: 0.45, y: -0.45, z: 0.05}
+  fingerCurl: {x: 60, y: 80, z: 55}
+  thumbCurl: {x: 15, y: 30, z: 35}
+  armIKWeight: 1
   swingDuration: 0.5
+  holdToKeepSwinging: 1
+  delayBetweenSwings: 0
   windUpPortion: 0.3
   strikeEndPortion: 0.5
   hitMoment: 0.6
@@ -165,6 +190,8 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   hitsPerSwing: 1
+  minTreeDamage: 40
+  maxTreeDamage: 50
   swingSound: {fileID: 0}
   swingHitSound: {fileID: 0}
   swingHitEffect: {fileID: 0}

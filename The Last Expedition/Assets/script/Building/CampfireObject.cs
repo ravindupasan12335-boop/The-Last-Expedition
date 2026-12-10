@@ -212,7 +212,7 @@ public class CampfireObject : MonoBehaviour, IInteractable
             fireLight.enabled = on;
             fireLight.color = lightColor;
             fireLight.range = range;
-            fireLight.shadows = shadows;
+            fireLight.shadows = GameSettings.Shadows >= 2 ? shadows : LightShadows.None;   // point-light shadows render the scene 6x: off on Low
         }
         if (loop != null) { if (on) loop.Play(); else loop.Stop(); }
 

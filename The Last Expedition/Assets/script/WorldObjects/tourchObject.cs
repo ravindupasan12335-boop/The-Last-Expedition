@@ -71,7 +71,10 @@ public class tourchObject : WorldObject
     [Tooltip("Charge at the start (seconds). -1 = a full battery, 0 = empty (needs a battery first).")]
     public float startCharge = 0f;
 
-    const float DefaultBatterySeconds = 600f;
+    [Tooltip("Part of a full charge one 9V Battery gives (spec: 0.5).")]
+    [Range(0.05f, 1f)] public float batteryFill = 0.5f;
+
+    const float DefaultBatterySeconds = 1410f;   // balance spec: 22-25 minutes from full
     /// <summary>Seconds of light from one full battery (0 = never runs out).</summary>
     public float Capacity => usesBatteries ? (batteryTime > 0f ? batteryTime : DefaultBatterySeconds) : batteryTime;
 
@@ -273,7 +276,7 @@ public class tourchObject : WorldObject
     bool InsertBattery()
     {
         if (!GhostSlot.TakeOne(batteryItem)) return false;
-        batteryLeft = Capacity;
+        batteryLeft = Mathf.Min(Capacity, batteryLeft + Capacity * batteryFill);   // balance spec: a battery = +50%
         return true;
     }
 

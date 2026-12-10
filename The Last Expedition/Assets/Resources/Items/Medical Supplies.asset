@@ -24,6 +24,9 @@ MonoBehaviour:
   staminaRestore: 0
   sicknessChance: 0
   sicknessSeconds: 90
-  curesSickness: 1
+  sicknessHealthPerMinute: -1
+  sicknessWaterPerMinute: -1
+  restoreVariance: 0.12
+  curesSickness: 0
   useSound: {fileID: 0}
   worldPrefab: {fileID: 0}
