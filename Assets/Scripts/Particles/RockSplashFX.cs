@@ -240,11 +240,15 @@ public class RockSplashFX : MonoBehaviour
     void LateUpdate()
     {
         if (lastOcean == null) return;
-        // Drops that fall back into the sea disappear with a tiny splash
-        Splashdown(droplets, 0.2f);
-        Splashdown(jets, 0.5f);
+        // Every other frame each (they move slowly / a drop a frame below the sea is not visible): half the cost.
+        if ((Time.frameCount & 1) == 0)
+        {
+            // Drops that fall back into the sea disappear with a tiny splash
+            Splashdown(droplets, 0.2f);
+            Splashdown(jets, 0.5f);
+        }
         // Foam stays on top of the waves
-        FloatOnWater(foam);
+        else FloatOnWater(foam);
     }
 
     void Splashdown(ParticleSystem ps, float splashChance)
@@ -282,7 +286,7 @@ public class RockSplashFX : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             Vector3 p = buffer[i].position;
-            p.y = lastOcean.GetWaterHeight(p) + 0.05f;
+            p.y = lastOcean.GetWaterHeight(p, 2) + 0.05f;   // 2 wave-search steps are plenty for foam
             buffer[i].position = p;
         }
         ps.SetParticles(buffer, count);

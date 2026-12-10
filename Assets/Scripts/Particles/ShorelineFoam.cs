@@ -105,7 +105,7 @@ public class ShorelineFoam : MonoBehaviour
     const float MaxEdgeSpeed = 4f;  // m/s, foam never slides faster than this
     const float TiltDepth = 0.3f;   // water shallower than this: foam tilts to match the sand under it
     const int MaxShorePoints = 60000;
-    const int MaxEmitsPerFrame = 120;
+    const int MaxEmitsPerFrame = 48;   // per layer; was 120 (the long wreck beach hit it every frame: ~4 ms)
     // Performance: every particle is laid on the surface again only every RideSlices frames (round-robin; its velocity keeps
     // it moving in between), a shore point's water edge is reused for EdgeCacheSeconds, and at most this many new edge
     // searches run per frame. Each ocean height query costs several wave evaluations, so this was ~50 ms/frame before.
@@ -114,8 +114,8 @@ public class ShorelineFoam : MonoBehaviour
     const float EdgeCacheSeconds = 0.2f;
     const int MaxEdgeSearchesPerFrame = 40;
 
-    /// <summary>How much foam the graphics preset allows: Low 40%, Medium 60%, High 75%, Ultra / Custom all of it.</summary>
-    static float Detail => GameSettings.Preset == 0 ? 0.4f : GameSettings.Preset == 1 ? 0.6f : GameSettings.Preset == 2 ? 0.75f : 1f;
+    /// <summary>How much foam the graphics preset allows: Low 35%, Medium 50%, High 60%, Ultra / Custom 85%.</summary>
+    static float Detail => GameSettings.Preset == 0 ? 0.35f : GameSettings.Preset == 1 ? 0.5f : GameSettings.Preset == 2 ? 0.6f : 0.85f;
 
     readonly List<ShorePoint> shore = new List<ShorePoint>();
     readonly List<int> nearby = new List<int>();
@@ -574,16 +574,22 @@ public class ShorelineFoam : MonoBehaviour
         if (layer.system == null) return;
         int max = layer.system.main.maxParticles;
         if (layer.buffer == null || layer.buffer.Length < max) layer.buffer = new ParticleSystem.Particle[max];
-        int count = layer.system.GetParticles(layer.buffer);
-        if (count == 0) return;
+        int total = layer.system.particleCount;
+        if (total == 0) return;
 
         float twistRange = layer == lines ? 12f : 40f;
-        // Round-robin: this frame only every RideSlices-th particle is placed again (time steps scaled to match).
+        // Round-robin: this frame only one block of 1/RideSlices of the particles is copied out, placed again and copied
+        // back (time steps scaled to match). Copying just that block, not all of them, is most of the saving.
         float sliceDt = dt * RideSlices;
         float blend = 1f - Mathf.Exp(-5f * sliceDt);
         int slice = (rideFrame + (layer == lines ? 1 : 0)) % RideSlices;
+        int block = (total + RideSlices - 1) / RideSlices;
+        int offset = slice * block;
+        if (offset >= total) return;
+        int count = layer.system.GetParticles(layer.buffer, Mathf.Min(block, total - offset), offset);
+        if (count == 0) return;
         var buf = layer.buffer;
-        for (int i = slice; i < count; i += RideSlices)
+        for (int i = 0; i < count; i++)
         {
             Vector3 p = buf[i].position;
             PlaceOnSurface(p, Twist(buf[i].randomSeed, twistRange), out float y, out Vector3 rot, out bool wet,
@@ -612,7 +618,7 @@ public class ShorelineFoam : MonoBehaviour
             buf[i].rotation3D = rot;
             buf[i].startColor = foamTint; // colour changes in the Inspector show up right away
         }
-        layer.system.SetParticles(buf, count);
+        layer.system.SetParticles(buf, count, offset);
     }
 
     /// <summary>

@@ -133,6 +133,7 @@ public class TempleSpinningTrap : MonoBehaviour, ITempleTrap
     void FixedUpdate()
     {
         if (!Application.isPlaying || mover == null) return;
+        if (TempleTrapHit.FarFromPlayer(mover.position)) { velocity = Vector3.zero; if (moveSource != null && moveSource.isPlaying) moveSource.Pause(); return; }
         Gather();
         velocity = Vector3.zero;
         if (!running || points.Count < 2 || finished || Time.time < waitUntil)

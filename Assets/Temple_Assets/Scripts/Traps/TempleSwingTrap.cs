@@ -196,6 +196,7 @@ public class TempleSwingTrap : MonoBehaviour, ITempleTrap
     void FixedUpdate()
     {
         if (!Application.isPlaying || arm == null) return;
+        if (TempleTrapHit.FarFromPlayer(arm.position)) return;   // swings by the clock: picks up in the right place
         float a = running ? Angle(Time.time) : 0f;
         Quaternion world = transform.rotation * Quaternion.AngleAxis(a, AxisLocal);
         if (body != null) body.MoveRotation(world); else arm.rotation = world;

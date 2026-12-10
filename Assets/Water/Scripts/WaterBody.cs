@@ -81,6 +81,7 @@ public class WaterBody : MonoBehaviour
 
     class Visitor { public bool touching; public Vector3 lastWakePos; }
     readonly Dictionary<Collider, Visitor> visitors = new Dictionary<Collider, Visitor>();
+    Collider[] ownTriggers;
 
     Mesh mesh;
     MeshRenderer meshRenderer;
@@ -341,6 +342,13 @@ public class WaterBody : MonoBehaviour
         // A resting (sleeping) body already known needs nothing this step.
         Rigidbody sleeper = other.attachedRigidbody;
         if (sleeper != null && sleeper.IsSleeping() && visitors.ContainsKey(other)) return;
+        if (!visitors.ContainsKey(other) && OceanSurface.IsLivingAnimal(other))
+        {
+            // living animals: nothing to do in the water, stop the per-step calls for good (see OceanSurface)
+            if (ownTriggers == null) ownTriggers = GetComponents<Collider>();
+            OceanSurface.IgnorePair(ownTriggers, other);
+            return;
+        }
 
         Bounds b = other.bounds;
         if (!visitors.TryGetValue(other, out Visitor v))
