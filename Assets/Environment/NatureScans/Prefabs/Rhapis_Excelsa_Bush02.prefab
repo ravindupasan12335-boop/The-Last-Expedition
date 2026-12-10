@@ -67,7 +67,7 @@ MeshRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 3e37c33f06fa2f140ad0779f8bf32bb8, type: 2}
-  - {fileID: 2100000, guid: 3e37c33f06fa2f140ad0779f8bf32bb8, type: 2}
+  - {fileID: 2100000, guid: 202ce3cf34b731c49b0a66b70773f7b1, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -254,6 +254,7 @@ MonoBehaviour:
   description: A dense palm bush. Its leaf stalks can be stripped into fiber.
   breakable: 0
   hitsToBreak: 3
+  damagedBy: 15
   spawnOnBreak: []
   spawnCount: {x: 2, y: 4}
   spawnScatter: 0.3
@@ -299,15 +300,15 @@ LODGroup:
   serializedVersion: 3
   m_LocalReferencePoint: {x: 0.0010923743, y: 0.9308727, z: 0.019415855}
   m_Size: 1.8695309
-  m_FadeMode: 0
-  m_AnimateCrossFading: 0
+  m_FadeMode: 1
+  m_AnimateCrossFading: 1
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.3
     fadeTransitionWidth: 0
     renderers:
     - renderer: {fileID: 3347261001251340223}
-  - screenRelativeHeight: 0.015
+  - screenRelativeHeight: 0.013492177
     fadeTransitionWidth: 0
     renderers:
     - renderer: {fileID: 5140487075137931006}

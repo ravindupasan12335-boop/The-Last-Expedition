@@ -5,13 +5,13 @@ using UnityEngine;
 /// <summary>
 /// Tools > The Last Expedition > Sky > Enable Day-Night Cycle + Weather.
 /// Turns on the open scene's DayNightManager (DayNightCycle) and puts a WeatherDirector in the scene, so the game runs a
-/// full day/night cycle (Day + Night minutes below = 15 minutes) with the daily weather plan (storms, rain, fog).
+/// full day/night cycle (Day + Night minutes below = 35 minutes) with the daily weather plan (storms, rain, fog).
 /// The director must be in the scene (not only auto-added at runtime) so a built game keeps the lightning bolt shader.
 /// Only changes those two components; safe to rerun.
 /// </summary>
 static class TLEDayNightSetup
 {
-    const float DayMinutes = 10f, NightMinutes = 5f;
+    const float DayMinutes = 20f, NightMinutes = 15f;
 
     [MenuItem("Tools/The Last Expedition/Sky/Enable Day-Night Cycle + Weather")]
     static void Enable()

@@ -289,6 +289,7 @@ public class WeatherController : MonoBehaviour
 
             float density = Current.fogDensity * fogDensityMultiplier;
             density += extraFogDensity;
+            if (Application.isPlaying) density *= GameSettings.FogAmount;   // Settings > Fog slider
             RenderSettings.fog = density > 0.00001f;
             RenderSettings.fogMode = fogMode;
             RenderSettings.fogDensity = density;

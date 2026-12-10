@@ -173,8 +173,8 @@ LODGroup:
   serializedVersion: 3
   m_LocalReferencePoint: {x: 0.00026094913, y: 0.64994776, z: 0.00033158064}
   m_Size: 1.6791661
-  m_FadeMode: 0
-  m_AnimateCrossFading: 0
+  m_FadeMode: 1
+  m_AnimateCrossFading: 1
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.25
@@ -189,7 +189,7 @@ LODGroup:
     fadeTransitionWidth: 0
     renderers:
     - renderer: {fileID: 3084204960217195049}
-  - screenRelativeHeight: 0.02
+  - screenRelativeHeight: 0.012118338
     fadeTransitionWidth: 0
     renderers:
     - renderer: {fileID: 1435635454415326606}
@@ -386,7 +386,7 @@ MeshRenderer:
   m_RayTracingAccelStructBuildFlagsOverride: 0
   m_RayTracingAccelStructBuildFlags: 1
   m_SmallMeshCulling: 1
-  m_ForceMeshLod: 4
+  m_ForceMeshLod: 2
   m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
@@ -576,7 +576,7 @@ MeshRenderer:
   m_RayTracingAccelStructBuildFlagsOverride: 0
   m_RayTracingAccelStructBuildFlags: 1
   m_SmallMeshCulling: 1
-  m_ForceMeshLod: 2
+  m_ForceMeshLod: 1
   m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0

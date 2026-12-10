@@ -106,6 +106,51 @@ public class VideoCameraObject : WorldObject
     Texture2D noise, dark;
     Material screenMat;
     float uploadT = -1f;
+
+    // Static hiss while the "Uploading" bar fills (Resources/Audio/Tools/VideoCamera/Upload, looped, fades out at the end).
+    const string UploadStaticFolder = "Tools/VideoCamera/Upload";
+    [Tooltip("Volume of the static while a memory chip uploads.")]
+    [Range(0f, 1f)] public float uploadStaticVolume = 0.6f;
+    AudioSource staticSrc;
+    Coroutine staticFade;
+
+    void StartUploadStatic()
+    {
+        AudioClip clip = SoundBank.Pick(UploadStaticFolder);
+        if (clip == null) return;
+        if (staticSrc == null)
+        {
+            staticSrc = gameObject.AddComponent<AudioSource>();
+            staticSrc.playOnAwake = false;
+            staticSrc.loop = true;
+            staticSrc.spatialBlend = 0f;   // the camera is at your eyes
+        }
+        if (staticFade != null) { StopCoroutine(staticFade); staticFade = null; }
+        staticSrc.clip = clip;
+        staticSrc.volume = uploadStaticVolume;
+        staticSrc.time = 0f;
+        staticSrc.Play();
+    }
+
+    void StopUploadStatic()
+    {
+        if (staticSrc == null || !staticSrc.isPlaying) return;
+        if (staticFade != null) StopCoroutine(staticFade);
+        staticFade = isActiveAndEnabled ? StartCoroutine(FadeStatic()) : null;
+        if (staticFade == null) staticSrc.Stop();
+    }
+
+    System.Collections.IEnumerator FadeStatic()
+    {
+        float from = staticSrc.volume;
+        for (float t = 0f; t < 0.35f; t += Time.unscaledDeltaTime)
+        {
+            staticSrc.volume = Mathf.Lerp(from, 0f, t / 0.35f);
+            yield return null;
+        }
+        staticSrc.Stop();
+        staticFade = null;
+    }
     readonly List<MemoryChipObject> uploading = new List<MemoryChipObject>();
     bool menuLocked;
     float raise;   // 0 = in hand, 1 = at the eyes
@@ -234,7 +279,7 @@ public class VideoCameraObject : WorldObject
         LockPlayer(true);
         EnsurePlayer();
         ShowScreen(true);
-        if (uploading.Count > 0) { uploadT = 0f; return; }   // upload first, then play
+        if (uploading.Count > 0) { uploadT = 0f; StartUploadStatic(); return; }   // upload first, then play
         ScreenOn = true;
         Play(Mathf.Clamp(Index, 0, Library.Count - 1));
     }
@@ -251,6 +296,7 @@ public class VideoCameraObject : WorldObject
             if (counter != null) counter.RemoveItem(c.itemName, 1);
             AddToLibrary(c, true);
         }
+        StopUploadStatic();
         PlaySound(uploadSound, transform.position);
         BuildingPlacer.ShowMessage(uploading.Count == 1 ? "Memory chip uploaded" : $"{uploading.Count} memory chips uploaded", 2.5f);
         uploading.Clear();
@@ -261,7 +307,7 @@ public class VideoCameraObject : WorldObject
 
     void TurnOff(bool sound)
     {
-        if (uploadT >= 0f) { uploadT = -1f; uploading.Clear(); }
+        if (uploadT >= 0f) { uploadT = -1f; uploading.Clear(); StopUploadStatic(); }
         if (ScreenOn && sound) PlaySound(switchOffSound, transform.position);
         ScreenOn = false;
         if (player != null) player.Stop();

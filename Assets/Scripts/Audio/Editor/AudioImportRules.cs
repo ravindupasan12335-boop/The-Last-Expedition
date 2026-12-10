@@ -6,6 +6,7 @@ using UnityEngine;
 ///   Ambience (long loops)      streamed from disk, stereo, compressed: no memory spike, no hitch.
 ///   Short one-shots            decompressed on load (play instantly), and mono so they sit right in 3D.
 ///   Weather                    rain and sand gust streamed like ambience; thunder stereo, compressed in memory.
+///   Music                      background music (BiomeMusic) streamed like ambience.
 /// Right-click a folder > Reimport to apply again after changing these rules.
 /// </summary>
 public class AudioImportRules : AssetPostprocessor
@@ -16,7 +17,8 @@ public class AudioImportRules : AssetPostprocessor
     {
         if (!assetPath.Replace('\\', '/').StartsWith(Root)) return;
         var importer = (AudioImporter)assetImporter;
-        bool ambience = assetPath.Contains("/Ambience/") || assetPath.Contains("/Weather/Rain/") || assetPath.Contains("/Weather/SandGust/");
+        bool ambience = assetPath.Contains("/Ambience/") || assetPath.Contains("/Weather/Rain/") || assetPath.Contains("/Weather/SandGust/")
+                        || assetPath.Contains("/Resources/Audio/Music/");   // background music: streamed, stereo
 
         var s = importer.defaultSampleSettings;
         s.compressionFormat = AudioCompressionFormat.Vorbis;

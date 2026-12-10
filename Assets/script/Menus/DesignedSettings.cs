@@ -85,6 +85,7 @@ public static class DesignedSettings
             Section("EFFECTS"),
             Toggle("Post Processing", GameSettingsStore.PostFx),
             Dropdown("Motion Blur", "graphics.motionBlur", GameSettings.MotionBlurNames),
+            Dropdown("Depth of Field", GameSettingsStore.DepthOfField, GameSettings.DepthOfFieldNames),
         },
         new[]   // DISPLAY
         {
@@ -96,6 +97,7 @@ public static class DesignedSettings
             Slider("Field of View", GameSettingsStore.Fov, 50f, 100f, true, "{0:0}", ""),
             Section("WORLD DETAIL"),
             Dropdown("View Distance", GameSettingsStore.ViewDistance, GameSettings.LevelNames),
+            Slider("Fog", GameSettingsStore.Fog, 0f, 200f, true, "{0:0}", "%"),
             Dropdown("Grass Amount", GameSettingsStore.Grass, GameSettings.GrassNames),
             Dropdown("Grass Distance", GameSettingsStore.GrassDistance, GameSettings.LevelNames),
             Section("PERFORMANCE"),
@@ -106,17 +108,22 @@ public static class DesignedSettings
             Section("VOLUME"),
             Slider("Master Volume", "audio.master", 0f, 100f, true, "{0:0}", "%"),
             Slider("Music Volume", "audio.music", 0f, 100f, true, "{0:0}", "%"),
-            Section("OPTIONS"),
+            Section("SUBTITLES"),
             Toggle("Subtitles", "audio.subtitles"),
+            Dropdown("Subtitle Size", SubtitleSize, SoundSettings.SubtitleSizeNames),
         },
         new[]   // CONTROLS
         {
             Section("INPUT"),
             Slider("Mouse Sensitivity", "controls.sensitivity", 0.2f, 3f, false, "{0:0.00}", "x"),
+            Section("TEXT SIZE"),
+            Slider("Journal Text", GameSettingsStore.JournalText, 80f, 150f, true, "{0:0}", "%"),
+            Slider("Guidebook Text", GameSettingsStore.GuideBookText, 80f, 150f, true, "{0:0}", "%"),
         },
     };
 
-    static readonly string[] TabNames = { "GRAPHICS", "DISPLAY", "AUDIO", "CONTROLS" };
+    static readonly string[] TabNames = { "GRAPHICS", "DISPLAY", "AUDIO", "GAMEPLAY" };
+    const string SubtitleSize = GameSettingsStore.SubtitleSize;
     static readonly string[] TabObjects = { "Tab_GRAPHICS", "Tab_AUDIO", "Tab_CONTROLS", "Tab_GAMEPLAY" };
     static readonly string[] PageObjects = { "GraphicsPanel", "AudioPanel", "ControllsPanel", "GamePlayPanel" };
 
@@ -278,7 +285,8 @@ public sealed class GameSettingsStore : ISettingsStore
 {
     public const string RenderScale = "tle.renderScale", PostFx = "tle.postfx", ViewDistance = "tle.viewDist",
                         Grass = "tle.grass", GrassDistance = "tle.grassDist", FpsLimit = "tle.fpsLimit",
-                        Fov = "tle.fov", ShowFps = "tle.showFps", MotionBlur = "graphics.motionBlur";
+                        Fov = "tle.fov", ShowFps = "tle.showFps", MotionBlur = "graphics.motionBlur", DepthOfField = "tle.depthOfField", Fog = "tle.fog",
+                        SubtitleSize = "audio.subtitleSize", JournalText = "text.journal", GuideBookText = "text.guidebook";
     const string Resolution = "graphics.resolution";
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -287,8 +295,9 @@ public sealed class GameSettingsStore : ISettingsStore
     static readonly HashSet<string> keys = new HashSet<string>
     {
         "graphics.preset", RenderScale, "graphics.aa", "graphics.textures", PostFx, "graphics.shadows", "graphics.ao",
-        ViewDistance, Grass, GrassDistance, MotionBlur, "graphics.displayMode", "graphics.vsync", FpsLimit, Fov, ShowFps,
+        ViewDistance, Grass, GrassDistance, MotionBlur, DepthOfField, Fog, "graphics.displayMode", "graphics.vsync", FpsLimit, Fov, ShowFps,
         "audio.master", "audio.music", "audio.subtitles", "controls.sensitivity", Resolution,
+        SubtitleSize, JournalText, GuideBookText,
     };
 
     public bool Handles(string key) => keys.Contains(key);
@@ -307,6 +316,8 @@ public sealed class GameSettingsStore : ISettingsStore
             case "graphics.shadows": return GameSettings.Shadows;
             case "graphics.ao": return B(GameSettings.AmbientOcclusion);
             case MotionBlur: return GameSettings.MotionBlur;
+            case DepthOfField: return GameSettings.DepthOfField;
+            case Fog: return Mathf.Round(GameSettings.FogAmount * 100f);
             case ViewDistance: return GameSettings.ViewDistance;
             case Grass: return GameSettings.GrassAmount;
             case GrassDistance: return GameSettings.GrassDistance;
@@ -318,6 +329,9 @@ public sealed class GameSettingsStore : ISettingsStore
             case "audio.master": return Mathf.Round(GameSettings.MasterVolume * 100f);
             case "audio.music": return Mathf.Round(SoundMusic.MusicVolume * 100f);
             case "audio.subtitles": return B(SoundSettings.SubtitlesOn);
+            case SubtitleSize: return SoundSettings.SubtitleSize;
+            case JournalText: return Mathf.Round(TextSizeSettings.Journal * 100f);
+            case GuideBookText: return Mathf.Round(TextSizeSettings.GuideBook * 100f);
             case "controls.sensitivity": return GameSettings.MouseSensitivity;
         }
         return fallback;
@@ -345,12 +359,17 @@ public sealed class GameSettingsStore : ISettingsStore
             case "graphics.displayMode": GameSettings.DisplayMode = i; GameSettings.ApplyDisplay(); return;
             case "graphics.vsync": GameSettings.VSync = on; GameSettings.Apply(); return;
             case MotionBlur: GameSettings.MotionBlur = i; GameSettings.Apply(); return;
+            case DepthOfField: GameSettings.DepthOfField = i; GameSettings.Apply(); return;
+            case Fog: GameSettings.FogAmount = v / 100f; return;
             case FpsLimit: GameSettings.FpsLimit = i; GameSettings.Apply(); return;
             case Fov: GameSettings.FieldOfView = v; GameSettings.Apply(); return;
             case ShowFps: GameSettings.ShowFps = on; GameSettings.Apply(); return;
             case "audio.master": GameSettings.MasterVolume = v / 100f; GameSettings.Apply(); return;
             case "audio.music": SoundMusic.MusicVolume = v / 100f; return;
             case "audio.subtitles": SoundSettings.SubtitlesOn = on; return;
+            case SubtitleSize: SoundSettings.SubtitleSize = i; return;
+            case JournalText: TextSizeSettings.Journal = v / 100f; return;
+            case GuideBookText: TextSizeSettings.GuideBook = v / 100f; return;
             case "controls.sensitivity": GameSettings.MouseSensitivity = v; GameSettings.Apply(); return;
             default: return;
         }

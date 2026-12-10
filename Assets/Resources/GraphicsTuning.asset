@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9475a2fb1c6c6244d954786b9b12f204, type: 3}
+  m_Name: GraphicsTuning
+  m_EditorClassIdentifier: Assembly-CSharp::GraphicsTuning
+  cameraFarClip:
+  - 600
+  - 750
+  - 900
+  - 1000
+  lodBias:
+  - 1
+  - 1.15
+  - 1.5
+  - 2.2
+  terrainTreeDistance:
+  - 150
+  - 200
+  - 250
+  - 400
+  mode: 010000000100000002000000i
+  blurStart:
+  - 120
+  - 70
+  - 45
+  blurEnd:
+  - 400
+  - 260
+  - 180
+  blurRadius:
+  - 0.6
+  - 1
+  - 1.3
+  focusDistance:
+  - 30
+  - 30
+  - 30
+  aperture:
+  - 8
+  - 5.6
+  - 5.6
+  focalLength:
+  - 35
+  - 50
+  - 50

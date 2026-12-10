@@ -72,7 +72,7 @@ public class AreaQuestTool : EditorWindow
         EditorGUILayout.LabelField("New quest area", EditorStyles.boldLabel);
         template = (Template)EditorGUILayout.EnumPopup("Template", template);
         EditorGUILayout.HelpBox(template == Template.ShipwreckShore
-            ? "\"SEARCH THE SHIPWRECK\": find the backpack, the crafting book, a guide book and the video camera. " +
+            ? "\"SEARCH THE SHIPWRECK\": find the backpack, the crafting book and the video camera, then check the guidebook (T). " +
               "The box is placed around the backpack / crafting book / video camera already in the scene (or at the Scene view centre)."
             : "One stage with one objective, at the Scene view centre.", MessageType.None);
         if (GUILayout.Button("Create Quest Area", GUILayout.Height(28))) Create(template);
@@ -139,14 +139,14 @@ public class AreaQuestTool : EditorWindow
         q.questTitle = "SEARCH THE SHIPWRECK";
         q.showEntryPopup = false;   // the panel says it all (turn on for a pop-up when walking in)
         q.entryTitle = "Search the shipwreck";
-        q.entryText = "Wreckage is scattered along the shore. Search it for a backpack, the crafting book, a guide book and a video camera.";
+        q.entryText = "Wreckage is scattered along the shore. Search it for a backpack, the crafting book and a video camera.";
         q.questCompleteMessage = "Quest complete: {quest}\nYou have what you need to survive. Time to move inland.";
         q.look.finishedLine = "The wreck is searched";
 
         var stage = new AreaQuest.Stage { title = "Search the shipwreck", where = "The wreckage on the shore" };
         stage.objectives.Add(new AreaQuest.Objective { text = "Find a backpack", type = AreaQuest.ObjectiveType.FindBackpack });
         stage.objectives.Add(new AreaQuest.Objective { text = "Find the crafting book", type = AreaQuest.ObjectiveType.FindCraftingBook });
-        stage.objectives.Add(new AreaQuest.Objective { text = "Find the guide book", type = AreaQuest.ObjectiveType.PickUpObjects });
+        stage.objectives.Add(new AreaQuest.Objective { text = "Check the Guidebook by Pressing T", type = AreaQuest.ObjectiveType.QuestKey, questKey = GuideBookController.OpenedKey });
         stage.objectives.Add(new AreaQuest.Objective { text = "Find the video camera", type = AreaQuest.ObjectiveType.HaveItem, itemNames = new[] { "Video Camera" } });
         q.stages.Add(stage);
     }

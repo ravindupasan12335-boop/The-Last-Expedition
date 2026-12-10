@@ -108,7 +108,7 @@ public class AreaQuest : MonoBehaviour
     public bool showEntryPopup = true;
     public string entryTitle = "Search the shipwreck";
     [TextArea(2, 6)]
-    public string entryText = "Wreckage is scattered along the shore. Search it for a backpack, the crafting book, a guide book and a video camera.";
+    public string entryText = "Wreckage is scattered along the shore. Search it for a backpack, the crafting book and a video camera.";
     [Tooltip("Look of the pop-up (empty = the default story message look).")]
     public StoryMessageStyle entryStyle;
     [Tooltip("Closes after this long (seconds).")]

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildRecipe
   kind: 0
   recipeName: A-Frame Shelter Frame
-  description: 'A strong A-frame hut: keeps the rain off, sleep and save here, lasts a long time. Step 1: build the frame from 16 wood or bamboo. Step 2: cover it with a Palm Leaf Roof or a Banana Leaf Roof (12 leaves).'
+  description: 'A strong A-frame hut: keeps the rain off, sleep and save here, lasts a long time. Step 1: build the frame from 16 wood or bamboo and 3 ropes (used when you place it). Step 2: cover it with a Palm Leaf Roof or a Banana Leaf Roof (12 leaves).'
   category: Shelter
   icon: {fileID: 2800000, guid: da82cb4d7a9e3504390567b21aa98d30, type: 3}
   resultPrefab: {fileID: 0}
@@ -31,3 +31,8 @@ MonoBehaviour:
   requirements:
   - itemName: Wood / Bamboo
     amount: 16
+  - itemName: Rope
+    amount: 3
+    orItemName: 
+    orAmount: 0
+    paidWhenPlaced: 1

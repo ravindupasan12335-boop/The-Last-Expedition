@@ -45,7 +45,7 @@ public class SoundMusic : MonoBehaviour
     AudioSource MakeSource()
     {
         var s = gameObject.AddComponent<AudioSource>();
-        s.playOnAwake = false; s.loop = true; s.spatialBlend = 0f; s.volume = 0f; s.ignoreListenerPause = true;
+        s.playOnAwake = false; s.loop = true; s.spatialBlend = 0f; s.volume = 0f; s.ignoreListenerPause = true; s.priority = 15;
         return s;
     }
 

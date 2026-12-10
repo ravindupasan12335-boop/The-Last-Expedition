@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildRecipe
   kind: 0
   recipeName: Banana Leaf Roof
-  description: 'Covers a finished shelter frame with banana leafs: aim at the frame, left click, then add the leaves (F). Keeps the rain off. Repaired with banana leafs. Leaves: Rain Shelter 4, Lean-to Shelter 6, A-Frame Shelter 12.'
+  description: 'Covers a finished shelter frame with banana leafs: aim at the frame, left click, then add the leaves (F). Keeps the rain off. Repaired with banana leafs. Leaves: Rain Shelter 4, Lean-to Shelter 6, A-Frame Shelter 12. Needs 1 rope to tie the leaves on (used when you place it).'
   category: Shelter
   icon: {fileID: 2800000, guid: 84c84b55d1aee7342875fa460ed4ab98, type: 3}
   resultPrefab: {fileID: 0}
@@ -31,3 +31,8 @@ MonoBehaviour:
   requirements:
   - itemName: Banana Leaf
     amount: 4
+  - itemName: Rope
+    amount: 1
+    orItemName: 
+    orAmount: 0
+    paidWhenPlaced: 1

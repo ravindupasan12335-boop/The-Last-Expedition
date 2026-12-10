@@ -191,16 +191,47 @@ public class CraftingJournalBridge : MonoBehaviour
         return null;
     }
 
+    /// <summary>Journal text sizes (the prefab's were 19 / 20 / 15 / 16 / 14 / 24 / 19).</summary>
+    static readonly Dictionary<string, float> BiggerText = new Dictionary<string, float>
+    {
+        ["Description"] = 23f, ["Name"] = 23f, ["Required"] = 23f, ["Owned"] = 18f,
+        ["MaterialsLabel"] = 19f, ["ResultAmount"] = 17f, ["EmptyText"] = 27f, ["Feedback"] = 22f,
+    };
+
+    /// <summary>Extra room for the bigger description: it grows down and the materials list moves down with it
+    /// (there is free space above the craft button, even with 4 material rows).</summary>
+    const float DescriptionGrow = 100f;
+
+    void GrowDescriptionBoxes()
+    {
+        foreach (RectTransform content in GetComponentsInChildren<RectTransform>(true))
+        {
+            if (content.name != "Content" || content.Find("Description") == null || content.Find("IngredientRows") == null) continue;
+            foreach (RectTransform child in content)
+            {
+                if (child.name == "Description")
+                {
+                    child.sizeDelta += new Vector2(0f, DescriptionGrow);
+                    child.anchoredPosition -= new Vector2(0f, DescriptionGrow * (1f - child.pivot.y));   // keep its top where it is
+                }
+                else if (child.name == "Divider" || child.name == "DividerDiamond" || child.name == "MaterialsLabel" || child.name == "IngredientRows")
+                    child.anchoredPosition -= new Vector2(0f, DescriptionGrow);
+            }
+        }
+    }
+
     /// <summary>Our recipe texts can be longer than the journal's: they shrink to fit. The close key is B here.</summary>
     void FitJournalText()
     {
+        GrowDescriptionBoxes();
         foreach (TMPro.TMP_Text text in GetComponentsInChildren<TMPro.TMP_Text>(true))
         {
+            // the page text was too small to read: a little bigger (the item title already is big), times the
+            // Journal Text Size setting
+            if (BiggerText.TryGetValue(text.name, out float size)) baseSizes[text] = size;
             if (text.name == "Description")
             {
                 text.enableAutoSizing = true;
-                text.fontSizeMax = text.fontSize;
-                text.fontSizeMin = Mathf.Min(text.fontSize, 11f);
                 text.overflowMode = TMPro.TextOverflowModes.Ellipsis;
             }
             else if (text.text.Contains("[C]"))
@@ -208,11 +239,30 @@ public class CraftingJournalBridge : MonoBehaviour
                 text.text = text.text.Replace("[C]", "[B]");
             }
         }
+        ApplyTextSize();
+        TextSizeSettings.Changed += ApplyTextSize;
+    }
+
+    readonly Dictionary<TMPro.TMP_Text, float> baseSizes = new Dictionary<TMPro.TMP_Text, float>();
+
+    /// <summary>Settings > Gameplay > Journal Text Size (80% - 150%).</summary>
+    void ApplyTextSize()
+    {
+        float s = TextSizeSettings.Journal;
+        foreach (var kv in baseSizes)
+        {
+            TMPro.TMP_Text t = kv.Key;
+            if (t == null) continue;
+            float size = kv.Value * s;
+            t.fontSize = size;
+            if (t.name == "Description") { t.fontSizeMax = size; t.fontSizeMin = Mathf.Min(size, 16f * s); }
+        }
     }
 
     void OnDestroy()
     {
         if (Instance == this) Instance = null;
+        TextSizeSettings.Changed -= ApplyTextSize;
         if (journal != null) journal.OpenStateChanged -= OnJournalOpenChanged;
         Unhook();
     }

@@ -287,7 +287,7 @@ public class AnimalFootsteps : MonoBehaviour
         GroundSurface.Read(hit, rules, null, sample);
         switch (sample.Main)
         {
-            case SurfaceType.Sand: return "Sand";
+            case SurfaceType.Sand: return "Dirt";   // the Sand clips are breathy hiss that sounds like sniffing
             case SurfaceType.Mud: return "Mud";
             case SurfaceType.Grass: return "Grass";
             case SurfaceType.Stone: return "Rock";

@@ -53,6 +53,8 @@ public class ShelterObject : MonoBehaviour, IInteractable
     public static IReadOnlyList<ShelterObject> All => all;
 
     bool menuOpen, sleeping;
+    int savePage;        // 0 = the shelter menu, 1 = pick a save slot, 2 = "overwrite slot N?"
+    int saveSlot;
     float fade;
     CursorLockMode cursorBefore;
     bool cursorVisibleBefore;
@@ -122,6 +124,7 @@ public class ShelterObject : MonoBehaviour, IInteractable
     {
         if (sleeping || InventoryUI.AnyOpen) return;
         menuOpen = true;
+        savePage = 0;
         InventoryUI.OtherMenuOpen = true;
         cursorBefore = Cursor.lockState;
         cursorVisibleBefore = Cursor.visible;
@@ -206,6 +209,8 @@ public class ShelterObject : MonoBehaviour, IInteractable
         title.fontSize = Mathf.RoundToInt(26 * k);
         button.fontSize = Mathf.RoundToInt(20 * k);
 
+        if (savePage > 0) { SaveSlotsGUI(k); return; }
+
         int rows = 2 + (canSleep ? 1 : 0) + (canSave ? 1 : 0) + (canSave ? 1 : 0);
         float w = 420f * k, bh = 52f * k, gap = 10f * k, h = 90f * k + rows * (bh + gap) + 40f * k;
         Rect r = new Rect((Screen.width - w) / 2f, (Screen.height - h) / 2f, w, h);
@@ -225,11 +230,47 @@ public class ShelterObject : MonoBehaviour, IInteractable
         Rect Row() { Rect b = new Rect(r.x + 30f * k, y, w - 60f * k, bh); y += bh + gap; return b; }
         bool night = dayNight != null ? dayNight.IsNight : (dayNight = FindAnyObjectByType<DayNightCycle>()) != null && dayNight.IsNight;
         if (canSleep && GUI.Button(Row(), night ? "Sleep until morning" : $"Rest {dayRestHours:0} hours", button)) StartCoroutine(Sleep());
-        if (canSave && GUI.Button(Row(), "Save game", button)) { CloseMenu(); SaveSystem.Save(); }
+        if (canSave && GUI.Button(Row(), "Save game", button)) savePage = 1;   // pick one of the 5 save slots
         if (canSave && GUI.Button(Row(), SaveSystem.HasSave() ? "Load last save" : "Load last save (none yet)", button))
         { if (SaveSystem.HasSave()) { CloseMenu(); SaveSystem.Load(); } }
         if (GUI.Button(Row(), $"Repair (1 {repairItem}, you have {GhostSlot.CountAvailable(repairItem)})", button)) Repair();
         if (GUI.Button(Row(), "Close", button)) CloseMenu();
+    }
+
+    /// <summary>The 5 save slots: click one to save there (a used one asks first). Shelter saves only go in slots.</summary>
+    void SaveSlotsGUI(float k)
+    {
+        string scene = gameObject.scene.name;
+        float w = 520f * k, bh = 52f * k, gap = 10f * k;
+        int rows = savePage == 1 ? SaveSystem.SlotCount + 1 : 2;
+        float h = 80f * k + rows * (bh + gap) + (savePage == 2 ? 40f * k : 20f * k);
+        Rect r = new Rect((Screen.width - w) / 2f, (Screen.height - h) / 2f, w, h);
+        GUI.Box(r, GUIContent.none, box);
+        GUI.Box(r, GUIContent.none, box);
+        float y = r.y + 70f * k;
+        Rect Row() { Rect b = new Rect(r.x + 30f * k, y, w - 60f * k, bh); y += bh + gap; return b; }
+
+        if (savePage == 1)
+        {
+            GUI.Label(new Rect(r.x, r.y + 14f * k, w, 40f * k), "Save game: pick a slot", title);
+            for (int i = 1; i <= SaveSystem.SlotCount; i++)
+            {
+                bool used = SaveSystem.SlotInfo(scene, i, out string at, out _);
+                if (!GUI.Button(Row(), used ? $"Slot {i}     {at}" : $"Slot {i}     (empty)", button)) continue;
+                saveSlot = i;
+                if (used) savePage = 2;
+                else { CloseMenu(); SaveSystem.SaveToSlot(i); }
+            }
+            if (GUI.Button(Row(), "Back", button)) savePage = 0;
+        }
+        else
+        {
+            GUI.Label(new Rect(r.x, r.y + 14f * k, w, 40f * k), $"Overwrite slot {saveSlot}?", title);
+            GUI.Label(new Rect(r.x + 30f * k, r.y + 50f * k, w - 60f * k, 24f * k), "The game saved there will be replaced.");
+            y += 20f * k;
+            if (GUI.Button(Row(), $"Yes, save in slot {saveSlot}", button)) { CloseMenu(); SaveSystem.SaveToSlot(saveSlot); }
+            if (GUI.Button(Row(), "No", button)) savePage = 1;
+        }
     }
 
     void OnDrawGizmosSelected()

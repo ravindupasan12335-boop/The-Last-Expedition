@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildRecipe
   kind: 0
   recipeName: Palm Leaf Bed
-  description: A low stick frame filled with woven palm fronds. Sleep and save here. Needs 6 sticks or bamboo and 6 palm leaves. Repaired with palm leaves.
+  description: A low stick frame filled with woven palm fronds. Sleep and save here. Needs 6 sticks or bamboo, 6 palm leaves and 1 rope (used when you place it). Repaired with palm leaves.
   category: Shelter
   icon: {fileID: 2800000, guid: bcdac9b6d23519747bbb74762661f067, type: 3}
   resultPrefab: {fileID: 0}
@@ -33,3 +33,8 @@ MonoBehaviour:
     amount: 6
   - itemName: Palm Leaf
     amount: 6
+  - itemName: Rope
+    amount: 1
+    orItemName: 
+    orAmount: 0
+    paidWhenPlaced: 1

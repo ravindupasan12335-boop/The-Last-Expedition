@@ -48,9 +48,39 @@ public class BuildBenchmark : MonoBehaviour
             yield return null;
         }
         GameSettings.ApplyPreset(preset);
+        int savedDof = GameSettings.DepthOfField;
+        float savedFog = GameSettings.FogAmount;
+        if (float.TryParse(Arg("-tleFog", ""), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float fog)) GameSettings.FogAmount = fog;   // -tleFog 0..2
+        if (int.TryParse(Arg("-tleDof", ""), out int dof)) { GameSettings.DepthOfField = dof; GameSettings.Apply(); }   // -tleDof 0..3
         Debug.Log($"TLE BENCHMARK: scene {scene}, preset {GameSettings.PresetNames[preset]}, warm-up {warmup}s, recording {seconds}s");
 
         yield return new WaitForSecondsRealtime(warmup);
+
+        // -tleShots folder: screenshot far views twice (normal LOD culling, then culling off) to find pop-out, then quit.
+        string shots = Arg("-tleShots", "");
+        if (shots.Length > 0)
+        {
+            Directory.CreateDirectory(shots);
+            var views = new (string n, float x, float z, float yaw)[] { ("beach", 600, 40, 330), ("hill", 452, 290, 45), ("jungle", 375, 326, 180), ("wreck", 579, 10, 300) };
+            foreach (var v in views)
+            {
+                Teleport(new Vector3(v.x, 0f, v.z));
+                foreach (var (tag, mul) in new[] { ("normal", 1f), ("nocull", 40f) })
+                {
+                    float bias = QualitySettings.lodBias;
+                    QualitySettings.lodBias = bias * mul;
+                    for (float t = 0; t < 4f; t += Time.unscaledDeltaTime) { Look(v.yaw); yield return null; }
+                    yield return new WaitForEndOfFrame();
+                    ScreenCapture.CaptureScreenshot(Path.Combine(shots, $"{v.n}_{tag}.png"));
+                    yield return null; yield return null;
+                    QualitySettings.lodBias = bias;
+                }
+            }
+            RestoreSettings(savedPreset, savedDof, savedFog);
+            Application.Quit();
+            yield break;
+        }
+
         string result = $"TLE BENCHMARK RESULT  {DateTime.Now:yyyy-MM-dd HH:mm}  scene {scene}  preset {GameSettings.PresetNames[preset]}  "
                       + $"{Screen.width}x{Screen.height}  {SystemInfo.graphicsDeviceName}  {SystemInfo.processorType}\n";
         var spot = new List<float>();
@@ -81,10 +111,17 @@ public class BuildBenchmark : MonoBehaviour
         string outArg = Arg("-tleOut", "");
         if (outArg.Length > 0) try { File.WriteAllText(outArg, result); } catch { }
 
-        // Put the player's own preset back (the benchmark must not change their settings).
+        RestoreSettings(savedPreset, savedDof, savedFog);
+        Application.Quit();
+    }
+
+    /// <summary>Put the player's own preset and Depth of Field back (the benchmark must not change their settings).</summary>
+    static void RestoreSettings(int savedPreset, int savedDof, float savedFog)
+    {
+        GameSettings.FogAmount = savedFog;
+        GameSettings.DepthOfField = savedDof;
         if (savedPreset >= 0 && savedPreset < GameSettings.Custom) GameSettings.ApplyPreset(savedPreset);
         else GameSettings.Preset = savedPreset;
-        Application.Quit();
     }
 
     readonly FrameTiming[] timing = new FrameTiming[1];

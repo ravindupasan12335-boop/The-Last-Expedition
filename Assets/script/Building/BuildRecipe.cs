@@ -27,6 +27,9 @@ public class BuildRecipe : ScriptableObject
         [Tooltip("Optional other way to pay this need (e.g. 5 Stick OR 1 Wood). Empty = no other way.")]
         public string orItemName = "";
         [Min(0)] public int orAmount = 0;
+        [Tooltip("Structures: taken when the blueprint is placed instead of being filled into a piece " +
+                 "(the ropes that tie a shelter or bed together). The blueprint can't be placed without it.")]
+        public bool paidWhenPlaced;
 
         public bool HasAlternative => !string.IsNullOrWhiteSpace(orItemName) && orAmount > 0;
 
@@ -43,6 +46,29 @@ public class BuildRecipe : ScriptableObject
 
         /// <summary>"5 Stick" or "5 Stick or 1 Wood".</summary>
         public string Label => HasAlternative ? $"{amount} {itemName} or {orAmount} {orItemName}" : $"{amount} {itemName}";
+    }
+
+    /// <summary>Ropes that tie each shelter / bed together (paid when the blueprint is placed). A fiber bush gives
+    /// about 6 fiber (3 picks of 1-3) and a rope is 3 fiber, so one bush is about 2 ropes.</summary>
+    public static int RopesFor(string recipeId)
+    {
+        switch (recipeId)
+        {
+            case "Shelter_Rain": return 1;
+            case "Shelter_LeanTo": return 2;
+            case "Shelter_AFrame": return 3;
+            case "Shelter_PalmRoof": case "Shelter_BananaRoof": return 1;
+            case "Bed_Palm": return 1;
+            case "Bed_Banana": return 2;
+            default: return 0;
+        }
+    }
+
+    /// <summary>The rope need for this recipe id (null if it needs none).</summary>
+    public static Requirement RopeNeed(string recipeId)
+    {
+        int n = RopesFor(recipeId);
+        return n > 0 ? new Requirement { itemName = "Rope", amount = n, paidWhenPlaced = true } : null;
     }
 
     public enum Kind { Structure, Item }

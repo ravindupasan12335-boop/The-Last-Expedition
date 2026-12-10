@@ -20,6 +20,7 @@ public static class GameSettings
     public static readonly string[] LevelNames = { "Low", "Medium", "High", "Ultra" };
     public static readonly string[] GrassNames = { "Off", "Low", "Medium", "High" };
     public static readonly string[] MotionBlurNames = { "Off", "Low", "Medium", "High" };
+    public static readonly string[] DepthOfFieldNames = { "Off", "Low", "Medium", "High" };
     public static readonly string[] DisplayModeNames = { "Fullscreen", "Borderless", "Windowed" };
     public static readonly int[] FpsLimits = { 0, 30, 60, 120, 144 };
     public static readonly string[] FpsLimitNames = { "Unlimited", "30", "60", "120", "144" };
@@ -44,6 +45,8 @@ public static class GameSettings
     public static bool MotionBlurOn => MotionBlur > 0;
     public static int Textures { get => I("Textures", 0); set => S("Textures", value); }
     public static int ViewDistance { get => I("ViewDist", 1); set => S("ViewDist", value); }
+    /// <summary>0 Off .. 3 High. Needs Post Processing on. Not part of the presets (a taste choice). Numbers: GraphicsTuning.</summary>
+    public static int DepthOfField { get => Mathf.Clamp(I("DepthOfField", 0), 0, 3); set => S("DepthOfField", Mathf.Clamp(value, 0, 3)); }
     public static int GrassAmount { get => I("Grass", 2); set => S("Grass", value); }
     public static int GrassDistance { get => I("GrassDist", 1); set => S("GrassDist", value); }
 
@@ -54,6 +57,9 @@ public static class GameSettings
     public static bool ShowFps { get => I("ShowFps", 0) == 1; set => S("ShowFps", value ? 1 : 0); }
     /// <summary>Camera field of view. 0 = the game's own default.</summary>
     public static float FieldOfView { get => F("Fov", 0f); set => S("Fov", value); }
+    /// <summary>Global (weather) distance fog multiplier: 0 = no fog, 1 = the map's designed fog, 2 = twice as thick.
+    /// WeatherController reads it every frame, so the slider changes the fog live. Fog Areas are not scaled.</summary>
+    public static float FogAmount { get => Mathf.Clamp(F("FogAmount", 1f), 0f, 2f); set => S("FogAmount", Mathf.Clamp(value, 0f, 2f)); }
 
     public static float MasterVolume { get => F("Master", 1f); set => S("Master", Mathf.Clamp01(value)); }
     public static float MouseSensitivity { get => F("MouseSens", 1f); set => S("MouseSens", value); }
@@ -88,10 +94,12 @@ public static class GameSettings
     public static void ResetAll()
     {
         foreach (string k in new[] { "Preset", "RenderScale", "Shadows", "AA", "PostFx", "SSAO", "Textures", "ViewDist", "Grass",
-                                     "GrassDist", "DisplayMode", "Resolution", "VSync", "FpsLimit", "ShowFps", "Fov", "Master", "MouseSens", "MotionBlur", "MotionBlurLevel" })
+                                     "GrassDist", "DisplayMode", "Resolution", "VSync", "FpsLimit", "ShowFps", "Fov", "Master", "MouseSens", "MotionBlur", "MotionBlurLevel", "DepthOfField", "FogAmount" })
             PlayerPrefs.DeleteKey("TLE.Gfx." + k);
         SoundMusic.MusicVolume = 1f;
         SoundSettings.SubtitlesOn = true;
+        SoundSettings.SubtitleSize = 1;
+        TextSizeSettings.ResetAll();
         ApplyPreset(2);
     }
 
@@ -147,7 +155,7 @@ public static class GameSettings
         if (QualitySettings.globalTextureMipmapLimit != mip) QualitySettings.globalTextureMipmapLimit = mip;
         // The scene's LODGroups were tuned at lodBias 1 (TLEScenePerformanceTool), so never go below 1:
         // a lower bias made trees, bushes, buildings and bridges pop out at a short distance on Low.
-        float bias = new[] { 1f, 1.15f, 1.5f, 2.2f }[Mathf.Clamp(ViewDistance, 0, 3)];
+        float bias = Mathf.Max(1f, GraphicsTuning.At(GraphicsTuning.Get.lodBias, ViewDistance, 1f));
         if (!Mathf.Approximately(QualitySettings.lodBias, bias)) QualitySettings.lodBias = bias;
         int vs = VSync ? 1 : 0;
         if (QualitySettings.vSyncCount != vs) QualitySettings.vSyncCount = vs;
@@ -181,7 +189,7 @@ public static class GameSettings
     static void ApplyTerrain(Terrain t)
     {
         if (t == null) return;
-        t.treeDistance = new[] { 150f, 200f, 250f, 400f }[Mathf.Clamp(ViewDistance, 0, 3)];
+        t.treeDistance = GraphicsTuning.At(GraphicsTuning.Get.terrainTreeDistance, ViewDistance, 200f);
         t.detailObjectDensity = new[] { 0f, 0.35f, 0.65f, 1f }[Mathf.Clamp(GrassAmount, 0, 3)];
         t.detailObjectDistance = new[] { 20f, 30f, 45f, 60f }[Mathf.Clamp(GrassDistance, 0, 3)];
     }
@@ -194,6 +202,7 @@ public static class GameSettings
         var data = c.GetComponent<UniversalAdditionalCameraData>();
         if (data != null && c.cameraType == CameraType.Game) data.renderPostProcessing = PostProcessing;
         if (c != Camera.main) return;
+        c.farClipPlane = Mathf.Max(100f, GraphicsTuning.At(GraphicsTuning.Get.cameraFarClip, ViewDistance, 1000f));   // View Distance
         if (!baseFov.ContainsKey(c)) baseFov[c] = c.fieldOfView;
         c.fieldOfView = FieldOfView > 1f ? FieldOfView : baseFov[c];
     }
@@ -202,6 +211,27 @@ public static class GameSettings
 
     static Volume effectsVolume;
     static MotionBlur motionBlur;
+    static DepthOfField depthOfField;
+
+    /// <summary>Depth of Field on the same settings volume; the numbers come from GraphicsTuning.</summary>
+    static void ApplyDepthOfField()
+    {
+        if (depthOfField == null) return;
+        int level = DepthOfField;
+        depthOfField.active = level > 0;
+        if (level == 0) { depthOfField.mode.Override(DepthOfFieldMode.Off); return; }
+        var t = GraphicsTuning.Get;
+        int i = level - 1;
+        var m = GraphicsTuning.At(t.mode, i, DepthOfFieldMode.Gaussian);
+        depthOfField.mode.Override(m == DepthOfFieldMode.Off ? DepthOfFieldMode.Gaussian : m);
+        depthOfField.gaussianStart.Override(GraphicsTuning.At(t.blurStart, i, 80f));
+        depthOfField.gaussianEnd.Override(Mathf.Max(GraphicsTuning.At(t.blurStart, i, 80f) + 1f, GraphicsTuning.At(t.blurEnd, i, 300f)));
+        depthOfField.gaussianMaxRadius.Override(Mathf.Clamp(GraphicsTuning.At(t.blurRadius, i, 1f), 0.5f, 1.5f));
+        depthOfField.highQualitySampling.Override(level >= 2);
+        depthOfField.focusDistance.Override(Mathf.Max(0.1f, GraphicsTuning.At(t.focusDistance, i, 30f)));
+        depthOfField.aperture.Override(Mathf.Clamp(GraphicsTuning.At(t.aperture, i, 5.6f), 1f, 32f));
+        depthOfField.focalLength.Override(Mathf.Clamp(GraphicsTuning.At(t.focalLength, i, 50f), 1f, 300f));
+    }
 
     /// <summary>A global volume (kept across scenes) whose Motion Blur override follows the setting.</summary>
     static void ApplyMotionBlur()
@@ -221,8 +251,10 @@ public static class GameSettings
             motionBlur.quality.Override(MotionBlurQuality.Medium);
             motionBlur.intensity.Override(0.4f);
             motionBlur.clamp.Override(0.05f);
+            depthOfField = profile.Add<DepthOfField>(true);
             effectsVolume.profile = profile;
         }
+        ApplyDepthOfField();
         int level = MotionBlur;
         motionBlur.active = level > 0;
         if (level > 0)
@@ -295,7 +327,7 @@ public static class GameSettings
         int msaa = new[] { 1, 2, 4, 8 }[Mathf.Clamp(AntiAliasing, 0, 3)];
         if (a.msaaSampleCount != msaa) a.msaaSampleCount = msaa;
         int sh = Mathf.Clamp(Shadows, 0, 3);
-        float dist = new[] { 0f, 35f, 70f, 120f }[sh];
+        float dist = new[] { 0f, 45f, 110f, 180f }[sh];   // farther: a short distance left a hard lit/shadowed line on the ground at sunset
         if (!Mathf.Approximately(a.shadowDistance, dist)) a.shadowDistance = dist;
         if (sh > 0)
         {

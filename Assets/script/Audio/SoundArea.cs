@@ -288,6 +288,7 @@ public class SoundArea : MonoBehaviour
                 voice = gameObject.AddComponent<AudioSource>();
                 voice.playOnAwake = false;
                 voice.spatialBlend = 0f;
+                voice.priority = 10;   // dialogue: never dropped for other sounds
             }
             voice.clip = c;
             voice.volume = volume;
@@ -323,6 +324,7 @@ public class SoundArea : MonoBehaviour
             voice = gameObject.AddComponent<AudioSource>();
             voice.playOnAwake = false;
             voice.spatialBlend = 0f;
+            voice.priority = 10;   // dialogue: never dropped for other sounds
         }
         for (int i = 0; i < list.Count; i++)
         {
