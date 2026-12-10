@@ -141,6 +141,7 @@ public class SettingsPanel : MonoBehaviour
         MenuUI.Selector(c, "Texture Quality", GameSettings.TextureNames, GameSettings.Textures, v => { GameSettings.Textures = v; Custom(); });
         MenuUI.Toggle(c, "Post Processing", GameSettings.PostProcessing, v => { GameSettings.PostProcessing = v; Custom(); });
         MenuUI.Selector(c, "Motion Blur", GameSettings.MotionBlurNames, GameSettings.MotionBlur, v => { GameSettings.MotionBlur = v; GameSettings.Apply(); });
+        MenuUI.Selector(c, "Depth of Field", GameSettings.DepthOfFieldNames, GameSettings.DepthOfField, v => { GameSettings.DepthOfField = v; GameSettings.Apply(); });
 
         MenuUI.Header(c, "Lighting");
         MenuUI.Selector(c, "Shadows", GameSettings.ShadowNames, GameSettings.Shadows, v => { GameSettings.Shadows = v; Custom(); });
@@ -148,6 +149,7 @@ public class SettingsPanel : MonoBehaviour
 
         MenuUI.Header(c, "World");
         MenuUI.Selector(c, "View Distance", GameSettings.LevelNames, GameSettings.ViewDistance, v => { GameSettings.ViewDistance = v; Custom(); });
+        MenuUI.Slider(c, "Fog", 0f, 2f, GameSettings.FogAmount, v => Mathf.RoundToInt(v * 100) + "%", v => GameSettings.FogAmount = v);
         MenuUI.Selector(c, "Grass Amount", GameSettings.GrassNames, GameSettings.GrassAmount, v => { GameSettings.GrassAmount = v; Custom(); });
         MenuUI.Selector(c, "Grass Distance", GameSettings.LevelNames, GameSettings.GrassDistance, v => { GameSettings.GrassDistance = v; Custom(); });
     }

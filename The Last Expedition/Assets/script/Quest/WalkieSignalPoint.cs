@@ -134,6 +134,7 @@ public class WalkieSignalPoint : MonoBehaviour
             voice = go.AddComponent<AudioSource>();
             voice.playOnAwake = false;
             voice.spatialBlend = 0f;
+            voice.priority = 10;   // dialogue: never dropped for other sounds
             if (radioSound)
             {
                 go.AddComponent<AudioHighPassFilter>().cutoffFrequency = 500f;

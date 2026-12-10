@@ -123,8 +123,11 @@ public class GameLoader : MonoBehaviour
 
             // ---- 3) Back to the game ----
             Time.timeScale = 1f;
+            float listenerVolume = AudioListener.volume;   // the player's volume (or 0 when muted in Settings)
+            AudioListener.volume = 0f;               // every paused sound resumes at once: fade them in instead of a burst
             AudioListener.pause = false;
             InventoryUI.OtherMenuOpen = false;
+            SoundFadeIn.Run(2.5f, listenerVolume);
         }
 
         // Fade the black screen away to reveal the game.
@@ -147,4 +150,26 @@ public class GameLoader : MonoBehaviour
         Time.timeScale = 1f;
         AudioListener.pause = false;
     }
+}
+
+/// <summary>Fades the master volume (AudioListener.volume) from 0 back up to the given volume, on its own
+/// object so it outlives the loader. Used after the New Game cutscene so the map's paused sounds don't all start at once.</summary>
+public class SoundFadeIn : MonoBehaviour
+{
+    float seconds, target;
+    public static void Run(float seconds, float target)
+    {
+        var go = new GameObject("Sound Fade In");
+        DontDestroyOnLoad(go);
+        var f = go.AddComponent<SoundFadeIn>();
+        f.seconds = Mathf.Max(0.1f, seconds); f.target = target;
+    }
+    float t;
+    void Update()
+    {
+        t += Time.unscaledDeltaTime;
+        AudioListener.volume = target * Mathf.SmoothStep(0f, 1f, t / seconds);
+        if (t >= seconds) Destroy(gameObject);
+    }
+    void OnDestroy() => AudioListener.volume = target;   // never leave the game quiet
 }

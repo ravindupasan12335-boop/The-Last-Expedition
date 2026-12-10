@@ -121,12 +121,13 @@ public class TempleSpinningTrap : MonoBehaviour, ITempleTrap
         // sounds given after OnEnable (TempleAudio fills them in when the scene has loaded)
         if (spinSource == null && spinLoop != null) spinSource = Loop(spinLoop);
         if (moveSource == null && moveLoop != null) moveSource = Loop(moveLoop);
+        bool far = mover != null && TempleTrapHit.FarFromPlayer(mover.position);   // nobody near: no spin loop or blade turning
         if (spinSource != null)
         {
-            if (running && !spinSource.isPlaying) spinSource.Play();
-            else if (!running && spinSource.isPlaying) spinSource.Pause();
+            if (running && !far && !spinSource.isPlaying) spinSource.Play();
+            else if ((!running || far) && spinSource.isPlaying) spinSource.Pause();
         }
-        if (!running) return;
+        if (!running || far) return;
         if (spinner != null) spinner.Rotate(0f, spinSpeed * Time.deltaTime, 0f, Space.Self);
     }
 

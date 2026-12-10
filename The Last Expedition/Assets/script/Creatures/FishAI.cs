@@ -246,7 +246,11 @@ public class FishAI : MonoBehaviour
         {
             outOfWaterTimer += dt;
             Flop(dt);
-            if (outOfWaterTimer > outOfWaterSeconds) Die(Vector3.zero);
+            if (outOfWaterTimer > outOfWaterSeconds)
+            {
+                Debug.LogWarning($"Fish '{name}' died out of water at {transform.position} (placed outside any water?)", this);
+                Die(Vector3.zero);
+            }
             return;
         }
         outOfWaterTimer = 0f;
@@ -387,6 +391,7 @@ public class FishAI : MonoBehaviour
     {
         if (state == State.Dead) return;
         if (c.rigidbody == null || c.rigidbody.isKinematic) return;
+        if (Time.timeSinceLevelLoad < 8f) return;   // loose items settling when the map un-pauses are not throws (5 fish "hurt" sounds at once)
         if (c.collider.GetComponentInParent<Cube_Player_Movement>() != null) return;
         if (c.relativeVelocity.magnitude < minThrownSpeed) return;
         TakeDamage(ItemDurability.Thrown(c, thrownDamage), -c.relativeVelocity.normalized);

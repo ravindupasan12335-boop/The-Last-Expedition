@@ -168,8 +168,8 @@ LODGroup:
   serializedVersion: 3
   m_LocalReferencePoint: {x: 0.018585742, y: 1.2958668, z: -0.00000017881393}
   m_Size: 2.5917995
-  m_FadeMode: 0
-  m_AnimateCrossFading: 0
+  m_FadeMode: 1
+  m_AnimateCrossFading: 1
   m_LastLODIsBillboard: 0
   m_LODs:
   - screenRelativeHeight: 0.2
@@ -202,6 +202,7 @@ MonoBehaviour:
   description: A young bamboo shoot. A couple of chops for a pole or two. It grows back.
   breakable: 1
   hitsToBreak: 2
+  damagedBy: 15
   spawnOnBreak: []
   spawnCount: {x: 2, y: 4}
   spawnScatter: 0.3

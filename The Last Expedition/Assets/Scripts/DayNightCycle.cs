@@ -36,7 +36,7 @@ public class DayNightCycle : MonoBehaviour
     [SerializeField] private float duskStartFraction = 0.78f;
 
     [SerializeField] private Color dayAmbientColor = new Color(0.58f, 0.66f, 0.78f);
-    [SerializeField] private Color duskAmbientColor = new Color(0.24f, 0.22f, 0.34f);
+    [SerializeField] private Color duskAmbientColor = new Color(0.46f, 0.41f, 0.42f);   // was a dim purple that turned shaded sand maroon at dusk
 
     [Header("Night & Moonlight")]
     [Tooltip("Short dim gap at the start of night before the moon rises (fraction of night, e.g. 0.06 = ~36s of 10m).")]
