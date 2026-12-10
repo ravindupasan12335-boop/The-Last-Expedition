@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 656da25b3a0b8744aa7126a1ec20218f, type: 3}
+  m_Name: recipe_knife
+  m_EditorClassIdentifier: Assembly-CSharp::LastExpedition.UI.Crafting.CraftingRecipeData
+  recipeId: recipe_knife
+  resultItem: {fileID: 11400000, guid: 13de29f33c515ea43bd26f64c30e0b6b, type: 2}
+  resultAmount: 1
+  pageIcon: {fileID: 0}
+  description: A sturdy blade ground from scrap steel. Splits kindling, skins game and cuts cord in one stroke.
+  ingredients:
+  - item: {fileID: 11400000, guid: 7fcdf0e9b7c750f4eafd739a8b4a0eb0, type: 2}
+    amount: 3
+  - item: {fileID: 11400000, guid: 49c4880c454c8384091036ebe7d49a6c, type: 2}
+    amount: 1
+  - item: {fileID: 11400000, guid: 95ded224d5511b2438d25ae3fbbaee09, type: 2}
+    amount: 1

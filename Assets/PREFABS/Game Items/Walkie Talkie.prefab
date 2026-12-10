@@ -1,0 +1,501 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &2236893650521560539
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1547199573871250774}
+  - component: {fileID: 7070773975573051941}
+  - component: {fileID: 1026422794659834747}
+  - component: {fileID: 1200976730020438875}
+  - component: {fileID: 7679835205723485364}
+  - component: {fileID: 6885972396606663160}
+  - component: {fileID: 50963170962587725}
+  m_Layer: 0
+  m_Name: Walkie Talkie
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1547199573871250774
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2236893650521560539}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 3492183579316280349}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!54 &7070773975573051941
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2236893650521560539}
+  serializedVersion: 5
+  m_Mass: 0.8
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 3
+--- !u!65 &1026422794659834747
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2236893650521560539}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.10323301, y: 0.21727693, z: 0.04364098}
+  m_Center: {x: 0.00019475445, y: 0.108638465, z: -0.00069348887}
+--- !u!136 &1200976730020438875
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2236893650521560539}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.012
+  m_Height: 0.41946673
+  m_Direction: 1
+  m_Center: {x: -0.039391886, y: 0.42201042, z: 0.010094543}
+--- !u!114 &7679835205723485364
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2236893650521560539}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bda361ede77c8014bb37d0559a519b93, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LiftableObject
+  objectName: Walkie Talkie
+  attackPower: 0
+  maxDurability: 0
+  durability: -1
+  weight: 0.8
+  maxRayLiftWeight: 12
+  baseFollowSpeed: 14
+  minWeightFactor: 0.25
+  pushPullSpeed: 4.5
+  pushTurnSpeed: 85
+  minHeavyMoveFactor: 0.35
+  orbitObstacleMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  holdInHand: 1
+  handPosition: {x: 0.19, y: -0.3, z: 0.5}
+  handPositionWithAxe: {x: -0.21, y: -0.3, z: 0.5}
+  handEuler: {x: -10, y: -20, z: 6}
+  maxSizeInHand: 0
+  handScale: 1
+  useOwnGrip: 0
+  gripPositionOffset: {x: 0.03, y: -0.07, z: -0.08}
+  gripRotationOffset: {x: 0, y: 0, z: 90}
+  useOwnArmPose: 0
+  ownElbowHint: {x: 0.45, y: -0.5, z: 0.05}
+  ownFingerCurl: {x: 35, y: 45, z: 30}
+  ownThumbCurl: {x: 10, y: 20, z: 20}
+  ownArmIKWeight: 1
+  chargePullBack: {x: 0.06, y: 0.08, z: -0.18}
+  chargePullBackEuler: {x: -25, y: 0, z: 0}
+  swayRotation: 0.03
+  swayPosition: 0.0002
+  swayRoll: 0.6
+  maxSwayAngle: 15
+  maxSwayDistance: 0.06
+  swaySpring: 120
+  swayDamping: 9
+  pickUpDuration: 0.25
+  drawOnViewModelLayer: 1
+  continuousCollisionTime: 3
+  releaseBlockMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  ignorePlayerAfterThrow: 0.4
+  rescueIfFallen: 1
+  fallRescueDistance: 15
+--- !u!82 &6885972396606663160
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2236893650521560539}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 1
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+--- !u!114 &50963170962587725
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2236893650521560539}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 121ef5df727775c4c9af26e598ce7908, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WalkieTalkieItem
+  staticClip: {fileID: 0}
+  callClip: {fileID: 0}
+  volume: 0.35
+--- !u!1 &5003045313605189384
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3492183579316280349}
+  m_Layer: 0
+  m_Name: Model
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3492183579316280349
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5003045313605189384}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -1, z: 0, w: -0}
+  m_LocalPosition: {x: 0.010503419, y: 0.101429984, z: -0.003980618}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 3122951821413127280}
+  - {fileID: 7666378091836309850}
+  - {fileID: 3094606565559888975}
+  m_Father: {fileID: 1547199573871250774}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &3232543706506621851
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 3492183579316280349}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: cf1d9c6563a5b5e4ca1743245bc88748, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cf1d9c6563a5b5e4ca1743245bc88748, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cf1d9c6563a5b5e4ca1743245bc88748, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cf1d9c6563a5b5e4ca1743245bc88748, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cf1d9c6563a5b5e4ca1743245bc88748, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.00000014106497
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cf1d9c6563a5b5e4ca1743245bc88748, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cf1d9c6563a5b5e4ca1743245bc88748, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cf1d9c6563a5b5e4ca1743245bc88748, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cf1d9c6563a5b5e4ca1743245bc88748, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: cf1d9c6563a5b5e4ca1743245bc88748, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: cf1d9c6563a5b5e4ca1743245bc88748, type: 3}
+      propertyPath: m_Name
+      value: SM_WalkieTalkie_empty
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: cf1d9c6563a5b5e4ca1743245bc88748, type: 3}
+--- !u!4 &3122951821413127280 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: cf1d9c6563a5b5e4ca1743245bc88748, type: 3}
+  m_PrefabInstance: {fileID: 3232543706506621851}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &3276642764962696100
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 3492183579316280349}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 60366b5ba430e804382f4acf490de92c, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.049957544
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 60366b5ba430e804382f4acf490de92c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.110846944
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 60366b5ba430e804382f4acf490de92c, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.014072344
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 60366b5ba430e804382f4acf490de92c, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 60366b5ba430e804382f4acf490de92c, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.00000014106497
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 60366b5ba430e804382f4acf490de92c, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 60366b5ba430e804382f4acf490de92c, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 60366b5ba430e804382f4acf490de92c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 60366b5ba430e804382f4acf490de92c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 60366b5ba430e804382f4acf490de92c, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 60366b5ba430e804382f4acf490de92c, type: 3}
+      propertyPath: m_Name
+      value: SM_WalkieTalkie_ShortAntenna
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 60366b5ba430e804382f4acf490de92c, type: 3}
+--- !u!4 &3094606565559888975 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 60366b5ba430e804382f4acf490de92c, type: 3}
+  m_PrefabInstance: {fileID: 3276642764962696100}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &7921492256958244529
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 3492183579316280349}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: f17978132970756498202f06ade9f91b, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: f17978132970756498202f06ade9f91b, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: f17978132970756498202f06ade9f91b, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: f17978132970756498202f06ade9f91b, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: f17978132970756498202f06ade9f91b, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.00000014106497
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: f17978132970756498202f06ade9f91b, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: f17978132970756498202f06ade9f91b, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: f17978132970756498202f06ade9f91b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: f17978132970756498202f06ade9f91b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: f17978132970756498202f06ade9f91b, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: f17978132970756498202f06ade9f91b, type: 3}
+      propertyPath: m_Name
+      value: SM_WalkieTalkie_battery
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: f17978132970756498202f06ade9f91b, type: 3}
+--- !u!4 &7666378091836309850 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: f17978132970756498202f06ade9f91b, type: 3}
+  m_PrefabInstance: {fileID: 7921492256958244529}
+  m_PrefabAsset: {fileID: 0}

@@ -1,0 +1,34 @@
+{
+ "name": "namaqualand_boulder_05",
+ "kind": "rock",
+ "parts": [
+  {
+   "name": "namaqualand_boulder_05",
+   "fbx": "namaqualand_boulder_05.fbx",
+   "lods": [
+    5600,
+    1500,
+    400
+   ],
+   "trunk": {
+    "radius": 0.4467864602804184,
+    "bottom": -0.007173389196395874,
+    "top": 0.5260695219039917,
+    "size": [
+     1.3586640357971191,
+     0.5332429111003876,
+     0.746222734451294
+    ]
+   }
+  }
+ ],
+ "materials": [
+  {
+   "name": "namaqualand_boulder_05",
+   "alpha": false,
+   "base": "Textures/namaqualand_boulder_05_albedo.png",
+   "normal": "Textures/namaqualand_boulder_05_normal.png",
+   "mask": "Textures/namaqualand_boulder_05_mask.png"
+  }
+ ]
+}

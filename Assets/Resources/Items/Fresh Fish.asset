@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17551794d2239dc49848d6e3222cecb5, type: 3}
+  m_Name: Fresh Fish
+  m_EditorClassIdentifier: Assembly-CSharp::InventoryItemData
+  itemName: Fresh Fish
+  icon: {fileID: 21300000, guid: 036b95153bf0d5248a33e7f7cc5f7488, type: 3}
+  sketch: {fileID: 21300000, guid: 845802c20e0f93b4eb62de57d567e462, type: 3}
+  description: A raw fish. Put it on a stick and cook it over a campfire - eaten raw it may make you sick.
+  consumable: 1
+  useVerb: Eat
+  hungerRestore: 11
+  waterRestore: -5
+  healthRestore: 0
+  staminaRestore: 0
+  sicknessChance: 0.85
+  sicknessSeconds: 240
+  sicknessWaterPerMinute: 3
+  sicknessHealthPerMinute: 1.5
+  curesSickness: 0
+  useSound: {fileID: 0}
+  worldPrefab: {fileID: 8541363873821710197, guid: 1bb3b29ad59a1f74a94a7ecc03b3ff55, type: 3}

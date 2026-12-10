@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3696ab751a87d4a47a623d9386851b17, type: 3}
+  m_Name: Campfire
+  m_EditorClassIdentifier: Assembly-CSharp::BuildRecipe
+  kind: 0
+  recipeName: Campfire
+  description: A ring of stones around a stick teepee. Warmth and light; press F on it to light it or put it out.
+  category: Fire
+  icon: {fileID: 2800000, guid: 2de2eeaf29438f14987cf65ee666d98c, type: 3}
+  resultPrefab: {fileID: 0}
+  resultAmount: 1
+  craftTime: 5
+  durability: 0
+  previewPrefab: {fileID: 9034949267276547113, guid: 23de24a6006ed394a81f806c6e8b8b4d, type: 3}
+  ghostPrefab: {fileID: 6461670399729172750, guid: e352e98bc9109554ba8d2040af11e32e, type: 3}
+  finalPrefab: {fileID: 6038944961795478981, guid: d3297fb3fd6528b4996312d6085c46d9, type: 3}
+  snapType: 0
+  clearanceHalfSize: {x: 0.44096455, y: 0.30056012, z: 0.44096455}
+  maxSlope: 30
+  maxPlaceDistance: 6
+  requirements:
+  - itemName: Stick
+    amount: 6
+  - itemName: Stone
+    amount: 10

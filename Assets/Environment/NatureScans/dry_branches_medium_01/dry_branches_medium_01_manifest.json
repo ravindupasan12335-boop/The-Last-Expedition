@@ -1,0 +1,69 @@
+{
+ "name": "dry_branches_medium_01",
+ "kind": "sticks",
+ "parts": [
+  {
+   "name": "dry_branches_medium_01_a",
+   "fbx": "dry_branches_medium_01_a.fbx",
+   "lods": [
+    1499,
+    499
+   ],
+   "trunk": {
+    "radius": 0.08,
+    "bottom": -0.016527727246284485,
+    "top": 0.324457585811615,
+    "size": [
+     0.3230637460947037,
+     0.3409853130578995,
+     1.2991528511047363
+    ]
+   }
+  },
+  {
+   "name": "dry_branches_medium_01_b",
+   "fbx": "dry_branches_medium_01_b.fbx",
+   "lods": [
+    1500,
+    500
+   ],
+   "trunk": {
+    "radius": 0.2528043549507856,
+    "bottom": -0.0017916113138198853,
+    "top": 0.1400957852602005,
+    "size": [
+     0.15116378664970398,
+     0.14188739657402039,
+     1.0385037660598755
+    ]
+   }
+  },
+  {
+   "name": "dry_branches_medium_01_c",
+   "fbx": "dry_branches_medium_01_c.fbx",
+   "lods": [
+    1500,
+    500
+   ],
+   "trunk": {
+    "radius": 0.19288514852523803,
+    "bottom": -0.004619866609573364,
+    "top": 0.13863995671272278,
+    "size": [
+     0.1305689811706543,
+     0.14325982332229614,
+     0.7771258354187012
+    ]
+   }
+  }
+ ],
+ "materials": [
+  {
+   "name": "dry_branches_medium_01",
+   "alpha": false,
+   "base": "Textures/dry_branches_medium_01_albedo.png",
+   "normal": "Textures/dry_branches_medium_01_normal.png",
+   "mask": "Textures/dry_branches_medium_01_mask.png"
+  }
+ ]
+}

@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3696ab751a87d4a47a623d9386851b17, type: 3}
+  m_Name: Axe
+  m_EditorClassIdentifier: Assembly-CSharp::BuildRecipe
+  kind: 1
+  recipeName: Axe
+  description: A stone axe for chopping trees.
+  category: Tools
+  icon: {fileID: 0}
+  resultPrefab: {fileID: 5891891576816532420, guid: 160e02efaaae84f498519f8af13d651e, type: 3}
+  resultAmount: 1
+  craftTime: 5
+  durability: 50
+  previewPrefab: {fileID: 0}
+  ghostPrefab: {fileID: 0}
+  finalPrefab: {fileID: 0}
+  snapType: 0
+  clearanceHalfSize: {x: 0.6, y: 0.4, z: 0.6}
+  maxSlope: 30
+  maxPlaceDistance: 6
+  requirements:
+  - itemName: Stone
+    amount: 3
+    orItemName: 
+    orAmount: 0
+  - itemName: Stick
+    amount: 5
+    orItemName: Wood
+    orAmount: 1

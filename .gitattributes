@@ -169,3 +169,10 @@ Packages/packages-lock.json linguist-generated
 
 # Exceptions for .asset files such as lightning pre-baking
 LightingData.asset     binary
+
+# Unity saves terrain data as binary even with Force Text serialization.
+# Must not get eol conversion, or the file is corrupted on commit.
+*Terrain*.asset         binary
+
+# Substance Painter project files
+*.spp filter=lfs diff=lfs merge=lfs -text

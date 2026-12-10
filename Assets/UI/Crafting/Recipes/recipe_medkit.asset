@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 656da25b3a0b8744aa7126a1ec20218f, type: 3}
+  m_Name: recipe_medkit
+  m_EditorClassIdentifier: Assembly-CSharp::LastExpedition.UI.Crafting.CraftingRecipeData
+  recipeId: recipe_medkit
+  resultItem: {fileID: 11400000, guid: b12c8333ac24e8d49b4d9160800cab4a, type: 2}
+  resultAmount: 1
+  pageIcon: {fileID: 0}
+  description: A proper field kit. Bandages, salves and a needle, packed tight against the wet and the cold.
+  ingredients:
+  - item: {fileID: 11400000, guid: b7f22396b3c45aa42b0398eb59a4993d, type: 2}
+    amount: 3
+  - item: {fileID: 11400000, guid: 0b4f3bd1bd16be649a5d490aae5eaea1, type: 2}
+    amount: 2
+  - item: {fileID: 11400000, guid: 609d44e67a0375443a96c283487ccd30, type: 2}
+    amount: 1

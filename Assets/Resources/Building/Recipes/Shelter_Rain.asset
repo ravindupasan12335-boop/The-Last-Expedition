@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3696ab751a87d4a47a623d9386851b17, type: 3}
+  m_Name: Shelter_Rain
+  m_EditorClassIdentifier: Assembly-CSharp::BuildRecipe
+  kind: 0
+  recipeName: Rain Shelter Frame
+  description: 'A simple roof on four poles: keeps the rain off. Step 1: build the frame from 6 wood or bamboo and 1 rope (used when you place it). Step 2: cover it with a Palm Leaf Roof or a Banana Leaf Roof (4 leaves).'
+  category: Shelter
+  icon: {fileID: 2800000, guid: ef8efeab43ea1bf479652fb844b6e092, type: 3}
+  resultPrefab: {fileID: 0}
+  resultAmount: 1
+  craftTime: 5
+  durability: 0
+  previewPrefab: {fileID: 6788764428414021524, guid: 88944554c9a7fad44be50707be464afb, type: 3}
+  ghostPrefab: {fileID: 5946269041176018335, guid: aacb8e450bf8e68429200a9371131e72, type: 3}
+  finalPrefab: {fileID: 7229067390557351746, guid: 592db4e299e1cfa4a95bb3628673aff2, type: 3}
+  snapType: 0
+  clearanceHalfSize: {x: 1.3831238, y: 0.4, z: 2.244786}
+  maxSlope: 20
+  maxPlaceDistance: 10
+  requirements:
+  - itemName: Wood / Bamboo
+    amount: 6
+  - itemName: Rope
+    amount: 1
+    orItemName: 
+    orAmount: 0
+    paidWhenPlaced: 1

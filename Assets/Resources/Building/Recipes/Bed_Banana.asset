@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3696ab751a87d4a47a623d9386851b17, type: 3}
+  m_Name: Bed_Banana
+  m_EditorClassIdentifier: Assembly-CSharp::BuildRecipe
+  kind: 0
+  recipeName: Banana Leaf Bed
+  description: 'A raised bed on four legs, padded with wide banana leaves. Keeps you off the wet ground: sleep and save here. Needs 9 sticks or bamboo, 6 banana leaves and 2 ropes (used when you place it). Repaired with banana leaves.'
+  category: Shelter
+  icon: {fileID: 2800000, guid: d355700b003c3bc4fba75324c42e9bfd, type: 3}
+  resultPrefab: {fileID: 0}
+  resultAmount: 1
+  craftTime: 5
+  durability: 0
+  previewPrefab: {fileID: 7595688949411436270, guid: 968b062314c181249b5505819bd3fcdb, type: 3}
+  ghostPrefab: {fileID: 3039821147705217482, guid: 9caeef272c1167342a9cd2dbd53d3037, type: 3}
+  finalPrefab: {fileID: 8041566697148761443, guid: 504326621f029424aa2ea7c7aacca4bb, type: 3}
+  snapType: 0
+  clearanceHalfSize: {x: 0.544, y: 0.3, z: 0.93500006}
+  maxSlope: 20
+  maxPlaceDistance: 6
+  requirements:
+  - itemName: Stick / Bamboo
+    amount: 9
+  - itemName: Banana Leaf
+    amount: 6
+  - itemName: Rope
+    amount: 2
+    orItemName: 
+    orAmount: 0
+    paidWhenPlaced: 1

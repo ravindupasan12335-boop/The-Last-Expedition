@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Grass Flower
+  m_Shader: {fileID: 4800000, guid: 5cea4f5d24f2f0f4c95e9ec6c5b4d692, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords:
+  - _USECOLORS_ON
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _AmbientStrength: 1
+    - _Brightness: 1
+    - _ClumpVariation: 0.12
+    - _FadeEnd: 30
+    - _FadeStart: 22
+    - _Flutter: 0.06
+    - _GradientPower: 1
+    - _GustScale: 14
+    - _GustStrength: 0.35
+    - _LightWrap: 0.4
+    - _PatchAmount: 0.25
+    - _PatchSize: 9
+    - _RootDarkness: 0.45
+    - _Saturation: 0.85
+    - _ShadowStrength: 0.8
+    - _Specular: 0.1
+    - _TipBrightness: 1.1
+    - _Translucency: 0.35
+    - _UpNormal: 0.65
+    - _UseColors: 1
+    - _WindSpeed: 1.6
+    - _WindStrength: 0.25
+    m_Colors:
+    - _BaseColor: {r: 0.34901962, g: 0.34117648, b: 0.16470589, a: 1}
+    - _FlowerColor: {r: 1, g: 1, b: 1, a: 1}
+    - _PatchColor: {r: 0.6117647, g: 0.5568628, b: 0.27058825, a: 1}
+    - _ShadowColor: {r: 1, g: 1, b: 1, a: 1}
+    - _Tint: {r: 1, g: 1, b: 1, a: 1}
+    - _TipColor: {r: 0.8039216, g: 0.73333335, b: 0.41568628, a: 1}
+    - _TranslucencyColor: {r: 0.85, g: 1, b: 0.45, a: 1}
+    - _WindDirection: {r: 1, g: 0, b: 0.35, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

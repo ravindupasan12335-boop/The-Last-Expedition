@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17551794d2239dc49848d6e3222cecb5, type: 3}
+  m_Name: Cherry
+  m_EditorClassIdentifier: Assembly-CSharp::InventoryItemData
+  itemName: Cherry
+  icon: {fileID: 21300000, guid: a69dcf5b26a2b424a87ca80bd0e9fccc, type: 3}
+  sketch: {fileID: 21300000, guid: f184e19fbf1205b4eb4a8357458a190a, type: 3}
+  description: A handful of wild cherries. Small, juicy and sweet.
+  consumable: 1
+  useVerb: Eat
+  hungerRestore: 5
+  waterRestore: 4
+  healthRestore: 1
+  staminaRestore: 0
+  sicknessChance: 0
+  sicknessSeconds: 90
+  curesSickness: 0
+  useSound: {fileID: 0}
+  worldPrefab: {fileID: 8661786180068548572, guid: 9f95f9a44ca2d4a4fb577678b05c25b2, type: 3}

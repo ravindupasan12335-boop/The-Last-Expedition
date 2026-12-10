@@ -1,0 +1,948 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1507299405519250320
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3198495186808693083}
+  - component: {fileID: 6712085458615028606}
+  m_Layer: 0
+  m_Name: SnakeCollider
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3198495186808693083
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1507299405519250320}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.0090865595, y: -0.7070488, z: -0.707048, w: 0.009086122}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1955144488095135856}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &6712085458615028606
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1507299405519250320}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.08499998
+  m_Height: 0.34007204
+  m_Direction: 2
+  m_Center: {x: 0, y: 0, z: 0.11903602}
+--- !u!1 &1524399541022268300
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2192146784352387382}
+  - component: {fileID: 6661879391955834286}
+  - component: {fileID: 4600406285441867097}
+  m_Layer: 0
+  m_Name: Snake_A
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2192146784352387382
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1524399541022268300}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1866364499505424094}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!54 &6661879391955834286
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1524399541022268300}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
+--- !u!114 &4600406285441867097
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1524399541022268300}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac21216e9ab5eba4cbd6c8eeb2ae5fe2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SnakeAI
+  maxHealth: 28
+  health: 28
+  swingDamage: 27
+  stabDamage: 25
+  thrownDamage: 38
+  minThrownSpeed: 4
+  alertRange: 4
+  attackRange: 2.5
+  calmRange: 6
+  strikeReach: 3
+  strikeLunge: 1
+  strikeSpeed: 1.7
+  attackCooldown: 1
+  strikeFacingAngle: 35
+  attackDamage: 12
+  venomSeconds: 300
+  venomHealthPerMinute: 4
+  venomWaterPerMinute: 5
+  strikeHitMoment: 0.42
+  knockback: 4
+  turnSpeed: 240
+  chase: 1
+  chaseDelay: 0.6
+  chaseBodyLengthsPerSecond: 1
+  chaseLeash: 20
+  fleeBodyLengthsPerSecond: 0.9
+  fleeAccelerationTime: 0.6
+  fleeTurnSpeed: 140
+  syncAnimationToSpeed: 1
+  fleeDuration: 1.5
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  wander: 1
+  restSeconds: {x: 4, y: 10}
+  wanderSeconds: {x: 3, y: 7}
+  wanderBodyLengthsPerSecond: 0.35
+  wanderRadius: 8
+  animatorController: {fileID: 0}
+  ragdollOnDeath: 1
+  deathPush: 1.2
+  removeAfter: 5
+  sinkDuration: 2
+  onHurt:
+    m_PersistentCalls:
+      m_Calls: []
+  onDeath:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!1 &1946740979322267472
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6605206826013702693}
+  - component: {fileID: 9079956968607370742}
+  m_Layer: 0
+  m_Name: SnakeCollider
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6605206826013702693
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1946740979322267472}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.7056939, y: 0.044678107, z: 0.044678163, w: -0.70569396}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2496350313585170088}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &9079956968607370742
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1946740979322267472}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.06000003
+  m_Height: 0.3944614
+  m_Direction: 2
+  m_Center: {x: 0, y: 0, z: 0.16123068}
+--- !u!1 &2238678233601549704
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 178002912219715755}
+  - component: {fileID: 819026481485755576}
+  m_Layer: 0
+  m_Name: SnakeCollider
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &178002912219715755
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2238678233601549704}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.70703125, y: 0.010333787, z: 0.010334033, w: -0.70703137}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6136913302436428286}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &819026481485755576
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2238678233601549704}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.045000013
+  m_Height: 0.3460531
+  m_Direction: 2
+  m_Center: {x: 0, y: 0, z: 0.14602654}
+--- !u!1 &2321244931765671699
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7434043576863173406}
+  - component: {fileID: 7361331025752328521}
+  m_Layer: 0
+  m_Name: SnakeCollider
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7434043576863173406
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2321244931765671699}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.018260136, y: -0.7068715, z: -0.7068705, w: 0.018260164}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7245556778139784197}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &7361331025752328521
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2321244931765671699}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.089999974
+  m_Height: 0.38073444
+  m_Direction: 2
+  m_Center: {x: 0, y: 0, z: 0.13636725}
+--- !u!1 &2460500082272890640
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3140653948208794101}
+  - component: {fileID: 5213832644852252254}
+  m_Layer: 0
+  m_Name: SnakeCollider
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3140653948208794101
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2460500082272890640}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.0000003646677, y: -0.7071068, z: -0.70710677, w: -0.00000013334669}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1736082755907403599}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &5213832644852252254
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2460500082272890640}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.09999999
+  m_Height: 0.48651582
+  m_Direction: 2
+  m_Center: {x: 0, y: 0, z: 0.18325792}
+--- !u!1 &2581372029906974689
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7023582889949496069}
+  - component: {fileID: 3536671564847396144}
+  m_Layer: 0
+  m_Name: SnakeCollider
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7023582889949496069
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2581372029906974689}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.7070962, y: -0.003855092, z: -0.0038549863, w: 0.7070964}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 677453424449258662}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &3536671564847396144
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2581372029906974689}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.08000006
+  m_Height: 0.4228973
+  m_Direction: 2
+  m_Center: {x: 0, y: 0, z: 0.16344862}
+--- !u!1 &4615396647508982726
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2914758212911880996}
+  - component: {fileID: 7426989381698937681}
+  m_Layer: 0
+  m_Name: SnakeCollider
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2914758212911880996
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4615396647508982726}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3389051250021981174}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!135 &7426989381698937681
+SphereCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4615396647508982726}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Radius: 0.10999992
+  m_Center: {x: 0.00000023242322, y: 0.015973877, z: -0.008690964}
+--- !u!1 &5893699909056917977
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4116127256649384518}
+  - component: {fileID: 192254375023912928}
+  m_Layer: 0
+  m_Name: SnakeCollider
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4116127256649384518
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5893699909056917977}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.7068728, y: 0.01819086, z: 0.018191023, w: -0.70687276}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 4099973193556749064}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &192254375023912928
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5893699909056917977}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.070000045
+  m_Height: 0.44455245
+  m_Direction: 2
+  m_Center: {x: 0, y: 0, z: 0.1802762}
+--- !u!1 &6893445874921524400
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3315716614155031545}
+  - component: {fileID: 9128800137570595313}
+  m_Layer: 0
+  m_Name: SnakeCollider
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3315716614155031545
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6893445874921524400}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.034533884, y: -0.70626295, z: -0.7062631, w: -0.034533303}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3383861621841996715}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &9128800137570595313
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6893445874921524400}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.09499998
+  m_Height: 0.49127695
+  m_Direction: 2
+  m_Center: {x: 0, y: 0, z: 0.1886385}
+--- !u!1 &7028077429266916732
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9165182380501406718}
+  - component: {fileID: 9160671803638000165}
+  m_Layer: 0
+  m_Name: SnakeCollider
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &9165182380501406718
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7028077429266916732}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.020111328, y: -0.70682085, z: -0.70682067, w: 0.020110874}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2230360929467668165}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &9160671803638000165
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7028077429266916732}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.09999998
+  m_Height: 0.47380498
+  m_Direction: 2
+  m_Center: {x: 0, y: 0, z: 0.1769025}
+--- !u!1 &8219284055085190560
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8980578326029044601}
+  - component: {fileID: 8968394770741640740}
+  m_Layer: 0
+  m_Name: SnakeCollider
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8980578326029044601
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8219284055085190560}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.7070982, y: 0.0034804037, z: 0.0034811145, w: 0.70709825}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1997002923815291728}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &8968394770741640740
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8219284055085190560}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.09000005
+  m_Height: 0.44017324
+  m_Direction: 2
+  m_Center: {x: 0, y: 0, z: 0.16608658}
+--- !u!1 &8373124162812432044
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8470065994390986542}
+  - component: {fileID: 3285152280412706343}
+  m_Layer: 0
+  m_Name: SnakeCollider
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8470065994390986542
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8373124162812432044}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.707097, y: 0.0037379717, z: 0.0037381204, w: 0.7070968}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1113929450643359559}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!136 &3285152280412706343
+CapsuleCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8373124162812432044}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Radius: 0.09500008
+  m_Height: 0.43670505
+  m_Direction: 2
+  m_Center: {x: 0, y: 0, z: 0.16135249}
+--- !u!1001 &1866364499505424093
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 2192146784352387382}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.00000004411524
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.000000070279725
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.70413345
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.7100677
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+      propertyPath: m_Name
+      value: Model
+      objectReference: {fileID: 0}
+    - target: {fileID: 2429880754846899477, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 6315fe18399677444aaa4897e44c64f7, type: 2}
+    - target: {fileID: 5866666021909216657, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: 85fd0d8a552732e40b4cfc30401eaf13, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 140005826866780562, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3140653948208794101}
+    - targetCorrespondingSourceObject: {fileID: 510452591780376600, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 9165182380501406718}
+    - targetCorrespondingSourceObject: {fileID: -5254772052475015818, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3315716614155031545}
+    - targetCorrespondingSourceObject: {fileID: -185831621329833256, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7434043576863173406}
+    - targetCorrespondingSourceObject: {fileID: 199487771261443757, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3198495186808693083}
+    - targetCorrespondingSourceObject: {fileID: -5264993045580022485, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2914758212911880996}
+    - targetCorrespondingSourceObject: {fileID: -7596498961417231974, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8470065994390986542}
+    - targetCorrespondingSourceObject: {fileID: -9056616755072930419, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8980578326029044601}
+    - targetCorrespondingSourceObject: {fileID: 1189061160809276027, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7023582889949496069}
+    - targetCorrespondingSourceObject: {fileID: -6845278494394855979, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4116127256649384518}
+    - targetCorrespondingSourceObject: {fileID: -4953262508421517195, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6605206826013702693}
+    - targetCorrespondingSourceObject: {fileID: -3689544591520030941, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 178002912219715755}
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+--- !u!4 &677453424449258662 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1189061160809276027, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+  m_PrefabInstance: {fileID: 1866364499505424093}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1113929450643359559 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -7596498961417231974, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+  m_PrefabInstance: {fileID: 1866364499505424093}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1736082755907403599 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 140005826866780562, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+  m_PrefabInstance: {fileID: 1866364499505424093}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1866364499505424094 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+  m_PrefabInstance: {fileID: 1866364499505424093}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1955144488095135856 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 199487771261443757, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+  m_PrefabInstance: {fileID: 1866364499505424093}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1997002923815291728 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -9056616755072930419, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+  m_PrefabInstance: {fileID: 1866364499505424093}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2230360929467668165 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 510452591780376600, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+  m_PrefabInstance: {fileID: 1866364499505424093}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2496350313585170088 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -4953262508421517195, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+  m_PrefabInstance: {fileID: 1866364499505424093}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &3383861621841996715 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -5254772052475015818, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+  m_PrefabInstance: {fileID: 1866364499505424093}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &3389051250021981174 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -5264993045580022485, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+  m_PrefabInstance: {fileID: 1866364499505424093}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &4099973193556749064 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -6845278494394855979, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+  m_PrefabInstance: {fileID: 1866364499505424093}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &6136913302436428286 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -3689544591520030941, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+  m_PrefabInstance: {fileID: 1866364499505424093}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &7245556778139784197 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -185831621329833256, guid: a6c5e2b3b4fa8a34684417f5f17d153f, type: 3}
+  m_PrefabInstance: {fileID: 1866364499505424093}
+  m_PrefabAsset: {fileID: 0}

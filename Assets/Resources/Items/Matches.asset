@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17551794d2239dc49848d6e3222cecb5, type: 3}
+  m_Name: Matches
+  m_EditorClassIdentifier: Assembly-CSharp::InventoryItemData
+  itemName: Matches
+  icon: {fileID: 21300000, guid: 6db9e6557f89cc94485a0656087b870a, type: 3}
+  description: Waterproof matches. Light a campfire (F on it) or a torch (R while holding it). One match is used up each time.
+  consumable: 0
+  useVerb: Use
+  hungerRestore: 0
+  waterRestore: 0
+  healthRestore: 0
+  staminaRestore: 0
+  sicknessChance: 0
+  sicknessSeconds: 90
+  curesSickness: 0
+  useSound: {fileID: 0}
+  worldPrefab: {fileID: 3509124272152911194, guid: 5bb9d1fbae4d3fb40be57da3f30e1a98, type: 3}

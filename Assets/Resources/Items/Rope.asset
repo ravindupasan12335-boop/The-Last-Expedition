@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17551794d2239dc49848d6e3222cecb5, type: 3}
+  m_Name: Rope
+  m_EditorClassIdentifier: Assembly-CSharp::InventoryItemData
+  itemName: Rope
+  icon: {fileID: 21300000, guid: c95dd5d714d69624eab7fefb2f725ef4, type: 3}
+  sketch: {fileID: 21300000, guid: 07b7721fca3ad0340804427dec8b017e, type: 3}
+  description: A coil of rope twisted from plant fibre. Used to tie shelters, tools and traps.
+  consumable: 0
+  useVerb: Eat
+  hungerRestore: 0
+  waterRestore: 0
+  healthRestore: 0
+  staminaRestore: 0
+  sicknessChance: 0
+  sicknessSeconds: 90
+  curesSickness: 0
+  useSound: {fileID: 0}
+  worldPrefab: {fileID: 8506898190475109533, guid: d6318f7860604894db915bc0428470ed, type: 3}

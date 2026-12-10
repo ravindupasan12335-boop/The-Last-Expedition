@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47742fa110583164e955b4aa8fe36772, type: 3}
+  m_Name: MenuTheme
+  m_EditorClassIdentifier: Assembly-CSharp::MenuTheme
+  title: THE LAST EXPEDITION
+  subtitle: survive  /  explore  /  find the way home
+  titleFont: {fileID: 11400000, guid: 30c142fa6bae92a48bbf83fc836f307f, type: 2}
+  titleSize: 96
+  font: {fileID: 11400000, guid: d32b36a23c0f271429e62b65fab410f8, type: 2}
+  textColor: {r: 0.93, g: 0.91, b: 0.86, a: 1}
+  dimTextColor: {r: 0.66, g: 0.64, b: 0.6, a: 1}
+  accentColor: {r: 0.91, g: 0.62, b: 0.25, a: 1}
+  panelColor: {r: 0.05, g: 0.06, b: 0.06, a: 0.86}
+  rowColor: {r: 1, g: 1, b: 1, a: 0.04}
+  rowHoverColor: {r: 0.91, g: 0.62, b: 0.25, a: 0.16}
+  pauseDim: {r: 0, g: 0, b: 0, a: 0.55}
+  background: {fileID: 2800000, guid: e71461d432c32724f8009e00b719c506, type: 3}
+  backgroundMotion: 0.06
+  backgroundDarken: 0.35
+  menuMusic: {fileID: 0}
+  menuMusicVolume: 0.6
+  hoverSound: {fileID: 0}
+  clickSound: {fileID: 0}
+  uiSoundVolume: 0.6

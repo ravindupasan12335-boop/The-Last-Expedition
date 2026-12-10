@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17551794d2239dc49848d6e3222cecb5, type: 3}
+  m_Name: Fried Fish
+  m_EditorClassIdentifier: Assembly-CSharp::InventoryItemData
+  itemName: Fried Fish
+  icon: {fileID: 21300000, guid: c556a8303caaa4344a2b59c2add96df0, type: 3}
+  sketch: {fileID: 21300000, guid: 73a3f4c8da3fc5b4e9560aff34a65c83, type: 3}
+  description: Fish cooked over a campfire. Filling and safe.
+  consumable: 1
+  useVerb: Eat
+  hungerRestore: 28
+  waterRestore: 4
+  healthRestore: 5
+  staminaRestore: 5
+  sicknessChance: 0
+  sicknessSeconds: 90
+  curesSickness: 0
+  useSound: {fileID: 0}
+  worldPrefab: {fileID: 8104506566220365200, guid: 1bca44c3c5d505946bba0df56aaf2ba2, type: 3}
