@@ -99,9 +99,11 @@ public class DayNightCycle : MonoBehaviour
         cycleTimer = progress * TotalSeconds;
     }
 
-    /// <summary>Where the day is (0 = sunrise, day until the day fraction, then night). Used by sleeping and saving.</summary>
+    /// <summary>Where the day is (0 = sunrise, day until the day fraction, then night). Used by sleeping and saving.
+    /// Past 1 = into the next day (sleeping through the night): the day count goes up, so the weather rolls a new day.</summary>
     public void SetCycleProgress(float progress)
     {
+        if (progress >= 1f) DayNumber += Mathf.FloorToInt(progress);
         cycleTimer = Mathf.Repeat(progress, 1f) * TotalSeconds;
         CycleProgress = cycleTimer / TotalSeconds;
     }

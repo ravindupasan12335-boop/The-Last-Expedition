@@ -248,6 +248,7 @@ public class WeatherDirector : MonoBehaviour
 
         // ---- Storm
         float buildUp = Mathf.Min(stormBuildUpSeconds, stormMinutes * 60f * 0.4f);
+        AdoptLeftoverStorm();
         Storm want = Storm.None;
         float sinceStart = 0f, untilEnd = 0f;
         if (forcedStorm)
@@ -361,6 +362,21 @@ public class WeatherDirector : MonoBehaviour
         windTarget = 0f;
         Debug.Log("Weather: " + Name(was) + " is over.");
         StormEnded?.Invoke(was);
+    }
+
+    /// <summary>
+    /// Storm weather that this director didn't start (a save made during a storm puts its weather straight back
+    /// on the WeatherController when loaded) would never clear. Take it over as a storm with half its time left,
+    /// so it gets its sounds and lightning, then clears away like any other.
+    /// </summary>
+    void AdoptLeftoverStorm()
+    {
+        if (CurrentStorm != Storm.None || forcedStorm || !IsStorm(weather.currentWeather)) return;
+        WeatherType w = weather.currentWeather;
+        forcedKind = w == WeatherType.Thunderstorm ? Storm.Thunderstorm : w == WeatherType.DryThunder ? Storm.DryThunder : Storm.Rain;
+        forcedStorm = true;
+        forcedStormTime = stormMinutes * 60f * 0.5f;
+        Debug.Log("Weather: carrying on the " + Name(forcedKind) + " from the save; it clears in " + Clock(stormMinutes * 30f) + ".");
     }
 
     StormSounds Sounds(Storm s) => s == Storm.Rain ? rainSounds : s == Storm.DryThunder ? dryThunderSounds : thunderstormSounds;
