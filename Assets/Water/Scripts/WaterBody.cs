@@ -338,6 +338,9 @@ public class WaterBody : MonoBehaviour
     void OnTriggerStay(Collider other)
     {
         if (!Application.isPlaying) return;
+        // A resting (sleeping) body already known needs nothing this step.
+        Rigidbody sleeper = other.attachedRigidbody;
+        if (sleeper != null && sleeper.IsSleeping() && visitors.ContainsKey(other)) return;
 
         Bounds b = other.bounds;
         if (!visitors.TryGetValue(other, out Visitor v))
@@ -388,7 +391,7 @@ public class WaterBody : MonoBehaviour
         }
 
         // Water slows things down (things with Buoyancy handle themselves)
-        if (rb != null && !rb.isKinematic && !rb.TryGetComponent<Buoyancy>(out _))
+        if (rb != null && !rb.isKinematic && !OceanSurface.IsResting(rb) && !rb.TryGetComponent<Buoyancy>(out _))
         {
             float submerged = Mathf.Clamp01((h - b.min.y) / Mathf.Max(0.05f, b.size.y));
             rb.AddForce(-rb.linearVelocity * (waterDrag * submerged), ForceMode.Acceleration);

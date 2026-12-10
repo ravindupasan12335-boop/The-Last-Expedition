@@ -140,6 +140,7 @@ public class SettingsPanel : MonoBehaviour
         MenuUI.Selector(c, "Anti-Aliasing", GameSettings.AANames, GameSettings.AntiAliasing, v => { GameSettings.AntiAliasing = v; Custom(); });
         MenuUI.Selector(c, "Texture Quality", GameSettings.TextureNames, GameSettings.Textures, v => { GameSettings.Textures = v; Custom(); });
         MenuUI.Toggle(c, "Post Processing", GameSettings.PostProcessing, v => { GameSettings.PostProcessing = v; Custom(); });
+        MenuUI.Selector(c, "Motion Blur", GameSettings.MotionBlurNames, GameSettings.MotionBlur, v => { GameSettings.MotionBlur = v; GameSettings.Apply(); });
 
         MenuUI.Header(c, "Lighting");
         MenuUI.Selector(c, "Shadows", GameSettings.ShadowNames, GameSettings.Shadows, v => { GameSettings.Shadows = v; Custom(); });

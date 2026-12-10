@@ -84,7 +84,7 @@ public static class DesignedSettings
             Toggle("Ambient Occlusion", "graphics.ao"),
             Section("EFFECTS"),
             Toggle("Post Processing", GameSettingsStore.PostFx),
-            Toggle("Motion Blur", "graphics.motionBlur"),
+            Dropdown("Motion Blur", "graphics.motionBlur", GameSettings.MotionBlurNames),
         },
         new[]   // DISPLAY
         {
@@ -306,7 +306,7 @@ public sealed class GameSettingsStore : ISettingsStore
             case PostFx: return B(GameSettings.PostProcessing);
             case "graphics.shadows": return GameSettings.Shadows;
             case "graphics.ao": return B(GameSettings.AmbientOcclusion);
-            case MotionBlur: return B(GameSettings.MotionBlurOn);
+            case MotionBlur: return GameSettings.MotionBlur;
             case ViewDistance: return GameSettings.ViewDistance;
             case Grass: return GameSettings.GrassAmount;
             case GrassDistance: return GameSettings.GrassDistance;
@@ -344,7 +344,7 @@ public sealed class GameSettingsStore : ISettingsStore
 
             case "graphics.displayMode": GameSettings.DisplayMode = i; GameSettings.ApplyDisplay(); return;
             case "graphics.vsync": GameSettings.VSync = on; GameSettings.Apply(); return;
-            case MotionBlur: GameSettings.MotionBlurOn = on; GameSettings.Apply(); return;
+            case MotionBlur: GameSettings.MotionBlur = i; GameSettings.Apply(); return;
             case FpsLimit: GameSettings.FpsLimit = i; GameSettings.Apply(); return;
             case Fov: GameSettings.FieldOfView = v; GameSettings.Apply(); return;
             case ShowFps: GameSettings.ShowFps = on; GameSettings.Apply(); return;

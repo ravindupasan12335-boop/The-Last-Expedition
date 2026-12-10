@@ -156,7 +156,7 @@ This is a first-person jungle survival game made in Unity 6.6 (6000.6.0f1) with 
 ---
 
 ## 5. Environment and audio
-- **Weather and sky:** the Sky & Weather object uses WeatherController and DynamicSkyController and writes the distance fog. DayNightManager is inactive in MAP_Udula.
+- **Weather and sky:** the Sky & Weather object uses WeatherController and DynamicSkyController and writes the distance fog. In MAP_Udula the DayNightManager is on (10 min day + 5 min night) and a WeatherDirector sits on Sky & Weather (daily storms, rain, fog). Menu: Sky > Enable Day-Night Cycle + Weather.
 - **Fog areas:** `FogArea` boxes blend fog and add mist particles. Menu: Fog.
 - **Grass:** low-poly wind grass uses the `TLE/Grass Wind` shader and the `GrassWind` script. Menus: Grass > Add Low-Poly Grass / Grass Colors and Shading.
 - **Nature scans:** Poly Haven trees and rocks become LOD prefabs. Menu: Nature > Set Up Nature Scans. They aren't painted into the map yet.

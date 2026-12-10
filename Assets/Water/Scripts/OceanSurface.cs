@@ -252,13 +252,19 @@ public class OceanSurface : MonoBehaviour
     // ------------------------------------------------------------------ Public API
 
     /// <summary>Height of the water surface (world Y) at this world position, waves included.</summary>
-    public float GetWaterHeight(Vector3 worldPosition)
+    public float GetWaterHeight(Vector3 worldPosition) => GetWaterHeight(worldPosition, 4);
+
+    /// <summary>
+    /// GetWaterHeight with fewer search steps (each step is one wave evaluation): 1-2 is plenty where the waves are small,
+    /// e.g. along the shore (ShorelineFoam calls this thousands of times a frame).
+    /// </summary>
+    public float GetWaterHeight(Vector3 worldPosition, int iterations)
     {
         // The waves also slide the water sideways, so find which grid point ends up at this x/z.
         Vector2 target = new Vector2(worldPosition.x, worldPosition.z);
         Vector2 p = target;
         Vector3 d = Vector3.zero;
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < iterations; i++)
         {
             d = Displacement(p);
             p -= new Vector2(p.x + d.x, p.y + d.z) - target;
@@ -829,9 +835,16 @@ public class OceanSurface : MonoBehaviour
         }
     }
 
+    /// <summary>Almost still: let it fall asleep instead of pushing it every physics step.</summary>
+    internal static bool IsResting(Rigidbody rb) =>
+        rb.linearVelocity.sqrMagnitude < 0.0225f && rb.angularVelocity.sqrMagnitude < 0.0225f;
+
     void OnTriggerStay(Collider other)
     {
         if (!Application.isPlaying) return;
+        // A resting (sleeping) body already in the water needs nothing: skip the wave maths (hundreds of stones and sticks).
+        Rigidbody sleeper = other.attachedRigidbody;
+        if (sleeper != null && sleeper.IsSleeping() && touchingWater.ContainsKey(other)) return;
 
         Bounds b = other.bounds;
         float waterHeight = GetWaterHeight(b.center);
@@ -856,7 +869,8 @@ public class OceanSurface : MonoBehaviour
         }
 
         // Things with no Buoyancy script still feel the water: they sink slowly instead of dropping like in air.
-        if (touching && rb != null && !rb.isKinematic && !rb.TryGetComponent<Buoyancy>(out _))
+        // (Not on a body that has come to rest: a force every step would keep it awake, and PhysX simulating forever.)
+        if (touching && rb != null && !rb.isKinematic && !IsResting(rb) && !rb.TryGetComponent<Buoyancy>(out _))
         {
             float submerged = Mathf.Clamp01((waterHeight - b.min.y) / Mathf.Max(0.05f, b.size.y));
             rb.AddForce(-rb.linearVelocity * (sinkingDrag * submerged), ForceMode.Acceleration);

@@ -19,6 +19,7 @@ public static class GameSettings
     public static readonly string[] TextureNames = { "Full", "Half", "Quarter" };
     public static readonly string[] LevelNames = { "Low", "Medium", "High", "Ultra" };
     public static readonly string[] GrassNames = { "Off", "Low", "Medium", "High" };
+    public static readonly string[] MotionBlurNames = { "Off", "Low", "Medium", "High" };
     public static readonly string[] DisplayModeNames = { "Fullscreen", "Borderless", "Windowed" };
     public static readonly int[] FpsLimits = { 0, 30, 60, 120, 144 };
     public static readonly string[] FpsLimitNames = { "Unlimited", "30", "60", "120", "144" };
@@ -33,8 +34,14 @@ public static class GameSettings
     public static int AntiAliasing { get => I("AA", 1); set => S("AA", value); }
     public static bool PostProcessing { get => I("PostFx", 1) == 1; set => S("PostFx", value ? 1 : 0); }
     public static bool AmbientOcclusion { get => I("SSAO", 1) == 1; set => S("SSAO", value ? 1 : 0); }
-    /// <summary>Camera motion blur (a personal choice, not part of the quality presets). Needs Post Processing on.</summary>
-    public static bool MotionBlurOn { get => I("MotionBlur", 0) == 1; set => S("MotionBlur", value ? 1 : 0); }
+    /// <summary>Camera motion blur 0 Off, 1 Low, 2 Medium, 3 High (a personal choice, not part of the quality presets).
+    /// Needs Post Processing on. The old on/off setting ("MotionBlur" = 1) carries over as Medium, the look it had.</summary>
+    public static int MotionBlur
+    {
+        get => Mathf.Clamp(I("MotionBlurLevel", I("MotionBlur", 0) == 1 ? 2 : 0), 0, 3);
+        set => S("MotionBlurLevel", Mathf.Clamp(value, 0, 3));
+    }
+    public static bool MotionBlurOn => MotionBlur > 0;
     public static int Textures { get => I("Textures", 0); set => S("Textures", value); }
     public static int ViewDistance { get => I("ViewDist", 1); set => S("ViewDist", value); }
     public static int GrassAmount { get => I("Grass", 2); set => S("Grass", value); }
@@ -81,7 +88,7 @@ public static class GameSettings
     public static void ResetAll()
     {
         foreach (string k in new[] { "Preset", "RenderScale", "Shadows", "AA", "PostFx", "SSAO", "Textures", "ViewDist", "Grass",
-                                     "GrassDist", "DisplayMode", "Resolution", "VSync", "FpsLimit", "ShowFps", "Fov", "Master", "MouseSens", "MotionBlur" })
+                                     "GrassDist", "DisplayMode", "Resolution", "VSync", "FpsLimit", "ShowFps", "Fov", "Master", "MouseSens", "MotionBlur", "MotionBlurLevel" })
             PlayerPrefs.DeleteKey("TLE.Gfx." + k);
         SoundMusic.MusicVolume = 1f;
         SoundSettings.SubtitlesOn = true;
@@ -114,6 +121,8 @@ public static class GameSettings
     {
         hooked = false;
         snapshot = null;
+        // At most 5 physics steps per frame: a longer catch-up after one slow frame makes the next frame slower too.
+        Time.maximumDeltaTime = 0.1f;
         Hook();
         ApplyDisplay();
         Apply();
@@ -214,7 +223,16 @@ public static class GameSettings
             motionBlur.clamp.Override(0.05f);
             effectsVolume.profile = profile;
         }
-        motionBlur.active = MotionBlurOn;
+        int level = MotionBlur;
+        motionBlur.active = level > 0;
+        if (level > 0)
+        {
+            // Low: light smear, cheap sampling. Medium: the original look. High: stronger, longer streaks, best sampling.
+            int i = level - 1;
+            motionBlur.intensity.Override(new[] { 0.2f, 0.4f, 0.7f }[i]);
+            motionBlur.clamp.Override(new[] { 0.03f, 0.05f, 0.08f }[i]);
+            motionBlur.quality.Override(new[] { MotionBlurQuality.Low, MotionBlurQuality.Medium, MotionBlurQuality.High }[i]);
+        }
     }
 
     /// <summary>The camera's own field of view (before the setting).</summary>
@@ -248,6 +266,7 @@ public static class GameSettings
         public UniversalRenderPipelineAsset asset;
         public float renderScale, shadowDistance, lodBias;
         public int msaa, cascades, shadowRes, mipLimit, vSync;
+        public bool hdr;
         public List<KeyValuePair<ScriptableRendererFeature, bool>> features = new List<KeyValuePair<ScriptableRendererFeature, bool>>();
     }
     static Snapshot snapshot;
@@ -265,7 +284,7 @@ public static class GameSettings
             snapshot = new Snapshot
             {
                 asset = a, renderScale = a.renderScale, shadowDistance = a.shadowDistance, msaa = a.msaaSampleCount,
-                cascades = a.shadowCascadeCount, shadowRes = a.mainLightShadowmapResolution,
+                cascades = a.shadowCascadeCount, shadowRes = a.mainLightShadowmapResolution, hdr = a.supportsHDR,
                 lodBias = QualitySettings.lodBias, mipLimit = QualitySettings.globalTextureMipmapLimit, vSync = QualitySettings.vSyncCount,
             };
             foreach (var f in Features(a)) snapshot.features.Add(new KeyValuePair<ScriptableRendererFeature, bool>(f, f.isActive));
@@ -284,6 +303,9 @@ public static class GameSettings
             if (a.shadowCascadeCount != cascades) a.shadowCascadeCount = cascades;
             if (a.mainLightShadowmapResolution != res) a.mainLightShadowmapResolution = res;
         }
+        // HDR only pays off with post-processing (bloom / tonemapping): without it, it just costs bandwidth.
+        bool hdr = snapshot.hdr && PostProcessing;
+        if (a.supportsHDR != hdr) a.supportsHDR = hdr;
         foreach (var f in Features(a))
             if (f.GetType().Name.Contains("AmbientOcclusion") && f.isActive != AmbientOcclusion) f.SetActive(AmbientOcclusion);
     }
@@ -311,6 +333,7 @@ public static class GameSettings
             a.msaaSampleCount = snapshot.msaa;
             a.shadowCascadeCount = snapshot.cascades;
             a.mainLightShadowmapResolution = snapshot.shadowRes;
+            a.supportsHDR = snapshot.hdr;
         }
         foreach (var kv in snapshot.features) if (kv.Key != null) kv.Key.SetActive(kv.Value);
         QualitySettings.lodBias = snapshot.lodBias;
